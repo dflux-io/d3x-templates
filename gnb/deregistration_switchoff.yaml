@@ -25,7 +25,7 @@ detail: |
   DeregistrationRequest with the switch-off de-registration type set
   (params {switch_off: true}).
 
-  Unlike the normal de-registration in deregistration.yaml — where the AMF MAY
+  Unlike the normal de-registration of the deregistration flow — where the AMF MAY
   return a DeregistrationAccept before releasing the NGAP context — a switch-off
   de-registration MUST NOT be acknowledged: the UE is powering down. The AMF is
   required to skip the accept and proceed straight to UEContextReleaseCommand.

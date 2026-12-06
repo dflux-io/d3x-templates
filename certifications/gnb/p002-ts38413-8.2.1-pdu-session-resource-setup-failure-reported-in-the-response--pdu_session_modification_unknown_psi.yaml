@@ -16,7 +16,7 @@
 # up a session ends in `session_created`, which is not a pass either.
 kind: flow
 name: pdu_session_modification_unknown_psi
-description: Modification Request for a PSI with no routing context; expect 5GMM cause #90 and no session (YAML)
+description: "Modification Request for a PSI with no routing context; expect 5GMM cause #90 and no session (YAML)"
 detail: |
   Registers a UE and does not establish a PDU session, then sends a PDU
   Session Modification Request for PSI 5 — an id the AMF has no routing

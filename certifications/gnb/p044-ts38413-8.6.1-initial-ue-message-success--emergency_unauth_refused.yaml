@@ -9,7 +9,7 @@
 # registration, never a hang.
 kind: flow
 name: emergency_unauth_refused
-description: IMEI-only emergency registration against an AMF that does not allow unauthenticated emergency — Registration Reject #5 (YAML)
+description: "IMEI-only emergency registration against an AMF that does not allow unauthenticated emergency — Registration Reject #5 (YAML)"
 category: functional
 type: client
 protocol: ngap

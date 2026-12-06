@@ -7,6 +7,7 @@
 kind: flow
 name: deregistration
 description: Registration + UE-initiated deregistration from the 5G network (YAML)
+# Open5GS sends the DeregistrationAccept before the UEContextReleaseCommand.
 detail: |
   Performs UE registration followed by UE-initiated deregistration (3GPP TS 24.501
   §5.5.2). After completing registration, the UE sends an UplinkNASTransport
@@ -16,7 +17,7 @@ detail: |
   UEContextReleaseCommand to the gNB, which responds with UEContextReleaseComplete
   to confirm that all radio and signalling resources have been freed.
 
-  Some AMF implementations (e.g., Open5GS) send the DeregistrationAccept before
+  Some AMF implementations send the DeregistrationAccept before
   the UEContextReleaseCommand, while others skip the accept entirely — both are
   valid per the 3GPP spec. The flow handles both paths.
 category: functional

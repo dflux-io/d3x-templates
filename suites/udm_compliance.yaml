@@ -89,7 +89,7 @@
 
 kind: suite
 name: udm-compliance
-description: One-request-per-flow Nudm SBI conformance pass for Runik as SBI consumer against an Open5GS UDM.
+description: One-request-per-flow Nudm SBI conformance pass for Runik as SBI consumer against a UDM.
 steps:
   # --- SDM reads (am-data is the basic-connectivity GATE) -----------------
   - name: sdm_get_am_data_ok

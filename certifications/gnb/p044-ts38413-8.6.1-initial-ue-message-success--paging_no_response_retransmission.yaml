@@ -24,7 +24,7 @@ detail: |
   then waits for AMF Paging WITHOUT answering (3GPP TS 38.413 §8.6.1). Observes
   whether the AMF retransmits Paging: `paged_repeated` if a second Paging arrives,
   `paged_once` if only one is seen within the window, `not_paged` if none arrives
-  (no external MT trigger in the lab). All three are informative non-failure
+  (no external mobile-terminated trigger). All three are informative non-failure
   terminals; only a transport error is `failed`. Requires an external paging
   trigger, so it is intended for standalone runs, not suites.
 category: stability

@@ -29,7 +29,7 @@
 
 kind: flow
 name: multinf_ngap_plus_diameter
-description: Mixed NGAP + Diameter burst on a single UE (Phase 3/4 smoke)
+description: "Mixed NGAP + Diameter burst on a single UE: one FSM interleaves an InitialUEMessage and a ULR and waits for both answers"
 category: functional
 type: client
 protocol: ngap        # primary protocol; Action.Protocol overrides per send

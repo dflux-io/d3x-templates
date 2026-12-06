@@ -31,7 +31,7 @@
 
 kind: suite
 name: upf_smoke
-description: Portable N4 smoke gate for the standalone UPF (heartbeat, association, session lifecycle, one negative).
+description: "Quick N4 check of a standalone UPF: heartbeat, association, session lifecycle and one negative case."
 steps:
   # --- gate: node-level association must come up first --------------------
   - name: association_setup

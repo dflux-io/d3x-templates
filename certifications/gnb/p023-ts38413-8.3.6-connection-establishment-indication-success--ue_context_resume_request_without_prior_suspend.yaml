@@ -24,7 +24,8 @@ detail: |
   behaviour is to reject with UEContextResumeFailure or ErrorIndication rather
   than resume a context that was never suspended. A UEContextResumeResponse is
   treated as a non-compliant wrong-resume (`failed`); failure/error/timeout land
-  on `rejected` (lenient, accommodating the known Open5GS suspend/resume gap).
+  on `rejected` (lenient: a core that does not support suspend/resume is
+  not failed for it).
 category: negative
 type: client
 protocol: ngap

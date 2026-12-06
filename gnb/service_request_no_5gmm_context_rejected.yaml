@@ -131,7 +131,7 @@
 
 kind: flow
 name: service_request_no_5gmm_context_rejected
-description: SERVICE REQUEST under the AMF's own 5G-S-TMSI after de-registration has removed the 5GMM context — expect SERVICE REJECT with 5GMM cause #9 (YAML)
+description: "SERVICE REQUEST under the AMF's own 5G-S-TMSI after de-registration has removed the 5GMM context — expect SERVICE REJECT with 5GMM cause #9 (YAML)"
 detail: |
   A UE registers, de-registers normally, and then attempts to resume with a
   SERVICE REQUEST presenting the 5G-S-TMSI the AMF itself allocated during that

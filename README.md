@@ -86,6 +86,7 @@ A **flow** is one procedure: states, transitions, `send` / `check` / `extract` /
 2. Give it a unique `name:` (the catalog is name-keyed; duplicates fail load).
 3. Put `final_checks` on anything you want Runik to verdict. An assertion never shown to fail is not evidence — prove a new check discriminates.
 4. `rk lint -templates .` must accept the whole tree. One bad YAML aborts the catalog.
+5. `description:` and `detail:` are what a user reads in Runik Control: say what the flow does and what it checks, with the 3GPP clause. Requirement and issue ids, file names, lab hosts, plan phases and notes about a particular core go in a YAML comment above the field. `scripts/lint-customer-text.py` (needs PyYAML; run in CI) fails on them, and on an unquoted value that a ` #` cuts short.
 
 Do not put scoring, classification, or “did it really pass?” logic outside the Runik. If the verdict needs a fact, put the assertion in the template.
 

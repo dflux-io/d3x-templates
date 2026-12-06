@@ -16,7 +16,8 @@
 
 kind: flow
 name: pdu_session_af_qos_modify
-description: Establish a PDU session, then handle the AF-triggered PDUSessionResourceModifyRequest (lab)
+description: Establish a PDU session, then handle the AF-triggered PDUSessionResourceModifyRequest (needs an AF to trigger it)
+# Run together with npcf_af_lab_trigger by scripts/e2e-gnb-run.sh.
 detail: |
   Registers, establishes a PDU session, then waits (45s) for the
   AF-PolicyAuthorization-triggered, PCF/SMF-initiated
@@ -24,7 +25,7 @@ detail: |
   (3GPP TS 38.413 §8.2.4). Unlike pdu_session_amf_initiated_modify this flow
   requires the modify to arrive (the AF trigger induces it), so it fails on
   timeout rather than settling in not_triggered. Paired with the SBI AF flow
-  npcf_af_lab_trigger via scripts/e2e-gnb-run.sh.
+  npcf_af_lab_trigger, which sends the trigger.
 category: functional
 type: client
 protocol: ngap

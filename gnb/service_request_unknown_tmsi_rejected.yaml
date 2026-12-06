@@ -88,7 +88,7 @@
 
 kind: flow
 name: service_request_unknown_tmsi_rejected
-description: SERVICE REQUEST presenting a 5G-S-TMSI the AMF never allocated — expect SERVICE REJECT with 5GMM cause #9 (TS 24.501 §5.6.1.5)
+description: "SERVICE REQUEST presenting a 5G-S-TMSI the AMF never allocated — expect SERVICE REJECT with 5GMM cause #9 (TS 24.501 §5.6.1.5)"
 detail: |
   Negative connection-management probe. A UE registers, is released to CM-IDLE by a
   gNB-initiated UE Context Release, and then attempts to resume with a SERVICE REQUEST that

@@ -21,14 +21,14 @@
 
 kind: flow
 name: auth_failure_mac
-description: Auth preamble then AuthenticationFailure cause #20 (MAC failure) — expect re-challenge or reject (YAML)
+description: "Auth preamble then AuthenticationFailure cause #20 (MAC failure) — expect re-challenge or reject (YAML)"
 detail: |
   Negative authentication test (3GPP TS 24.501 §5.4.1.3.7). The UE registers up
   to the point of receiving the AuthenticationRequest, then returns an
   AuthenticationFailure with 5GMM cause #20 "MAC failure" instead of an
   AuthenticationResponse.
 
-  A spec-compliant AMF (Open5GS) treats this as a failed authentication of the
+  A spec-compliant AMF treats this as a failed authentication of the
   network by the UE. It either re-initiates authentication with a fresh
   AuthenticationRequest (new RAND/AUTN) or aborts with an AuthenticationReject.
   Both outcomes are correct and prove the AMF handles mac_failed without

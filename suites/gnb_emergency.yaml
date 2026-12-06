@@ -25,7 +25,7 @@
 #       -templates <templates-dir> -c <lab.yaml> -s <subscribers.yaml> -trace
 kind: suite
 name: gnb-emergency
-description: Emergency services — authenticated emergency registration + emergency PDU, a normal UE's emergency PDU, and an IMEI-only emergency registration refused #5.
+description: "Emergency services — authenticated emergency registration + emergency PDU, a normal UE's emergency PDU, and an IMEI-only emergency registration refused with 5GMM cause #5."
 steps:
   - name: emergency_registration_and_pdu
     flow: emergency_registration_and_pdu

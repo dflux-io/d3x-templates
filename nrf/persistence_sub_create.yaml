@@ -16,7 +16,7 @@
 
 kind: flow
 name: nrf_persistence_sub_create
-description: Create a subscription (PERSIST-02 pre-restart); harness captures the server-assigned ID.
+description: Create a subscription before an NRF restart and assert the 201; the server-assigned ID is checked after the restart.
 type: client
 protocol: rest
 nf: external

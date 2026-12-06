@@ -19,7 +19,8 @@
 
 kind: suite
 name: nrf_smoke
-description: One happy-path per Nnrf service. CI gate — must stay green on main.
+# CI gate — must stay green on main.
+description: One happy-path call per Nnrf service.
 
 steps:
   - name: bootstrapping

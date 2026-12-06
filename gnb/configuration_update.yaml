@@ -37,9 +37,9 @@ detail: |
   replies with ConfigurationUpdateComplete and reaches the `complete` terminal.
 
   The procedure is OPTIONAL after an initial registration, so an AMF that sends
-  no command is spec-compliant. This flow, though, carries REG-190's claim that
+  no command is spec-compliant. This flow, though, asserts that
   the 5G-GUTI is reallocated by the command, so it passes only on `complete`;
-  the wait state's on_timeout reaches `no_update`, which fails the row. The
+  the wait state's on_timeout reaches `no_update`, which fails the flow. The
   either-outcome view is configuration_update_optional.
 category: functional
 type: client

@@ -87,7 +87,7 @@
 
 kind: flow
 name: sms_deregistered_by_mobility_update
-description: REG-607 — mobility registration update without SMS requested clears SMS allowed and stops SMS relay (YAML)
+description: Mobility registration update without SMS requested clears SMS allowed and stops SMS relay (YAML)
 category: functional
 type: client
 protocol: ngap

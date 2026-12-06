@@ -25,9 +25,6 @@ detail: |
   SCTP dial → auto-NGSetup → InitialUEMessage with a real NAS
   Registration Request → AMF FSM responds UEContextReleaseCommand →
   UEContextReleaseComplete → terminal state.
-
-  Grows into the full registration.yaml exchange (Auth → SecurityMode →
-  RegistrationAccept) once the AMF-side NAS TX enrichers land.
 category: functional
 type: client
 protocol: ngap

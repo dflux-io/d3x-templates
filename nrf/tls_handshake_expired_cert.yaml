@@ -7,7 +7,7 @@
 
 kind: flow
 name: nrf_tls_handshake_expired_cert
-description: Expired server cert → x509 expiry error (MTLS-04).
+description: Expired server cert → x509 expiry error.
 type: client
 protocol: rest
 nf: external

@@ -99,7 +99,7 @@
 
 kind: suite
 name: smf-compliance
-description: One-flow-per-procedure Nsmf_PDUSession (SBI/N11) + N4/PFCP conformance pass for an SMF against Open5GS.
+description: One-flow-per-procedure Nsmf_PDUSession (SBI/N11) + N4/PFCP conformance pass for an SMF.
 steps:
   # --- gates -------------------------------------------------------------
   # PFCP association setup is the hard gate for the whole N4 side: every

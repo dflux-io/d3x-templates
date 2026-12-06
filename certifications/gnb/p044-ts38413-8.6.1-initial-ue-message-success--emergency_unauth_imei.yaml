@@ -21,7 +21,7 @@
 # puts it back to the default (none) afterwards.
 kind: flow
 name: emergency_unauth_imei
-description: IMEI-only emergency registration under NULL NAS security, an emergency PDU session, and an ordinary PDU session refused #90 (YAML)
+description: "IMEI-only emergency registration under NULL NAS security, an emergency PDU session, and an ordinary PDU session refused #90 (YAML)"
 category: functional
 type: client
 protocol: ngap

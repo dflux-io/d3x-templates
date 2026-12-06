@@ -76,7 +76,7 @@
 
 kind: suite
 name: ausf-compliance
-description: One-UE-per-flow Nausf SBI conformance pass for a 5G AUSF (Open5GS).
+description: One-UE-per-flow Nausf SBI conformance pass for a 5G AUSF.
 steps:
   # --- gate --------------------------------------------------------------
   - name: ueauth_5g_aka_initiate_success

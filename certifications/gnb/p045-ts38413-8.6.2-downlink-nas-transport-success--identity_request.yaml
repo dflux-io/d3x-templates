@@ -35,7 +35,7 @@ detail: |
   its SUCI.
 
   Success terminal is `identity_provided`, and it is NOT reached on the
-  IdentityRequest alone: the register's criterion is that the procedure
+  IdentityRequest alone: the pass criterion is that the procedure
   *advances* after the identity is supplied, so the flow answers the request and
   then requires the AMF to move on to AuthenticationRequest or RegistrationAccept.
   Terminating on the IdentityRequest would have asserted that the AMF asked a

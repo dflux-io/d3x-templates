@@ -16,8 +16,9 @@ description: Wait for AMF UEContextModificationRequest and reply UEContextModifi
 detail: |
   Registers, then on an AMF-initiated UEContextModificationRequest replies with
   UEContextModificationFailure (Cause radioNetwork) instead of a Response
-  (3GPP TS 38.413 §8.3.4.4). AMF-initiated and not produced by a bare Open5GS
-  lab, so the flow reaches `not_triggered` on timeout and is for standalone use.
+  (3GPP TS 38.413 §8.3.4.4). AMF-initiated, and a core does not send it
+  without an external trigger, so the flow reaches `not_triggered` on timeout
+  and is for standalone use.
 category: negative
 type: client
 protocol: ngap
