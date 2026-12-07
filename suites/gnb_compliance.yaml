@@ -27,7 +27,7 @@
 #
 # uplane_traffic is intentionally NOT here: it drives GTP-U on N3, which
 # needs a real user-plane path (UPF TUN + routing) this control-plane
-# conformance lab doesn't provide. pdu_session_setup already validates the
+# conformance setup doesn't provide. pdu_session_setup already validates the
 # control-plane session establishment, which is the compliance-relevant part.
 #
 # Optional procedures:
@@ -124,9 +124,8 @@ steps:
   # configuration_update_optional. It passes whether or not the AMF sends a
   # command, as long as any command that does arrive is protected and verifies,
   # and the AMF then answers a protected DEREGISTRATION REQUEST, which proves it
-  # still holds the registration. The `configuration_update` flow is REG-190's.
-  # REG-190 claims the command itself, so that flow fails when no command
-  # arrives. No success_when here: it would override the verdict, and with it
+  # still holds the registration. The `configuration_update` flow claims the
+  # command itself, so that flow fails when no command arrives. No success_when here: it would override the verdict, and with it
   # every check that gives the step its meaning.
   - name: configuration_update
     flow: configuration_update_optional
@@ -254,7 +253,7 @@ steps:
     success_when:
       at_least_one_final_state: deregistered
 
-  # NOTE: the scenario-plan "small_addition" functional flows live in the
+  # NOTE: further functional flows live in the
   # companion suite gnb_compliance_ext.yaml (single-registration probes only).
   # The CM-IDLE-reconnect flows (service_request variants, periodic/mobility
   # registration updating) are validated standalone but kept out of suites:

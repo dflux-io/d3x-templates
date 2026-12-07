@@ -2,14 +2,13 @@
 # 3GPP TS 29.512 §4.2.3.2 (PCF POSTs SmPolicyNotification to the SMF's
 # notificationUri on a decision change).
 #
-# Runik binds a rest-listen listener on :39998 and waits for the PCF's PolicyNotifier
-# to POST the SmPolicyNotification to {notificationUri}/update (the notifier
-# appends /update — TS 29.512 §4.2.3.2 / contract §8). The trigger half is
-# pcf/npcf_smpolicy_notify_trigger.yaml, orchestrated by
-# the d3x-core PCF sanity run (tinycore/scripts) step 06-pcf-notify (the nrf-notify.sh skeleton).
+# Runik binds a rest-listen listener on :39998 and waits for the PCF
+# to POST the SmPolicyNotification to {notificationUri}/update (the PCF
+# appends /update, TS 29.512 §4.2.3.2). The trigger half is
+# pcf/npcf_smpolicy_notify_trigger.yaml, run while this flow listens.
 #
 # The notify is a DELTA SmPolicyNotification {resourceUri, smPolicyDecision}
-# (R10/R14). The PCF's PolicyNotifier notifies on BOTH decision changes the trigger
+# The PCF notifies on BOTH decision changes the trigger
 # drives: the app-session INSTALL (medComponents marBwDl 20 Mbps → first POST
 # /update) and the subsequent PATCH (marBwDl→40 Mbps → second POST /update). The
 # assertion of record is the PATCH delta carrying "40 Mbps", which arrives
@@ -22,7 +21,7 @@
 # first POST /update (the install delta, any body) and replies 204;
 # waiting_patch consumes the second POST /update, asserts the 40 Mbps body, and
 # replies 204 before terminating. Each holds an on_timeout→failed so a missing
-# notify fails the flow rather than hanging. Per E4 absence of exact runtime-UUID
+# notify fails the flow rather than hanging. The absence of exact runtime-UUID
 # keys is handled with `contains` over the stringified body. Inbound raises
 # rest.POST.<path>; each reply 204 on the held ResponseWriter via a *_Answer
 # send (the notify_receiver pattern).

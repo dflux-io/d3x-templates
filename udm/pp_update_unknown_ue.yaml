@@ -1,7 +1,8 @@
 # Nudm_PP Update for an unprovisioned UE — security/negative.
 # 3GPP TS 29.503 §6.5.7.3 (USER_NOT_FOUND; 404).
 # UDM must reject pp-data update for an unknown subscriber and stay live.
-# Uses SBI_Request PATCH — unlocked by the new generic SBI message.
+# Uses SBI_Request PATCH, the generic SBI message whose method, path and body
+# the template sets.
 
 kind: flow
 name: udm_pp_update_unknown_ue

@@ -1,8 +1,8 @@
-# gNB ↔ AMF extended security / robustness suite — scenario-plan additions.
+# gNB ↔ AMF extended security / robustness suite: additional probes.
 #
-# Companion to gnb_security.yaml: a second wave of abnormal / malformed /
+# Companion to gnb_security.yaml: further abnormal / malformed /
 # security-edge probes (NGAP + NAS, gNB-side) against a real 5G core. Kept in a
-# separate suite so the original gnb_security set stays stable. Same doctrine:
+# separate suite so the gnb_security set stays stable. Same approach:
 # the cross-cutting assertion is that the AMF reacts in a spec-correct way
 # (reject / discard / tolerate) and STAYS UP — these flows deliberately send
 # things the network must refuse, never crash.

@@ -1,7 +1,6 @@
 # Npcf_UEPolicyControl — DELETE an unknown association id → 404 (negative).
 # 3GPP TS 29.525 §4.2.5: DELETE /npcf-ue-policy-control/v1/policies/{polAssoId}
-# for an id the PCF never minted returns 404 Not Found (handler:
-# DeleteUEPolicyAssociation → store.Delete miss → nfhttp.NotFound()).
+# for an id the PCF never minted returns 404 Not Found.
 #
 # SCOPE: SBI surface negative only — proves the store-miss path returns the
 # spec status, not a 204/500. Self-contained: no prior create, fixed bogus id.

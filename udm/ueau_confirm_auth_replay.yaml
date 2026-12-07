@@ -2,7 +2,7 @@
 # 3GPP TS 29.503 §6.3.3.3. A replayed auth-event must not crash the UDM; it
 # either overwrites (idempotent 2xx) or is rejected — the cross-cutting goal is
 # that the UDM reacts spec-correctly and stays live.
-# Uses SBI_Request POST (AuthEvent body) — unlocked by the new generic SBI message.
+# Uses SBI_Request POST (AuthEvent body).
 
 kind: flow
 name: udm_ueau_confirm_auth_replay

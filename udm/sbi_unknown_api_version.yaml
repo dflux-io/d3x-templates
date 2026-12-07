@@ -1,8 +1,7 @@
 # Request against an unknown apiVersion — security/negative.
 # 3GPP TS 29.501 §4.4; TS 29.500 ProblemDetails (400/404).
 # GET /nudm-sdm/v99/{supi}/am-data — UDM must reject the unrouteable version and
-# stay live. Uses SBI_Request with a verbatim path — unlocked by the new generic
-# SBI message.
+# stay live. Uses SBI_Request with a verbatim path.
 
 kind: flow
 name: udm_sbi_unknown_api_version

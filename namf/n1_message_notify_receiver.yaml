@@ -4,21 +4,19 @@
 # via /ue-contexts/{ueContextId}/n1-n2-messages/subscriptions, POSTing to the
 # subscription's n1NotifyCallbackUri.
 #
-# The notification body is multipart/related (an N1MessageNotification JSON
-# root referencing a vnd.3gpp.5gnas part by ContentId — tinycore/amf
-# notify_hooks.go:buildN1MessageNotify). Runik's REST listener surfaces the raw
-# body as rest.body; JSON-path resolution misses on a multipart body, so assert
-# via `contains` over the stringified body (the multipart boundary, the JSON
-# N1 message container, the vnd.3gpp.5gnas content-type, the subscription id
-# token) plus the POST path. Reply 204 on the held ResponseWriter.
+# The notification body is multipart/related: an N1MessageNotification JSON
+# root referencing a vnd.3gpp.5gnas part by ContentId. Runik's REST listener
+# surfaces the raw body as rest.body; JSON-path resolution misses on a
+# multipart body, so the flow asserts with `contains` over the body (the JSON
+# N1 message container and the vnd.3gpp.5gnas content type) on the POST
+# path, and replies 204 to the held request.
 #
-# Orchestrated by scripts/e2e-gnb-run.sh step 05-namf-callbacks: a gNB flow
-# registers (CM-CONNECTED), the script itself POSTs the subscription from a
-# curl sidecar with n1NotifyCallbackUri → THIS listener's runtime container IP,
-# then a curl N1N2MessageTransfer delivers a session-less DL NAS that fires the
-# notify. (It is the script and not namf/n1n2_subscribe.yaml that subscribes:
-# the callback URI is only known once this container has an IP, and a template
-# cannot interpolate one. That template exists but is not run — see its header.)
+# To drive it: register a UE with a gNB flow (CM-CONNECTED), subscribe to its
+# N1 messages with n1NotifyCallbackUri pointing at this listener, then have the
+# AMF deliver a downlink NAS message to the UE, which fires the notify. The
+# subscription is made outside this flow because its callback URI must carry
+# the listener's reachable address, which a template cannot fill in; see
+# namf/n1n2_subscribe.yaml for the subscription request itself.
 
 kind: flow
 name: namf_n1_message_notify_receiver

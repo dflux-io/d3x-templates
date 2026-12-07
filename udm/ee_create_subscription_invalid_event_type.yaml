@@ -1,7 +1,8 @@
 # Nudm_EE Create subscription with an invalid eventType — security/negative.
 # 3GPP TS 29.503 §6.4.6.x; TS 29.500 MANDATORY_IE_INCORRECT (400).
 # UDM must reject an EeSubscription with an out-of-enum eventType and stay live.
-# Uses SBI_Request POST — unlocked by the new generic SBI message.
+# Uses SBI_Request POST, the generic SBI message whose method, path and body
+# the template sets.
 
 kind: flow
 name: udm_ee_create_subscription_invalid_event_type

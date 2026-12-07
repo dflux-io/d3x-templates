@@ -1,9 +1,9 @@
-# Signature demo Act 4 — same abuse class, SCP rules installed.
+# Signature demo, blocked phase: same abuse class, SCP rules installed.
 #
 # Prerequisites:
-#   d3x-scpctl apply -f deploy/signature-demo/policies/demo-policy.yaml
+#   d3x-scpctl apply -f <policy>.yaml
 #   (or policy-rules add @block-forged.json + rate-limits add @flood-limit.json)
-#   SCP max_request_body_size <= 4096 (see configs/scp-demo-allow.yaml)
+#   SCP max_request_body_size <= 4096
 #
 # Expected SCP statuses:
 #   unauthorized → 403 (block-forged path deny)
@@ -13,8 +13,8 @@
 # Run:
 #   rk run-suite -suite signature-blocked \
 #     -templates . \
-#     -c deploy/signature-demo/configs/runik-sbi-via-scp.yaml \
-#     -output junit -output-file act4-blocked.xml
+#     -c <config>.yaml \
+#     -output junit -output-file signature-blocked.xml
 
 kind: suite
 name: signature-blocked

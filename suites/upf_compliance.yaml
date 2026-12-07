@@ -113,7 +113,7 @@ steps:
 
   # --- cleanup (always runs, even if earlier steps failed) ---------------
   # Node-level Association Release: clears the association table on the UPF so
-  # the lab is left clean. Runs last and always.
+  # the UPF is left clean. Runs last and always.
   - name: cleanup
     flow: smf_pfcp_association_release
     repetitions: 1

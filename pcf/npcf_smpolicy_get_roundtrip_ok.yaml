@@ -2,10 +2,10 @@
 # 3GPP TS 29.512 §4.2.2 / §4.2.5 (GET /sm-policies/{smPolicyId}).
 #
 # Create as in npcf_smpolicy_create_dynamic_ok, extract Location, then GET it.
-# GET returns the TS 29.512 SmPolicyControl{context, policy} envelope (ruling
-# R5 / E6), so every decision assertion takes the `sbi.body.policy.` prefix —
-# unlike the create response, which is the bare decision. Confirms A1's
-# versioned store round-trips the dynamic decision intact.
+# GET returns the TS 29.512 SmPolicyControl{context, policy} envelope, so
+# every decision assertion takes the `sbi.body.policy.` prefix, unlike the
+# create response, which is the bare decision. Confirms the stored dynamic
+# decision round-trips intact.
 
 kind: flow
 name: npcf_smpolicy_get_roundtrip_ok
@@ -102,7 +102,7 @@ states:
             op: equals
             expected: 9
           # Suite-isolation cleanup: release this (supi,dnn) association so a
-          # later N5 app-session install binds unambiguously (ruling R6). Reuses
+          # later N5 app-session install binds unambiguously. Reuses
           # the sm_policy_loc extracted on create.
           - type: send
             message: SBI_Request

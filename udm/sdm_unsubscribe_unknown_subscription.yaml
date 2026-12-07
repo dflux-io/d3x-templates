@@ -1,6 +1,6 @@
 # Nudm_SDM Unsubscribe an unknown subscriptionId — security/negative.
 # 3GPP TS 29.503 §6.1.7.3 (DELETE {ueId}/sdm-subscriptions/{id}; 404).
-# Uses SBI_Request DELETE — unlocked by the new generic SBI message.
+# Uses SBI_Request DELETE.
 # UDM must reject deletion of a non-existent subscription with 404 and stay live.
 
 kind: flow

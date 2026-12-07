@@ -1,4 +1,4 @@
-# SBI wire-fuzz driver — W2-F3.
+# SBI wire-fuzz driver.
 #
 # pcf/npcf_smpolicy_create_dynamic_ok.yaml reduced to its create send with a
 # `fuzz:` block and relaxed assertions. Fuzzes the JSON request body of
@@ -16,7 +16,7 @@
 # The status is deliberately NOT asserted: a 400/403/404 on a corrupt body is
 # CORRECT. Only that a status EXISTS is checked. Note this driver does not run
 # the base flow's cleanup delete, so successful creates leak sm-policy
-# associations — run it against a lab PCF and expect to reset state after.
+# associations, so run it against a test PCF and expect to reset state after.
 
 kind: flow
 name: fuzz_pcf_smpolicy_create
@@ -65,7 +65,7 @@ states:
 
   wait_response:
     # A hang is the finding. Any answer — 201, 400, 403, 500 — means the NF
-    # parsed, decided and replied, which is what F3 asserts.
+    # parsed, decided and replied, which is what this driver asserts.
     on_timeout:
       duration: 10s
       target: failed

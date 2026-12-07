@@ -1,7 +1,7 @@
 # Nudm_SDM Subscribe with a truncated/invalid-JSON body — security/negative.
 # 3GPP TS 29.500 §5.2.7.2 (INVALID_MSG_FORMAT for unparseable payloads).
 # Uses SBI_Request raw_body (verbatim, unparsed) so genuinely malformed JSON
-# reaches the wire — unlocked by the new generic SBI message.
+# reaches the wire.
 # UDM must reject the malformed body with 400 and stay live.
 
 kind: flow

@@ -1,8 +1,8 @@
 # Nudm_UECM AMF 3GPP-access Deregistration — compliance (multi-step).
 # 3GPP TS 29.503 §6.2.3.13
 #   (POST /nudm-uecm/v1/{ueId}/registrations/amf-3gpp-access/dereg-amf, AmfDeregInfo).
-# Register (PUT) then deregister (POST dereg-amf). Both legs via SBI_Request —
-# unlocked by the new generic SBI message (AmfDeregInfo body + UECM op).
+# Register (PUT) then deregister (POST dereg-amf with an AmfDeregInfo body).
+# Both legs via SBI_Request.
 
 kind: flow
 name: udm_uecm_amf_3gpp_dereg_ok

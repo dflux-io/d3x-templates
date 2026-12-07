@@ -2,7 +2,7 @@
 # 3GPP TS 29.503 §6.2.3.8
 #   (DELETE /nudm-uecm/v1/{ueId}/registrations/smf-registrations/{pduSessionId}).
 # PUT to establish the SMF registration, then DELETE it. Both legs via
-# SBI_Request — unlocked by the new generic SBI message (PUT/DELETE + UECM op).
+# SBI_Request.
 
 kind: flow
 name: udm_uecm_smf_dereg_ok

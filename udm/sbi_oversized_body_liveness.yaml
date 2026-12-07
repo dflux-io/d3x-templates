@@ -2,7 +2,7 @@
 # 3GPP TS 33.501; TS 29.500 §6.x (413 Payload Too Large / 4xx).
 # Abusive leg: POST sdm-subscriptions with an oversized/deeply-nested body.
 # Liveness leg: a normal GET am-data must still succeed afterwards. Both legs via
-# SBI_Request — unlocked by the new generic SBI message (POST body + arbitrary path).
+# SBI_Request, which lets the template set the POST body and an arbitrary path.
 
 kind: flow
 name: udm_sbi_oversized_body_liveness

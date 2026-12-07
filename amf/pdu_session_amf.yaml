@@ -19,11 +19,11 @@
 # recorded (ue.Params.gnb_dl_teid — the user-plane peer a later GTP-U leg needs).
 #
 # There is no SMF behind it: the AMF flow grants the session itself. The UPF
-# endpoint and pool are params on the send below (enrichers_amf_session.go has
-# the full list); change them there, not in Runik.
+# endpoint and pool are params on the send below (upf_n3_addr, ue_ip_pool);
+# change them there, not in Runik.
 #
-#   rk run-flow -flow pdu_session_amf -templates . -c amf.yaml -s subscribers.yaml
-#   rk run-flow -flow pdu_session_setup -templates . -c gnb.yaml -s subscribers.yaml
+#   rk run-flow -flow pdu_session_amf -templates . -c <amf-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow pdu_session_setup -templates . -c <gnb-config>.yaml -s <subscribers>.yaml
 #
 # Requires subscribers on the AMF side (-s), as registration_full_amf does.
 #

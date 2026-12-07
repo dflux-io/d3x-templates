@@ -1,7 +1,7 @@
-# gNB ↔ AMF extended compliance suite — scenario-plan functional additions.
+# gNB ↔ AMF extended compliance suite: additional functional procedures.
 #
-# Companion to gnb_compliance.yaml. Holds the new "small_addition" functional
-# flows that are SINGLE-registration probes (register once, then exercise one
+# Companion to gnb_compliance.yaml. Holds further functional flows that are
+# SINGLE-registration probes (register once, then exercise one
 # procedure) — these run cleanly in a shared-association suite. The CM-IDLE
 # reconnect flows (service_request_signalling, periodic/mobility registration
 # updating) are intentionally NOT here: repeated register→release→reconnect on

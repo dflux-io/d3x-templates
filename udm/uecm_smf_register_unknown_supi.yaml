@@ -1,7 +1,7 @@
 # Nudm_UECM SMF Registration for an unprovisioned SUPI — security/negative.
 # 3GPP TS 29.503 §6.2.7.3 (USER_NOT_FOUND; 404/403).
 # PUT smf-registrations/{id} for an unknown subscriber — UDM must reject the
-# registration (SubscriberExists gate) and stay live, mirroring the AMF
+# registration and stay live, mirroring the AMF
 # 3GPP-access register-unknown-supi negative.
 
 kind: flow

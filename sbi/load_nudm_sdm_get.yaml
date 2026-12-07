@@ -1,29 +1,27 @@
 # SBI sustained-rate load — Nudm_SDM_GetSubscriptionData.
 #
-# THE FIRST TEMPLATE IN THE CORPUS THAT ASSERTS A LOAD THRESHOLD. Everything it
-# needs already existed in Runik and had never been driven from a template:
-# the workload scheduler (`Workload{Rate,Duration,Repetitions}`,
-# runik/engine/engine.go), the HDR histograms behind the percentile keys
-# (runik/engine/metrics.go), and `final_checks` as the place a flow states its
-# claim. This file uses all three.
+# A TEMPLATE THAT ASSERTS A LOAD THRESHOLD. It uses three things Runik
+# provides: the workload scheduler (rate, duration, repetitions), the latency
+# histograms behind the percentile keys, and `final_checks` as the place a
+# flow states its claim.
 #
 # One flow start = one Nudm SDM Get and its answer. Drive it at a rate:
 #
 #   ./bin/rk run-flow -flow load_nudm_sdm_get \
-#       -templates . -c runik/config/lab-sbi.yaml \
+#       -templates . -c <config>.yaml \
 #       -gen-subscriber -rate 200 -repetitions 2000 -timeout 60s
 #
 # A flow template cannot declare its own workload — `rate` / `duration` /
 # `repetitions` are properties of the RUN, set by the `-rate` / `-repetitions`
-# CLI flags or by a suite step (`SuiteStep.Rate`, runik/engine/fsm/suite.go).
+# CLI flags or by a suite step's `rate`.
 # `suites/sbi_load_baseline.yaml` is the suite that pairs this
 # flow with a workload; run that if you want the numbers below to mean what the
 # comments say they mean.
 #
-# WHAT ANSWERS IT. It needs a UDM that answers /nudm-sdm/v2/{supi}/am-data. The
-# shipped `runik/config/lab-sbi.yaml` closes the loop inside one Runik process
-# — `sbi_nudm_sdm_get_server` binds 127.0.0.1:18443 and the client dials it —
-# so the flow is runnable on any host with no core, no lab and no network. Point
+# WHAT ANSWERS IT. It needs a UDM that answers /nudm-sdm/v2/{supi}/am-data. A
+# config can close the loop inside one Runik process: `sbi_nudm_sdm_get_server`
+# binds a loopback address such as 127.0.0.1:18443 and the client dials it,
+# so the flow is runnable on any host with no core and no network. Point
 # `sbi-out.base_url` at a real UDM to load that instead; the thresholds then need
 # re-deriving, and the comments below say from what.
 
@@ -90,8 +88,8 @@ final_checks:
     metric: success_rate
     op: greater_or_equal
     value: 100
-  # WHY 100 AND NOT 99. There is no lossy link here: the shipped config is
-  # loopback inside one process, and even against a real UDM this is a lab on a
+  # WHY 100 AND NOT 99. There is no lossy link here: a loopback config runs
+  # inside one process, and even against a real UDM this is a test bed on a
   # wired network. No rate of failure is justifiable, so none is budgeted — a
   # single lost flow should turn this red and make somebody explain it. If you
   # point this flow at something across a WAN, lower it AND write down what the
@@ -115,17 +113,14 @@ final_checks:
 
   # ---- then the latency claim ----
   #
-  # DERIVATION (2026-08-19, this worktree at e444839, loopback config
-  # lab-sbi.yaml driven by suites/sbi_load_baseline.yaml — 1,999 flow starts at
-  # 200/s for 10s, on one dev host with a sibling agent's Runik also on the
-  # CPU): p50_latency_ms 0.7, p95_latency_ms 1.05, p99_latency_ms 1.6, max 4.
-  # A second run at the same workload gave p95 0.90. See the PR for both.
+  # DERIVATION. Against a loopback responder, driven by
+  # suites/sbi_load_baseline.yaml at 200/s for 10s, this flow's p95 latency is
+  # around 1ms.
   #
-  # 50ms is that observation with roughly 50x head-room, and the head-room is
+  # 50ms is that figure with roughly 50x head-room, and the head-room is
   # doing the real work here — it is NOT a claim that the SBI path takes 50ms.
   # Three things it has to absorb, none of which is a defect:
-  #   - a shared CI box or a laptop under thermal load — the measurement above
-  #     was taken with a sibling agent's Runik also on the CPU;
+  #   - a shared CI host or a laptop under thermal load;
   #   - a real UDM with a database behind it rather than a canned 200;
   #   - Go GC pauses at the tail of a several-thousand-flow run.
   # What it will NOT absorb is a regression of a different order: a lock

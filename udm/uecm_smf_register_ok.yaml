@@ -1,7 +1,8 @@
 # Nudm_UECM SMF Registration — compliance.
 # 3GPP TS 29.503 §6.2.3.7
 #   (PUT /nudm-uecm/v1/{ueId}/registrations/smf-registrations/{pduSessionId}, SmfRegistration).
-# Uses SBI_Request PUT — unlocked by the new generic SBI message.
+# Uses SBI_Request PUT, the generic SBI message whose method, path and body
+# the template sets.
 
 kind: flow
 name: udm_uecm_smf_register_ok

@@ -6,18 +6,17 @@
 # n1n2FailureTxfNotifURI.
 #
 # Runik binds a rest-listen listener and waits for the AMF to POST the failure
-# notification to /n1n2-failure. The trigger half is a curl
+# notification to /n1n2-failure. The trigger half is an
 # N1N2MessageTransfer carrying n1n2FailureTxfNotifURI → this listener's URI,
-# fired by scripts/e2e-gnb-run.sh against a CM-IDLE UE that never answers
-# paging (gnb/paging_no_response_retransmission.yaml) or that replies
+# sent to the AMF for a CM-IDLE UE that never answers paging
+# (gnb/paging_no_response_retransmission.yaml) or that replies
 # NASNonDeliveryIndication (gnb/nas_non_delivery.yaml).
 #
-# the AMF POSTs to the exact n1n2MsgDataUri/notifyUri (no path suffix appended,
-# unlike the PCF PolicyNotifier). The body is plain JSON
-# {cause, n1n2MsgDataUri}; assert cause == UE_NOT_RESPONDING and the msg URI
-# is present. Reply 204 on the held ResponseWriter via a *_Answer send (the
-# notify_receiver pattern). on_timeout→failed so a missing notify fails the
-# flow rather than hanging.
+# The AMF POSTs to the exact URI the consumer gave, with no path suffix
+# appended. The body is plain JSON {cause, n1n2MsgDataUri}; the flow asserts
+# cause == UE_NOT_RESPONDING and that the msg URI is present, and replies 204
+# to the held request with a *_Answer send (the notify_receiver pattern).
+# on_timeout→failed so a missing notify fails the flow rather than hanging.
 
 kind: flow
 name: namf_n1n2_failure_receiver

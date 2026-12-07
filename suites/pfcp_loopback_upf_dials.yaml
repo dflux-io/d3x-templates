@@ -7,7 +7,7 @@
 #
 # Run:
 #   rk run-suite -suite pfcp_loopback_upf_dials \
-#       -templates . -c <d3x>/runik/config/lab-pfcp-upf-dials.yaml
+#       -templates . -c <config>.yaml
 
 kind: suite
 name: pfcp_loopback_upf_dials

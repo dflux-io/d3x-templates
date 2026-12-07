@@ -1,16 +1,15 @@
 # Runik -> standalone NSSF SBI compliance suite (TS 29.531). Runik as the AMF
-# consumer against cmd/nssf (subscribed reads from seeded UDR). Run as
-# 08-nssf-compliance of the d3x-core NSSF sanity run (tinycore/scripts). Empty expected-fail list —
-# every step must pass.
+# consumer against a standalone NSSF whose subscribed slices are read from a
+# seeded UDR. Empty expected-fail list: every step must pass.
 #
 # Coverage:
 #   - Nnssf_NSSelection registration, default-slice (empty requested), UE-CU
 #   - required-param enforcement (missing nf-type → 400)
 #   - Nnssf_NSSAIAvailability PUT → NSSelection TAI round-trip (rejectedNssaiInTa)
 #
-# Out of scope (v1): Nnssf_NSSAIAvailability subscriptions
-# (POST/DELETE /nssai-availability/subscriptions) — not registered on the
-# producer; do not add steps that expect them.
+# Out of scope: Nnssf_NSSAIAvailability subscriptions
+# (POST/DELETE /nssai-availability/subscriptions) are not exercised by this
+# suite.
 kind: suite
 name: nssf-compliance
 description: Nnssf_NSSelection (registration/default/ue-cu) + Nnssf_NSSAIAvailability (TA-aware) conformance for Runik as SBI consumer against standalone NSSF.

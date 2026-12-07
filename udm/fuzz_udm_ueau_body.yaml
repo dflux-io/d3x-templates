@@ -1,4 +1,4 @@
-# SBI wire-fuzz driver — W2-F3.
+# SBI wire-fuzz driver.
 #
 # udm/ueau_generate_auth_data_ok.yaml with a `fuzz:` block and relaxed
 # assertions. Fuzzes the JSON request body of
@@ -57,7 +57,7 @@ states:
 
   wait_response:
     # A hang is the finding. Any answer — 200, 400, 403, 500 — means the NF
-    # parsed, decided and replied, which is what F3 asserts.
+    # parsed, decided and replied, which is what this driver asserts.
     on_timeout:
       duration: 5s
       target: failed

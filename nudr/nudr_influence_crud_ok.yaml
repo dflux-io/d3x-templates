@@ -7,12 +7,12 @@
 # SCOPE: this validates the Nudr application-data/influenceData SBI surface
 # ONLY — the AF (via NEF) PUT/GET/DELETE round-trip and the ?dnn= collection
 # filter. The influence→SMF DNAI/FAR application (trafficRoutes[0] acted on at
-# PDU-session establishment) needs the docker lab + a live SMF and stays
-# Go-gated; here we only assert the stored TrafficInfluData round-trips.
+# PDU-session establishment) needs a live SMF and is not covered here; this
+# flow only asserts the stored TrafficInfluData round-trips.
 #
 # Drives the UDR role against the seeded UDR (peer: udr). The PUT body is a
-# minimal TrafficInfluData satisfying the TS 29.519 oneOf constraints
-# validateInfluenceData enforces: traffic identified by afAppId AND scope set
+# minimal TrafficInfluData satisfying the TS 29.519 oneOf constraints a UDR
+# enforces: traffic identified by afAppId AND scope set
 # by supi, plus dnn/snssai for the query filter and a trafficRoutes DNAI hint.
 # The union round-trips raw JSON verbatim, so GET echoes dnn/snssai back at the
 # top level for exact assertion.

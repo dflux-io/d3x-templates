@@ -2,7 +2,7 @@
 # S-NSSAIs (TS 23.501 §5.15.4 / TS 29.531). The seeded UDR subscriber has
 # DefaultSingleNssais = {sst=1,sd=000001} and SingleNssais also includes
 # 000002; with no requestedNssai the producer must grant only the default
-# (000001), which is also in the lab configured plan.
+# (000001), which is also in the NSSF's configured plan.
 kind: flow
 name: nnssf_no_requested_defaults
 description: GET network-slice-information with no requestedNssai -> 200 allowed from DefaultSingleNssais (000001)

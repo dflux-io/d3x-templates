@@ -3,11 +3,11 @@
 # Location + PolicyAssociation).
 #
 # Drives the AMF role: POST a PolicyAssociationRequest for the seeded
-# subscriber imsi-001010000000001. Asserts the completeness surface (PCF-7):
+# subscriber imsi-001010000000001. Asserts these fields of the association:
 #   ueAmbr.{uplink,downlink}  derived from AmData.subscribedUeAmbr (1/2 Gbps seed)
 #   triggers                  armed at create (RFSP_CH / SERV_AREA_CH / UE_AMBR_CH)
-#   suppFeat                  NEGOTIATED to empty, NOT echoed — this PCF gates no
-#                             optional AM feature (TS 29.500 6.6.2)
+#   suppFeat                  NEGOTIATED to empty, NOT echoed: the flow expects a
+#                             PCF with no optional AM feature (TS 29.500 6.6.2)
 # Then releases the association (DELETE → 204) so the suite stays self-contained.
 
 kind: flow
@@ -58,7 +58,7 @@ states:
           - type: check
             field: sbi.headers.Location
             op: not_empty
-          # Completeness pins (PCF-7) — the fields main previously omitted.
+          # Completeness pins: UE-AMBR, armed triggers and the negotiated suppFeat.
           - type: check
             field: sbi.body.ueAmbr.uplink
             op: equals
@@ -69,27 +69,24 @@ states:
             expected: "2 Gbps"
           # `.length greater_or_equal 1`, NOT `not_empty`: `triggers` is a JSON
           # ARRAY, and `not_empty` is `value != nil && value != "" && value != 0.0`
-          # — an EMPTY array satisfies all three, so `not_empty` passed on
+          # — an EMPTY array satisfies all three, so `not_empty` would pass on
           # `"triggers": []`, i.e. on a PCF that armed nothing. The claim in this
           # row's header is that triggers are ARMED at create, so count them.
           - type: check
             field: sbi.body.triggers.length
             op: greater_or_equal
             expected: 1
-          # suppFeat must be NEGOTIATED, not echoed (TS 29.500 6.6.2). This
-          # step used to assert `equals "1"` — i.e. it pinned the ECHO as the
-          # expected behaviour, so the defect had an acceptance test defending
-          # it. An echo is an affirmative claim of support: a consumer that
-          # asks for bit N and is given bit N back will USE feature N against a
-          # PCF that implements nothing, and every response on the wire is a
-          # 200. This PCF gates no optional AM feature, so the negotiated value
-          # is the empty bitmask.
+          # suppFeat must be NEGOTIATED, not echoed (TS 29.500 6.6.2). An echo
+          # is an affirmative claim of support: a consumer that asks for bit N
+          # and is given bit N back will USE feature N against a PCF that
+          # implements nothing, and every response on the wire is a 200. The
+          # flow expects a PCF with no optional AM feature, so the negotiated
+          # value is the empty bitmask.
           #
           # Asserted as exists + not_contains rather than equals "": `exists`
-          # proves the attribute is still on the wire (the field has no
-          # omitempty, and silently dropping it would be a different change),
-          # and `not_contains "1"` is the assertion that actually discriminates
-          # — it is red for exactly the value the consumer asked for.
+          # proves the attribute is on the wire, and `not_contains "1"` is the
+          # assertion that actually discriminates: it is red for exactly the
+          # value the consumer asked for.
           - type: check
             field: sbi.body.suppFeat
             op: exists

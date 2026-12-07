@@ -81,7 +81,7 @@ steps:
       at_least_one_final_state: completed
 
   # Chained initiate -> PUT 5g-aka-confirmation with the RES* Runik derives
-  # from the answer (d3x#1636): AUTHENTICATION_SUCCESS, and K_AUSF is live in
+  # from the answer: AUTHENTICATION_SUCCESS, and K_AUSF is live in
   # the AUSF for the SoR/UPU steps below. Needs the run subscriber to hold the
   # UDR keys of imsi-001010000000001 (-s).
   - name: ueauth_5g_aka_confirmation
