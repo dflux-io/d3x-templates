@@ -1,8 +1,8 @@
 # Registration + PDU session establishment with GTP-U tunnel setup.
 #
-# REG-300 — UE-requested PDU session establishment, IPv4, default DNN + slice.
+# UE-requested PDU session establishment, IPv4, default DNN + slice.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py, printed in the run log):
+# Clauses:
 #
 #   TS 38.413 §8.2.1.2 (PDU Session Resource Setup, Successful Operation):
 #     "For each PDU session the NG-RAN node shall store the UL NG-U UP TNL
@@ -26,24 +26,20 @@
 #   TS 38.413 §9.3.1.52 (PDU Session Type): ENUMERATED (Ipv4, Ipv6, Ipv4v6,
 #     ethernet, unstructured, ...) — so Ipv4 is the 0 asserted below.
 #
-# HARNESS NOTE — DO NOT use `nas.*` in wait_pdu_session_accept.
+# HARNESS NOTE: DO NOT use `nas.*` in wait_pdu_session_accept.
 # The NAS PDU carried by a PDU SESSION RESOURCE SETUP REQUEST sits on the
-# per-item NAS-PDU IE, not the message-level one, so extractNasPdu() misses it
-# and ue.NGAP.LastNas is never updated for this message. MEASURED: at this
-# state `nas.header.message_type` reads 66 (REGISTRATION ACCEPT) on tinycore
-# and 84 (CONFIGURATION UPDATE COMMAND) on open5gs — i.e. the previous
-# message, silently. The NAS accept is instead asserted through ue.PduAddress,
-# which enrichPduSessionAccept (runik/engine/ue_enrichment.go) populates ONLY
-# by decoding that item's NAS PDU as a PDU SESSION ESTABLISHMENT ACCEPT with a
+# per-item NAS-PDU IE, not the message-level one, so `nas.*` is not updated
+# for this message and still reads the PREVIOUS NAS message (for example the
+# REGISTRATION ACCEPT or a CONFIGURATION UPDATE COMMAND), silently. The NAS
+# accept is instead asserted through ue.PduAddress, which is populated ONLY by
+# decoding that item's NAS PDU as a PDU SESSION ESTABLISHMENT ACCEPT with a
 # 4-byte IPv4 PDU address. Paired with the `nas_pdu` IE-present check below,
 # that is the criterion's "NAS payload is a PDUSessionEstablishmentAccept with
 # a PDU address".
 #
-# YAML mirror of the built-in `pdu_session_setup` flow defined in
-# runik/flows/gnb/flow_pdu_session.go. Composes registrationStates +
-# pduSessionStates. Exercises the DFL-379 extract → $-ref → path-set
-# pipeline: pilot_amf_id is stashed in wait_auth_request, consumed in
-# wait_pdu_session_accept's PDUSessionResourceSetupResponse params.
+# YAML mirror of the built-in `pdu_session_setup` flow. pilot_amf_id is
+# stashed in wait_auth_request and consumed in wait_pdu_session_accept's
+# PDUSessionResourceSetupResponse params.
 
 kind: flow
 name: pdu_session_setup
@@ -76,11 +72,10 @@ states:
         actions:
           - type: send
             message: InitialUEMessage
-            # This UE has uplink signalling pending after registration — the PDU
-            # session request below — so the FOR bit must say so (TS 24.501
+            # This UE has uplink signalling pending after registration (the PDU
+            # session request below), so the FOR bit must say so (TS 24.501
             # §9.11.3.7). Without it the AMF is entitled to release the N1
-            # signalling connection as soon as registration completes, and
-            # free5GC does exactly that.
+            # signalling connection as soon as registration completes.
             params:
               follow_on_request: true
 
@@ -159,9 +154,9 @@ states:
           # --- N2: UL NG-U UP TNL Information is USABLE (§8.2.1.2) --------
           # `greater_than 0`, not `not_empty`: ue.UpfTeid is a uint32 and the
           # not_empty predicate compares the boxed value against the untyped
-          # float 0.0, which is never equal for a uint32 — so `not_empty`
-          # passes on TEID 0. Measured TEIDs: tinycore 1..5, open5gs 6589 /
-          # 26603. The row demands a NON-ZERO TEID, so compare numerically.
+          # float 0.0, which is never equal for a uint32, so `not_empty`
+          # passes on TEID 0. The flow demands a NON-ZERO TEID, so compare
+          # numerically.
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.connection_info.remote_teid, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           # Transport layer address of the UPF's N3 endpoint: must be a dotted

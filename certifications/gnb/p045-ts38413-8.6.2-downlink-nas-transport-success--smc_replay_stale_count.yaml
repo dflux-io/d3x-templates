@@ -1,62 +1,37 @@
-# Secured/abnormal NAS probe — Re-emit a secured uplink NAS at a stale NAS COUNT after security activation (3GPP TS 33.501 / TS 24.501 abnormal cases).
+# Secured/abnormal NAS probe: re-emit a secured uplink NAS at a stale NAS COUNT after security activation (3GPP TS 33.501 / TS 24.501 abnormal cases).
 #
-# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE (xp-245 negative-probe audit).
-#
-# The probe is genuine. After SECURITY MODE COMPLETE at COUNT 0 and REGISTRATION
-# COMPLETE at COUNT 1, the replay goes out as
+# After SECURITY MODE COMPLETE at COUNT 0 and REGISTRATION COMPLETE at COUNT 1,
+# the replay goes out as
 #
 #     7e 02 f2 4b 16 0e 00 | 66 1b 3b
 #     ^EPD ^hdr ^MAC       ^SN = 0, a COUNT this context has already spent
 #
-# and tinycore answered `nas: MAC mismatch: received f24b160e, expected
-# e0349cb0` — it computed the MAC over the COUNT it still expects, not the one
-# the UE claimed, which is exactly how TS 24.501 §4.4.3.2 ("a given NAS COUNT
-# value shall be accepted at most one time") and TS 33.501 §6.4.3.2 replay
-# protection are supposed to work — and discarded the message.
-#
-# A discard emits nothing, the flow had no transition for nothing, and so it
-# timed out into `tolerated` and recorded working replay protection as missing
-# replay protection.
+# TS 24.501 §4.4.3.2 ("a given NAS COUNT value shall be accepted at most one
+# time") and TS 33.501 §6.4.3.2 replay protection have the AMF compute the MAC
+# over the COUNT it still expects, not the one the UE claimed, so the MAC fails
+# and the message is discarded.
 #
 # WHY SILENCE ALONE IS NOT ENOUGH HERE, AND WHAT IS.
 # A replayed REGISTRATION COMPLETE draws no downlink whether it is discarded or
-# swallowed, so inverting the timer on its own would leave a row that cannot
-# fail. The discriminator is the NAS COUNT itself. An AMF that DISCARDED the
-# replay still expects COUNT 2; an AMF that ACCEPTED it has moved its expected
-# uplink COUNT back to 1. So the window is followed by a legitimate, correctly
-# counted DEREGISTRATION REQUEST at COUNT 2:
+# swallowed. The discriminator is the NAS COUNT itself. An AMF that DISCARDED
+# the replay still expects COUNT 2; an AMF that ACCEPTED it has moved its
+# expected uplink COUNT back to 1. So the window is followed by a legitimate,
+# correctly counted DEREGISTRATION REQUEST at COUNT 2:
 #
 #   DEREGISTRATION ACCEPT comes back  -> the AMF's COUNT was never moved -> rejected
-#
-# (This needed EnrichSecuredUplinkStaleCount to restore the UE's own COUNT after
-# the rewind; before that fix the follow-up was unsendable — see that enricher.)
-#
-# ============================================================================================
-# AN ACCEPTANCE TERMINAL REACHED BY A TIMER IS AS INADMISSIBLE AS A PASS REACHED BY ONE.
-# ============================================================================================
-#
-# The line struck out above used to read "nothing comes back -> the replay poisoned it ->
-# tolerated", and `tolerated` was the TIMEOUT target of prove_count_intact. So the row's SECURITY
-# FINDING — "this core has no NAS replay protection" — rested on nothing but our own patience.
-# Measured on the 50effc0 baseline, Open5GS landed there: "timed out in state=prove_count_intact
-# after 10.0s — terminal target=tolerated", terminal_via_timeout {"tolerated": 1}, and
-# lib/outcome.py DEFENCE 11 voided it. `inconclusive`, against tinycore's and free5GC's passes on
-# a message.
-#
-# DEFENCE 11 IS RIGHT AND THE ROW WAS WRONG. Silence to the DEREGISTRATION REQUEST is consistent
-# with a poisoned uplink COUNT, and equally with a crashed AMF, a released association, a message
-# that never arrived, or an answer our FSM names no transition for. Publishing "no replay
-# protection" on that evidence is the most expensive wrong answer this harness can produce.
 #
 # ============================================================================================
 # THE DISCRIMINATOR FOR THE FINDING: A CHANNEL THE COUNT CANNOT REACH.
 # ============================================================================================
 #
-# The claim behind `tolerated` is specifically that the AMF's UPLINK NAS COUNT STATE was moved by
-# the replay. That claim has an observable, and it is the difference between two channels:
+# Silence to the DEREGISTRATION REQUEST is consistent with a disturbed uplink COUNT, and equally
+# with a crashed AMF, a released association, a message that never arrived, or an answer the
+# flow names no transition for, so it is never scored on a timer. The claim behind `tolerated`
+# is specifically that the AMF's UPLINK NAS COUNT STATE was moved by the replay. That claim has
+# an observable, and it is the difference between two channels:
 #
 #   NAS  is COUNT-protected. A correctly counted DEREGISTRATION REQUEST at the next COUNT fails
-#        its MAC — and draws nothing — precisely when the AMF's expected COUNT has been disturbed.
+#        its MAC, and draws nothing, precisely when the AMF's expected COUNT has been disturbed.
 #   NGAP is not. A UE CONTEXT RELEASE REQUEST (TS 38.413 §8.3.2) carries no NAS PDU and no MAC, so
 #        the AMF's NAS COUNT state cannot affect it. §8.3.2.2: on receipt "the AMF shall initiate
 #        the UE Context Release procedure", i.e. answer with a UE CONTEXT RELEASE COMMAND.
@@ -65,23 +40,17 @@
 # COUNT cannot touch:
 #
 #   `tolerated`  the UE CONTEXT RELEASE COMMAND comes back. The association is up, the AMF is
-#                alive, and it still holds this UE's context — every alternative reading of the
+#                alive, and it still holds this UE's context: every alternative reading of the
 #                NAS silence is excluded, and what is left is the one thing the two channels
 #                differ in: the AMF's uplink NAS COUNT no longer accepts a correctly counted
 #                message. The finding, on a message.
 #   `unproven`   neither channel answers. Then the AMF is simply not reachable for this UE and
-#                the row has learned nothing about §4.4.3.2. Reached on a timer DEFENCE 11
-#                renders it `inconclusive`, which is the honest verdict.
-#
-# MEASURED, not hoped for: a UE CONTEXT RELEASE REQUEST draws a UE CONTEXT RELEASE COMMAND from
-# all three cores in this baseline — REG-455's `wait_release_cmd` and REG-457's do exactly this
-# and every one of the six cells got its release command.
+#                the flow has learned nothing about §4.4.3.2.
 #
 # THE RESIDUAL AMBIGUITY, STATED RATHER THAN HIDDEN. An AMF that answers NGAP but has released
 # the NAS-level 5GMM context for an unrelated reason would also land on `tolerated`. Nothing on
-# this wire separates that from a poisoned COUNT; what the probe does establish is that the
-# silence was not an outage, which is the reading that used to be indistinguishable and is the
-# one that made the terminal worthless.
+# this wire separates that from a disturbed COUNT; what the probe does establish is that the
+# silence was not an outage.
 kind: flow
 name: smc_replay_stale_count
 description: Re-emit a secured uplink NAS at a stale NAS COUNT after security activation (YAML)

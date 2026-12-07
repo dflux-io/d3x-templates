@@ -19,8 +19,8 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite gnb-security-ext \
-#       -templates <templates-dir> -c config/open5gs-gnb.yaml \
-#       -s config/subscribers.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml \
+#       -s <subscribers>.yaml -trace
 
 kind: suite
 name: gnb-security-ext

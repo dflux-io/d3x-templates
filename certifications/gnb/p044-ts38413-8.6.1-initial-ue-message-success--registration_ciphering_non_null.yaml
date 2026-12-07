@@ -113,11 +113,10 @@ states:
           # NOT `nas.security.header_type == 2`, and that is the whole point. A
           # core selecting 5G-EA0 stamps header type 2 and then applies the null
           # cipher, so the header says "ciphered" while the payload is legible on
-          # the wire. REG-433 already asserts header type 2 on this very message
-          # and registration_accept_ciphered_after_smc records it MEASURED GREEN
-          # against Open5GS running NEA0-first. header_type, header_type_name,
-          # protected and ciphered are all functions of that one byte, so none of
-          # them can carry this sentence.
+          # the wire. registration_accept_ciphered_after_smc asserts header type 2
+          # on this very message and passes when 5G-EA0 is selected. header_type,
+          # header_type_name, protected and ciphered are all functions of that one
+          # byte, so none of them can carry this sentence.
           #
           # `payload_reads_as_plaintext` is the only observable that can: TS
           # 24.501 §9.1.1 puts the protected payload at offset 7, and it reports

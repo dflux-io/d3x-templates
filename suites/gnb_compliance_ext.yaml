@@ -13,8 +13,8 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite gnb-compliance-ext \
-#       -templates <templates-dir> -c config/open5gs-gnb.yaml \
-#       -s config/subscribers.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml \
+#       -s <subscribers>.yaml -trace
 
 kind: suite
 name: gnb-compliance-ext

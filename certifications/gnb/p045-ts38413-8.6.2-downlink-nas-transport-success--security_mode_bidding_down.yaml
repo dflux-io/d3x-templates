@@ -12,7 +12,7 @@
 # detect a man-in-the-middle that tampered with the UE security capabilities
 # (a bidding-down attack). Dropping it violates the bidding-down protection.
 #
-# Expected-correct Open5GS behavior: the AMF cannot confirm the replayed
+# Expected-correct behavior: the AMF cannot confirm the replayed
 # capabilities, so registration MUST NOT complete. The compliant reaction is to
 # reject/abort — a NASDownlinkTransport.SecurityModeReject, a
 # NASDownlinkTransport.RegistrationReject, or a UEContextReleaseCommand tearing

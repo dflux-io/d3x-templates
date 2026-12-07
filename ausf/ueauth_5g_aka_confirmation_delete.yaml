@@ -5,10 +5,9 @@
 # confirmation sub-resource. DELETE is now issuable via the generic SBI_Request.
 # The AUSF removes the stored authentication result and answers 204 No Content.
 #
-# RUNTIME RISK: Open5GS may not implement the optional DELETE on this resource
-# (it is OM/operator-facing and frequently unsupported). The flow is structurally
-# correct; terminal `released` means the AUSF answered the DELETE (204 expected,
-# but 404/405 against a real core is a core gap, not a flow bug — sorted live).
+# RUNTIME RISK: terminal `released` means the AUSF answered the DELETE. 204 is
+# the expected answer; an AUSF that does not offer this operation answers
+# 404/405.
 
 kind: flow
 name: ausf_ueauth_5g_aka_confirmation_delete

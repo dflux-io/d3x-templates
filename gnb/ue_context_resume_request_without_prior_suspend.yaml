@@ -11,9 +11,9 @@
 #
 # Verdicts: a UEContextResumeResponse would mean the AMF wrongly resumed a
 # non-suspended UE -> `failed`. A UEContextResumeFailure or ErrorIndication is
-# the correct rejection -> `rejected`. Per the documented Open5GS suspend/resume
-# gap (it logs "Not implemented(proc:57)") the SUT may instead drop silently, so
-# a timeout is treated leniently as `rejected` (it did not wrongly resume).
+# the correct rejection -> `rejected`. An AMF that does not support the resume
+# procedure may instead drop the request silently, so a timeout is treated
+# leniently as `rejected` (it did not wrongly resume).
 
 kind: flow
 name: ue_context_resume_request_without_prior_suspend
@@ -95,7 +95,7 @@ states:
             message: UEContextResumeRequest
 
   wait_resume_reaction:
-    # Open5GS may not implement resume -> silent drop; treat as correct rejection.
+    # An AMF may drop the request silently -> treat as correct rejection.
     on_timeout:
       duration: 10s
       target: rejected

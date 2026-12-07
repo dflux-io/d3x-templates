@@ -1,8 +1,7 @@
-# REG-430 — SECURITY MODE COMMAND is integrity protected, unciphered, and
+# SECURITY MODE COMMAND is integrity protected, unciphered, and
 # resets the downlink NAS COUNT.
 #
-# TS 24.501 §5.4.2.2 (retrieved via matrix/scripts/spec-clause.py, operative
-# sentences verbatim):
+# TS 24.501 §5.4.2.2 (operative sentences verbatim):
 #
 #   "The AMF shall reset the downlink NAS COUNT counter and use it to integrity
 #    protect the initial SECURITY MODE COMMAND message if the security mode
@@ -32,12 +31,6 @@
 # the clear — precisely the defect this row exists to catch. nas.security.* is
 # the OUTER header read off the wire (TS 24.501 §9.3 values, not the +1 internal
 # enum).
-#
-# MEASURED (2026-08-10, this lab):
-#   open5gs  — outer 7e 03 …, header_type=3, SN=0, ciphered=false, mac_verified=true  → PASS
-#   tinycore — outer 7e 00 5d …, header_type=0 (PLAIN)                                → FAIL
-# The tinycore failure is the intended product: it violates the §5.4.2.2
-# sentence quoted above. The assertion is written to the spec, not to the core.
 
 kind: flow
 name: security_mode_command_new_context

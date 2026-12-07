@@ -191,9 +191,9 @@ states:
             message: PDUSessionResourceSetupResponse
             message_body: |
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
-          # Window one — the control, marked with the QFI THE CORE GRANTED,
+          # Window one: the control, marked with the QFI THE CORE GRANTED,
           # taken from the Authorized QoS rules IE of the accept rather than
-          # from a constant. tinycore assigns 9, open5gs 1; either way this
+          # from a constant, since the QFI is the core's choice. Either way this
           # window is authorised by construction and window two's 63 is not.
           # An unresolvable path fails the UE by name (uplane_params.go).
           - type: uplane_start

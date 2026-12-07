@@ -1,9 +1,9 @@
 # Standalone-UPF N4 smoke suite — the portable Class A CI gate.
 #
 # The minimal "is the standalone UPF alive and speaking PFCP correctly"
-# pass from docs/upf/sanity-tests.md §5. Targets the standalone UPF
-# (d3x-core `cmd/upf -datapath stub`) over loopback — NOT Open5GS.
-# Runs on any OS with no privileges, so it is the suite wired into CI.
+# pass. Targets the standalone UPF (d3x-core `cmd/upf -datapath stub`)
+# over loopback. Runs on any OS with no privileges, so it is the suite
+# wired into CI.
 #
 # Covers the plan's smoke set: F-01 heartbeat, F-02 association setup,
 # F-03 session lifecycle (establish → modify → delete), and F-12 the
@@ -14,7 +14,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite upf_smoke \
-#       -templates . -c config/lab-upf.yaml \
+#       -templates . -c <config>.yaml \
 #       -gen-subscriber
 #
 # GATE: association setup is the one hard gate (stop_on_failure: true) —

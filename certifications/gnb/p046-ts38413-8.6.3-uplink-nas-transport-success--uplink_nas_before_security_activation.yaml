@@ -1,36 +1,20 @@
-# REG-452 — before secure exchange is established, only the messages TS 24.501 §4.4.4.3 lists
-# are processed. Everything else is discarded.
+# Before secure exchange is established, only the messages TS 24.501 §4.4.4.3 lists are
+# processed. Everything else is discarded.
 #
 # ============================================================================================
 # A CORRECT DISCARD IS SILENCE, AND SILENCE IS NOT EVIDENCE. THIS FLOW MAKES THE AMF SPEAK.
 # ============================================================================================
 #
-# THE PROBE IS GENUINE, and it always was. The UplinkNASTransport carries exactly `7e 00 43` —
-# EPD 5GMM, security header type 0 (plain), message type 0x43 REGISTRATION COMPLETE — sent while
-# the AMF is still waiting for the SECURITY MODE COMPLETE it asked for. REGISTRATION COMPLETE is
-# not one of the seven message types §4.4.4.3 lets the AMF process before secure exchange is
-# established, and tinycore said so in as many words: "uplink NAS refused before decode: message
-# type 0x43 requires an integrity-verified security context (TS 24.501 §4.4.4.2)".
+# THE PROBE. The UplinkNASTransport carries exactly `7e 00 43`: EPD 5GMM, security header type
+# 0 (plain), message type 0x43 REGISTRATION COMPLETE, sent while the AMF is still waiting for the
+# SECURITY MODE COMPLETE it asked for. REGISTRATION COMPLETE is not one of the seven message types
+# §4.4.4.3 lets the AMF process before secure exchange is established, so a conformant AMF drops
+# it, and a drop emits nothing.
 #
-# WHAT WAS WRONG WAS THE EVIDENCE, TWICE.
-#
-#   1. (xp-245) It refused the message by DROPPING it, which is what §4.4.4.3 asks for, and the
-#      flow had no transition for a drop — so it timed out into `tolerated` and reported
-#      textbook-correct behaviour as a pre-authentication processing gap.
-#
-#   2. (this row, xp-279) Inverting that window moved the defect rather than ending it. Measured
-#      on the 50effc0 baseline, `rejected` was reached BY TIMER on ALL THREE CORES —
-#      terminal_via_timeout {"rejected": 1} for tinycore, Open5GS and free5GC alike — with ONE
-#      check evaluated per row against a corpus median of 6-12. lib/outcome.py DEFENCE 11 voided
-#      all three, correctly: the same silence would have been produced by a crashed AMF, a dead
-#      association, a message that never arrived, or an answer our FSM names no transition for,
-#      and Open5GS and free5GC each had one refused arrival in that very run
-#      (bus_audit.rx_refused: 1). The pass rested on OUR silence, not the network's.
-#
-# NEITHER "INVERT THE TIMER" NOR "EXEMPT NEGATIVE ROWS FROM DEFENCE 11" IS A FIX. The first makes
-# silence always mean pass, so a broken flow that sends nothing goes green. The second restores
-# step 1 exactly — the reading in which the most conformant core is reported as the one
-# tolerating an attack. The row needs POSITIVE EVIDENCE.
+# Silence cannot be told apart from a crashed AMF, a dead association, a message that never
+# arrived, or an answer the flow names no transition for. Making silence the finding would
+# report the most conformant AMF as tolerating an attack; making it the pass would let a flow
+# that sends nothing go green. The flow needs POSITIVE EVIDENCE.
 #
 # ============================================================================================
 # THE DISCRIMINATOR: ASK THE AMF WHETHER IT IS STILL WAITING FOR A SECURITY MODE COMPLETE.
@@ -55,14 +39,12 @@
 #                registration off an unprotected uplink NAS message, with no SECURITY MODE
 #                COMPLETE ever sent. The finding, stated by the core.
 #   `rejected`   the AMF is still inside security mode control: either it retransmits the
-#                SECURITY MODE COMMAND (§5.4.2.7 b, on the first expiry of T3560 — free5gc does
-#                this measurably, on REG-437/438), or the deferred valid completion draws the
-#                REGISTRATION ACCEPT the plain message did not. Alive, reached, and in the
-#                pre-security state this row asserts.
+#                SECURITY MODE COMMAND (§5.4.2.7 b, on the first expiry of T3560), or the
+#                deferred valid completion draws the REGISTRATION ACCEPT the plain message did
+#                not. Alive, reached, and in the pre-security state this flow asserts.
 #   `unproven`   silence even to a correctly protected SECURITY MODE COMPLETE the AMF is
 #                required to act on, or an answer that proves liveness without separating the
-#                two states of the world. Reached by the timer it is a semantic terminal, so
-#                DEFENCE 11 turns it into `inconclusive` with no rule needing to know its name.
+#                two states of the world.
 #
 # WHY NOT A §4.4.4.3-LIST MESSAGE INSTEAD. A DEREGISTRATION REQUEST (item f) would also be
 # answered before security activation, and its DEREGISTRATION ACCEPT would prove the association
@@ -81,10 +63,8 @@
 #
 # COUNT DISCIPLINE. The plain REGISTRATION COMPLETE is security header type 0 and consumes no
 # NAS COUNT on either side, so the SECURITY MODE COMPLETE below is the FIRST secured uplink and
-# goes out at COUNT 0 through EncodeSecureNewContext, exactly as in an ordinary registration.
-# Nothing is rewound anywhere, which is the trap EnrichSecuredUplinkStaleCount already paid for
-# once: encodeSecure increments whatever COUNT it is handed, so a rewind leaves every later
-# uplink failing its own MAC.
+# goes out at COUNT 0, exactly as in an ordinary registration. Nothing is rewound anywhere: a
+# rewind would leave every later uplink failing its own MAC.
 kind: flow
 name: uplink_nas_before_security_activation
 description: Protection-required NAS sent PLAIN before security activation (YAML)
@@ -154,10 +134,9 @@ states:
             - NASDownlinkTransport.RegistrationAccept
         target: tolerated
       # THE RETRANSMISSION IS POSITIVE EVIDENCE OF THE DISCARD. §5.4.2.7 b): "The network shall,
-      # on the first expiry of the timer T3560, retransmit the SECURITY MODE COMMAND message" —
+      # on the first expiry of the timer T3560, retransmit the SECURITY MODE COMMAND message",
       # which it only does because it is STILL WAITING, i.e. because the plain REGISTRATION
-      # COMPLETE advanced nothing. free5gc sends this retransmission byte-identically on the
-      # sibling rows REG-437/438, where an unnamed one cost two runs of false findings.
+      # COMPLETE advanced nothing.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: rejected
         actions:

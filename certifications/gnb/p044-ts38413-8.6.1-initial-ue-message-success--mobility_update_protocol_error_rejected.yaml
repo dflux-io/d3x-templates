@@ -1,22 +1,16 @@
-# REG-164 — a mobility registration update that is AUTHENTIC and MALFORMED at the
-# same time, and the enumerated 5GMM cause TS 24.501 §5.5.1.3.8 b) obliges the AMF
+# A mobility registration update that is AUTHENTIC and MALFORMED at the same
+# time, and the enumerated 5GMM cause TS 24.501 §5.5.1.3.8 b) obliges the AMF
 # to answer it with.
 #
-# CLAUSES. The corpus is gitignored and was not present in the worktree this was
-# authored in, so every clause below is one this repo had already retrieved with
-# matrix/scripts/spec-clause.py and recorded in a committed template. The two that
-# decide this flow's shape are quoted from those records:
+# CLAUSES
 #
-#   TS 24.501 §5.5.1.2.8 b) — the INITIAL-registration twin of §5.5.1.3.8 b),
+#   TS 24.501 §5.5.1.2.8 b), the INITIAL-registration twin of §5.5.1.3.8 b),
 #   quoted verbatim in registration_empty_mandatory_identity.yaml: "If the
 #   REGISTRATION REQUEST message is received with a protocol error, the AMF shall
 #   return a REGISTRATION REJECT message with one of the following 5GMM cause
 #   values: #96 invalid mandatory information; #99 information element
 #   non-existent or not implemented; #100 conditional IE error; or #111 protocol
-#   error, unspecified." REG-164 cites §5.5.1.3.8 and its criterion transcribes
-#   exactly this set, so the two clauses are the same rule on the two paths — and
-#   that symmetry is the whole point of the row: "cores often only harden the
-#   first".
+#   error, unspecified." §5.5.1.3.8 b) is the same rule on the mobility path.
 #
 #   TS 24.501 §7.5.1, also quoted there: for a "syntactically incorrect mandatory
 #   IE" the network "shall either: 1) try to treat the message (the exact further
@@ -28,185 +22,104 @@
 #   'comprehension required' ... The network shall take the same approach."
 #
 # ===========================================================================
-# THE RECORDED GAP FOR THIS ROW WAS HALF WRONG, AND CORRECTING IT IS WHAT MADE
-# THE ROW BINDABLE
+# THE PROBE: RegistrationUpdateProtocolError
 # ===========================================================================
 #
-# The deleted runik-missing-capabilities.md ledger and REG-164's own verification
-# note both said: "the `fuzz:` block mutates the encoded frame at random after NAS
-# integrity protection, which a conformant AMF discards on MAC failure (TS 24.501
-# §4.4.4.3)". TWO THINGS ABOUT THAT ARE NOT TRUE OF MalformedRegistrationRequest:
-#
-#   1. IT HAS NO INTEGRITY PROTECTION TO FAIL. EnrichMalformedRegistrationRequest
-#      calls nas5g.Encode and then corrupts the result; it never calls any of the
-#      EncodeSecure* entry points. The message goes out as PLAIN NAS under a SUCI,
-#      so there is no MAC and no MAC failure. The `fuzz:` block described is a
-#      separate, generic mechanism (bus_handlers_fuzz_tx.go, FuzzScopeWire) that
-#      mutates the outgoing NGAP frame; this enricher does not use it.
-#   2. THE MUTATION IS NOT RANDOM. negCorruptNas has had two SURGICAL modes since
-#      #248 — `empty_mandatory_identity` and `unknown_ie` — that leave a decodable
-#      REGISTRATION REQUEST with exactly one thing wrong, and REG-120 and REG-121
-#      are bound to flows that use them.
-#
-# WHAT IS ACTUALLY MISSING, and it is a different and sharper thing: the enricher
-# hardcodes REG_TYPE_INITIAL + SUCI + plain NAS, so it can only ever produce an
-# INITIAL registration. §5.5.1.3.8 is about a MOBILITY update, which identifies
-# the UE by 5G-GUTI and is protected with the existing context. Adding a
-# `registration_type` param to MalformedRegistrationRequest would NOT have fixed
-# it — it would let a template claim a mobility update while sending an
-# unprotected SUCI registration, which an AMF answers by running a fresh initial
-# registration, so §5.5.1.3.8 would never apply. That is the same trap
-# TestRegistrationUpdateAtTac_StaysAMobilityUpdate documents for `uli_tac`.
-#
-# So the row needed a new sendable: RegistrationUpdateProtocolError.
+# §5.5.1.3.8 is about a MOBILITY update, which identifies the UE by 5G-GUTI and
+# is protected with the existing context. The probe is such an update with the
+# mandatory 5GS mobile identity emptied. The malformation is applied to the
+# PLAINTEXT and the MAC is computed OVER THE MALFORMED BYTES, so the message is
+# authentic and malformed together. A mutation after the MAC can never provoke
+# §5.5.1.3.8 b): §4.4.4.3 sends the AMF off to authenticate, or lets it discard.
 #
 # ===========================================================================
 # WHY THE PROBE GOES OUT ON THE ESTABLISHED CONNECTION AND NOT FROM IDLE
 # ===========================================================================
 #
-# The malformation must be applied to the PLAINTEXT and the MAC computed OVER THE
-# MALFORMED BYTES, so the message is authentic and malformed together. A post-MAC
-# mutation can never provoke §5.5.1.3.8 b): §4.4.4.3 sends the AMF off to
-# authenticate, or lets it discard.
-#
-# That much was in the brief. The part that is not obvious is WHERE such a message
-# can be sent from:
-#
 #   From 5GMM-IDLE the update is an INITIAL NAS message, and the only mandatory
 #   IEs of a REGISTRATION REQUEST whose content can be malformed are the 5GS
 #   mobile identity, the 5GS registration type and the ngKSI. All three are
 #   exactly the material the AMF needs to FIND the security context and verify the
-#   MAC. Malform any of them and the message is back on the §4.4.4.3 discard path
-#   — the very thing being avoided. Every other IE of the message is OPTIONAL, and
-#   §7.6.1 licenses a receiver to ignore an unknown one: that is why
-#   registration_unknown_ie has two conformant terminals, and tinycore was
-#   measured taking the skip-and-proceed one. An optional-IE error therefore
-#   cannot compel a reject.
+#   MAC. Malform any of them and the message is back on the §4.4.4.3 discard path.
+#   Every other IE of the message is OPTIONAL, and §7.6.1 licenses a receiver to
+#   ignore an unknown one (which is why registration_unknown_ie has two conformant
+#   terminals), so an optional-IE error cannot compel a reject.
 #
 #   From 5GMM-CONNECTED the same REGISTRATION REQUEST is an ordinary protected
 #   uplink NAS message (wire security header type 0x02, integrity protected AND
 #   ciphered) and the AMF identifies the UE from the NGAP UE-associated signalling
-#   connection — the AMF-UE-NGAP-ID it allocated — not from the NAS identity. The
+#   connection (the AMF-UE-NGAP-ID it allocated), not from the NAS identity. The
 #   5GS mobile identity is then free to be malformed without touching either the
 #   context lookup or the MAC. §4.4.6 does not apply at all, since this is not an
 #   initial NAS message, so no cleartext-IE question arises either.
 #
-# THE REGISTER ALREADY AGREED, BEFORE THE ENRICHER EXISTED. REG-164 is the only
-# one of the four mobility-update rows whose sendables_required names NO
-# UEContextRelease pair — REG-158, REG-159 and REG-162 all do. Its flow was always
-# meant to keep the connection up.
-#
 # ===========================================================================
-# THE CAUSE VALUE — WHAT THIS ROW CAN AND CANNOT SETTLE
+# THE CAUSE VALUE
 # ===========================================================================
 #
-# THE PREDICTION IN THIS HEADER CAME TRUE AND HAS BEEN ACTED ON. The check used
-# the criterion's set, `oneof [96, 99, 100, 111]`, and this paragraph recorded a
-# KNOWN RISK against it:
+# The check admits #95 as well as the four causes §5.5.1.3.8 b) enumerates. An
+# empty mandatory 5GS mobile identity straddles the axis TS 24.501 Annex A.4
+# splits the two on: #95 "a message with semantically incorrect contents", #96
+# "a non-semantical mandatory IE error". A zero-length IE reads as "absent",
+# which is a semantic diagnosis, and §5.5.1.2.7 d) shows a REGISTRATION REJECT
+# carrying #95 is foreseen by the spec. registration_empty_mandatory_identity
+# admits #95 for the same reason, and this flow's own `status_reported` branch
+# uses the same set.
 #
-#   xp-269 had to widen REG-120's identical check to admit #95. open5gs answered
-#   the SAME surgical probe — an empty mandatory 5GS mobile identity — with
-#   REGISTRATION REJECT carrying 5GMM cause #95, logging "No Mobile Identity".
-#   TS 24.501 Annex A.4 splits the two on the axis this probe straddles: #95 "a
-#   message with semantically incorrect contents", #96 "a non-semantical mandatory
-#   IE error". A zero-length IE reads as "absent", which is a semantic diagnosis,
-#   and §5.5.1.2.7 d) proves a REGISTRATION REJECT carrying #95 is spec-foreseen.
-#
-# It said: "if a run shows a core answering this row with #95, THE CRITERION NEEDS
-# THE SAME WIDENING AND THE CORE IS NOT AT FAULT."
-#
-# MEASURED, 8a48fa1 sweep 2026-08-17. open5gs reached `rejected` with a
-# REGISTRATION REJECT carrying `nas.gmm_cause` actual=95, and its ONLY failure was
-# this check (`oneof [96 99 100 111]`, actual 95). So the criterion was too narrow
-# and the core was right. REG-164's `pass_criterion` and both `rejected` branches
-# below now admit #95, in the SAME form REG-120 has carried since xp-269 — and the
-# same form this flow's own `status_reported` branch already used, which is the
-# clearest sign the narrow set was the odd one out.
-#
-# THE WIDENING STILL DISCRIMINATES, and that was proven rather than asserted:
-# mutated to `oneof [100, 111]` — excluding every cause any core is known to send
-# — the row goes RED on open5gs's #95. The set still rules out every unrelated
-# cause (#3 illegal UE, #22 congestion, ...) and the observed value is recorded
-# either way, because a failed `oneof` prints it.
-#
-# WHAT THE SAME SWEEP FOUND ABOUT THE OTHER TWO CORES, and the widening does NOT
-# touch it: tinycore and free5gc both reached `no_report_context_alive` — they
-# answered the probe with NOTHING AT ALL, no REGISTRATION REJECT and no 5GMM
-# STATUS, and then answered the de-registration, so the context survived and the
-# AMF was alive. Neither sent a cause outside the widened set; neither sent a
-# cause. That is the §5.5.1.3.8 b) gap on both cores and it stays red, which is
-# the correct answer and not something a criterion should absorb.
+# The set still discriminates: it rules out every unrelated cause (#3 illegal UE,
+# #22 congestion, ...), and the observed value is recorded either way, because a
+# failed `oneof` prints it.
 #
 # ===========================================================================
 # SILENCE, AND THE POSITIVE DISCRIMINATOR
 # ===========================================================================
 #
 # §5.5.1.3.8 b) is a "shall" with no discard limb, but §7.5.1 option 1's
-# "implementation dependent" is real latitude, and tinycore was measured taking it
-# all the way to saying nothing on the initial-registration twin. Silence is
-# therefore expected from at least one core, and silence is INADMISSIBLE as
-# evidence: it cannot tell "the AMF ignored one message" from "the AMF is gone"
-# from "the message never arrived".
+# "implementation dependent" is real latitude, and an AMF may answer the probe
+# with nothing at all. Silence is INADMISSIBLE as evidence: it cannot tell "the
+# AMF ignored one message" from "the AMF is gone" from "the message never
+# arrived".
 #
 # So no terminal here is reached on a bare timer. Every path out of the probe
 # window runs a POSITIVE DISCRIMINATOR that only a core in the asserted state can
-# answer, and it is chosen to assert this row's own must_run_reason — "a malformed
-# update must not be able to corrupt a live registered context":
+# answer, chosen to check that a malformed update did not corrupt a live
+# registered context:
 #
 #   a well-formed, protected, NORMAL (not switch-off) DEREGISTRATION REQUEST,
 #   which TS 24.501 §5.5.2.2 obliges the network to answer with a DEREGISTRATION
-#   ACCEPT. Answering it proves three things at once — the NAS security context
+#   ACCEPT. Answering it proves three things at once: the NAS security context
 #   still verifies our uplink, the UE is still REGISTERED, and the AMF is alive.
 #   A switch-off de-registration would have been useless here: §5.5.2.2 tells the
 #   network to send no accept for one, deleting the only observable.
 #
-# THE COUNT IS NOT REWOUND, which is what makes that probe possible at all.
-# encodeSecure increments whatever COUNT it is handed, and the probe uses the
-# UE's real, current uplink COUNT — TestRegistrationUpdateProtocolError_DoesNotRewindTheCount
-# pins it. A probe that rewound the COUNT would break every later uplink on the UE
-# and the de-registration would fail its MAC, turning a live context into an
-# apparent dead one.
+# THE COUNT IS NOT REWOUND, which is what makes that probe possible at all. The
+# probe uses the UE's real, current uplink COUNT. A probe that rewound the COUNT
+# would break every later uplink on the UE and the de-registration would fail its
+# MAC, turning a live context into an apparently dead one.
 #
 # TERMINALS
 #   rejected                    §5.5.1.3.8 b): a REGISTRATION REJECT with a cause
-#                               from the enumerated set. THE ROW. Reached on the
+#                               from the accepted set. The pass. Reached on the
 #                               message, never on a timer.
 #   status_reported             a 5GMM STATUS with such a cause instead. §7.5.1
-#                               option 2 permits it, but REG-164's criterion
-#                               names a REGISTRATION REJECT specifically, so this
-#                               is recorded as its own terminal rather than
-#                               folded into the pass. Reading it as a pass would
-#                               quietly rewrite the criterion.
+#                               option 2 permits it, but §5.5.1.3.8 b) names a
+#                               REGISTRATION REJECT specifically, so this is
+#                               recorded as its own terminal rather than folded
+#                               into the pass.
 #   accepted_malformed          the AMF ACCEPTED an update whose mandatory
 #                               identity is empty. Explicit transitions, so it can
 #                               never drift into a timeout and be scored as "no
 #                               reject seen".
 #   no_report_context_alive     nothing came back, and the registered context
-#                               demonstrably survived. The §5.5.1.3.8 b) gap, not
-#                               a crash.
+#                               demonstrably survived. Not the answer
+#                               §5.5.1.3.8 b) requires, and not a crash.
 #   failed                      the de-registration was not answered either: the
 #                               context did not survive, or the AMF did not.
 #
-# BUDGET. matrix/scripts/run passes the register row's `timeout_s` to rk as
-# the GLOBAL engine timeout, so the silent path must fit inside it or NEITHER
-# `no_report_context_alive` NOR `failed` is reachable and the row records an empty
-# actual_terminals — our defect, not the core's, and exactly what xp-269 measured
-# on REG-120 at `timeout_s: 10`. This flow's silent path is the registration
-# preamble plus wait_reaction (8s) plus prove_context_alive (10s), so REG-164's
-# `timeout_s` is raised from 25 to 40. If either duration changes here, re-check
-# that sum against the row.
-#
-# MEASURED, 8a48fa1 sweep 2026-08-17 — this row was authored with no core
-# available and both open questions are now answered:
-#
-#   open5gs   `rejected`, REGISTRATION REJECT, nas.gmm_cause = 95
-#   tinycore  `no_report_context_alive` — no error report at all; the
-#             de-registration was answered, so the context survived
-#   free5gc   `no_report_context_alive` — same
-#
-# So the cause was #95 and the criterion has been widened to admit it (see THE
-# CAUSE VALUE above). tinycore's and free5gc's silence is the §5.5.1.3.8 b) gap
-# and remains a red row on both.
+# BUDGET. The silent path is the registration preamble plus wait_reaction (8s)
+# plus prove_context_alive (10s), so the run timeout must allow about 40 s or
+# neither `no_report_context_alive` nor `failed` is reachable. If either duration
+# changes here, re-check that sum against the run timeout.
 kind: flow
 name: mobility_update_protocol_error_rejected
 description: NEGATIVE — an authentic (integrity-protected over the malformed plaintext) mobility registration update with an empty mandatory 5GS mobile identity; expect REGISTRATION REJECT with an enumerated protocol-error cause and a surviving registered context (YAML)
@@ -244,10 +157,10 @@ states:
         actions:
           # follow_on_request: the UE has pending uplink signalling after
           # registration (the probe itself), and §5.5.1.2.4 otherwise lets the AMF
-          # release the N1 connection the moment registration ends — free5GC does.
-          # Without it the probe would have no established connection to go out on
-          # and this flow would silently become the from-idle shape the header
-          # explains cannot work.
+          # release the N1 connection the moment registration ends. Without it the
+          # probe would have no established connection to go out on and this flow
+          # would silently become the from-idle shape the header explains cannot
+          # work.
           - { type: send, message: InitialUEMessage, params: { follow_on_request: true } }
 
   wait_auth_request:

@@ -1,7 +1,7 @@
-# Runik -> Open5GS UDM SBI security / robustness suite — one request per flow.
+# Runik -> UDM SBI security / robustness suite, one request per flow.
 #
 # Drives abnormal, malformed, and security-edge Nudm requests from Runik acting
-# as the SBI CONSUMER/peer against a real Open5GS UDM. The cross-cutting
+# as the SBI CONSUMER/peer against a 5G core UDM. The cross-cutting
 # assertion is that the UDM reacts in a spec-correct way and STAYS UP — these
 # flows deliberately send things the UDM should REJECT with a ProblemDetails
 # (4xx) or simply TOLERATE without crashing, never things it should accept.
@@ -22,7 +22,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite udm-security \
-#       -templates <templates-dir> -c config/open5gs-udm.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml -trace
 #
 # ORDERING rationale (top -> bottom):
 #   Grouped by service so the report reads service-by-service (SDM, UEAU, UECM,
@@ -37,45 +37,27 @@
 #   leave a dirty context behind; ordering here is for report legibility and to
 #   keep the liveness probes last, not to avoid state poisoning.
 #
-# Known EXPECTED behaviour / runtime-risk against a real Open5GS UDM (used on a
-# live run to tell a genuine core gap from a flow bug):
-#   - sdm_subscribe_wrong_content_type / sbi_accept_not_acceptable: Open5GS may
-#     answer 415/406 OR may ignore the header and proceed — the wrong-content
-#     flow pins `rejected` (we expect a refusal) while the Accept flow pins
-#     `tolerated` (refusal OR success both acceptable). If the wrong-content
-#     flow ends up tolerated rather than rejected against this build, that is a
-#     content-negotiation laxity finding on the core, not a flow bug.
-#   - pp_update_unknown_ue / pp_update_malformed_patch / ee_* negatives: if the
-#     UDM's nudm-pp / nudm-ee surface is not implemented it may answer 404/501
-#     for ALL inputs, so these "negative" probes can pass for the wrong reason
-#     (endpoint absent, not input rejected). Cross-check with the matching
-#     positive flows in udm_compliance.yaml.
+# Accepted outcomes worth knowing:
+#   - sdm_subscribe_wrong_content_type / sbi_accept_not_acceptable: the
+#     wrong-content flow pins `rejected` (415 expected, TS 29.500)
+#     while the Accept flow pins `tolerated` (406 or success are both
+#     acceptable).
+#   - pp_update_unknown_ue / pp_update_malformed_patch / ee_* negatives: a UDM
+#     that does not offer Nudm_PP or Nudm_EE may answer 404/501 for ALL
+#     inputs, so these negative probes can pass for the wrong reason (service
+#     absent, not input rejected). Cross-check with the matching positive
+#     flows in udm_compliance.yaml.
 #   - sbi_oversized_body_liveness / sdm_get_am_data_missing_plmnid /
 #     ueau_confirm_auth_replay: these assert LIVENESS (`tolerated`). They fail
 #     only if the UDM crashes, hangs, or the follow-up liveness GET stops
-#     answering — i.e. a real robustness defect, which is exactly what we want
-#     to catch.
-#   - sbi_unknown_api_version: Open5GS routes by path prefix and may answer 404
-#     for an unknown /v99 (correct) or, on some builds, fall through oddly;
-#     either way a non-crash 4xx satisfies `rejected`.
-#
-# First-run results (2026-06-05, Open5GS v2.7.x, Runik as SBI consumer):
-# 8/24 pass — but the score UNDERSTATES it: all 8 passes are the steps that
-# ran BEFORE the UDM died, and they passed correctly (malformed-SUPI 400,
-# invalid-dataset 400, subscribe missing-callback/malformed-body/wrong-
-# content-type all 400, unsubscribe-unknown 404, ueau-unknown-supi 404).
-# HEADLINE FINDING (genuine core robustness DoS, not a flow bug): a malformed
-# Nudm_UEAuthentication GetAuthData request (the ueau_generate_auth_data_*
-# negatives — empty/malformed SUCI parameter) drives the real Open5GS UDM into
-# `ogs_kdf_kausf` -> `ogs_kdf_common: Assertion 'param[0].len' failed`
-# (lib/crypt/ogs-kdf.c:58) -> `Aborted (core dumped)`. The UDM process exits
-# and de-registers from the NRF. Reproduced on every run. Every step after the
-# crash (16 of them) fails with connection-refused against the dead UDM — those
-# are crash cascade, NOT flow bugs. Two PRE-crash negatives also fail as a core
-# behaviour finding, not a flow bug: sdm_get_am_data_unknown_supi and
-# sdm_get_sm_data_unknown_dnn return 200/data instead of 404 (Open5GS lenient
-# lookup), so they never reach `rejected`. Recommended: run this suite LAST and
-# expect to restart the UDM afterwards.
+#     answering.
+#   - sbi_unknown_api_version: a request for an unknown API version (/v99)
+#     should be answered with 404; any non-crash 4xx satisfies `rejected`.
+#   - sdm_get_am_data_unknown_supi / sdm_get_sm_data_unknown_dnn: the UDM must
+#     answer 404 for a SUPI or DNN it holds no data for (TS 29.503 §6.1.7.3);
+#     a 200 with data does not reach `rejected`.
+#   - ueau_generate_auth_data_* negatives: an empty or malformed SUCI must be
+#     rejected with 4xx (TS 29.503 §6.3.3.2) and the UDM must stay up.
 
 kind: suite
 name: udm-security

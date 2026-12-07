@@ -4,7 +4,7 @@
 # UplinkNASTransport carrying a NAS-secured DeregistrationRequest with the
 # "switch off" de-registration type (params {switch_off: true}).
 #
-# Expected-correct Open5GS behavior: per 24.501 §5.5.2.2 the network must NOT
+# Expected-correct behavior: per 24.501 §5.5.2.2 the network must NOT
 # send a DeregistrationAccept for a switch-off de-registration (the UE is
 # powering down and cannot acknowledge). The AMF deletes the UE 5GMM context and
 # proceeds directly to NGAP resource cleanup, sending a UEContextReleaseCommand
@@ -56,8 +56,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 

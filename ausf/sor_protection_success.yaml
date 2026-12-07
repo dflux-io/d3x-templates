@@ -1,13 +1,12 @@
 # Nausf_SoRProtection — Steering of Roaming information protection (compliance, runtime-risk).
 # 3GPP TS 29.509 §5.3.2.2 / §6.2.3.2 (POST /nausf-sorprotection/v1/{supi}/ue-sor);
-# TS 33.501 §6.14. Runik (consumer, acting as the UDM) drives a real Open5GS AUSF
-# via the generic SBI_Request and asserts a 200 SorSecurityInfo (sorMacIausf).
+# TS 33.501 §6.14. Runik (consumer, acting as the UDM) sends the request to the
+# AUSF via the generic SBI_Request and asserts a 200 SorSecurityInfo (sorMacIausf).
 #
-# RUNTIME RISK: this needs the K_AUSF for {supi} present in the AUSF's state — in
+# RUNTIME RISK: this needs the K_AUSF for {supi} present in the AUSF's state: in
 # 33.501 the AUSF derives sorMacIausf from K_AUSF established during a prior
 # successful primary authentication. Issuing SoR for a SUPI with no live K_AUSF
-# yields a 403/404 from a real core. Terminal `protected` = the AUSF answered the
-# SoR request; the live run sorts a genuine core/provisioning gap from a flow bug.
+# yields a 403/404. Terminal `protected` = the AUSF answered the SoR request.
 
 kind: flow
 name: ausf_sor_protection_success

@@ -2,7 +2,7 @@
 #
 # Drives the standard Nausf service procedures (UEAuthentication initiate +
 # confirmation lifecycle, SoRProtection, UPUProtection) consumer-side against a
-# real 5G core (Open5GS AUSF). Runik is the SBI consumer/peer: for
+# 5G core AUSF. Runik is the SBI consumer/peer: for
 # UEAuthentication it acts as the AMF, for SoR/UPU protection as the UDM.
 # Every step runs exactly ONE UE for ONE execution (repetitions: 1, no rate)
 # so each procedure is exercised deterministically and scored on its own —
@@ -18,7 +18,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite ausf-compliance \
-#       -templates <templates-dir> -c config/open5gs-ausf.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml -trace
 #
 # stop_on_failure defaults to TRUE when unset, so every step that should NOT
 # abort the run sets it explicitly to false. The 5G-AKA initiate (the basic
@@ -42,37 +42,21 @@
 # runs after the clean positives and before the unrelated protection probes;
 # the DELETE cleanup at the end removes any lingering context.
 #
-# Known EXPECTED failures / runtime-risk against a real Open5GS (genuine core
-# gaps — these are the legitimate compliance
-# findings this suite exists to surface, NOT flow bugs):
+# Preconditions and accepted outcomes:
 #   - ausf_ueauth_5g_aka_confirmation: needs the run subscriber (-s) to hold
-#     the core's K/OPc for imsi-001010000000001; Runik derives RES* from the
-#     answer (d3x#1636) and the flow requires AUTHENTICATION_SUCCESS. With
-#     other keys AUTN fails the MAC check and the step fails.
-#   - ausf_ueauth_5g_aka_confirmation_delete (cleanup): the DELETE on the
-#     confirmation sub-resource is OM/operator-facing and frequently
-#     unimplemented; Open5GS may answer 404/405 instead of 204. Terminal
-#     `released` only requires that the AUSF answered the DELETE, but a hard
-#     reject is a core gap to note, not a flow bug.
+#     the core's K/OPc for imsi-001010000000001. Runik derives RES* from the
+#     answer and the flow requires AUTHENTICATION_SUCCESS. With other keys
+#     AUTN fails the MAC check and the step fails.
+#   - ausf_ueauth_5g_aka_confirmation_delete (cleanup): terminal `released`
+#     only requires that the AUSF answered the DELETE. 204 is the expected
+#     answer; an AUSF that does not offer this operation answers 404/405.
 #   - ausf_sor_protection_success / ausf_upu_protection_success: both need the
-#     K_AUSF for {supi} to be live in the AUSF, which the
-#     ueauth_5g_aka_confirmation step before them establishes when the run
-#     subscriber (-s) holds the UDR keys for {supi} (d3x#1636). If that step
-#     fails, these answer 404 CONTEXT_NOT_FOUND.
-#
-# First-run results (2026-06-05, Open5GS v2.7.x, Runik as SBI consumer):
-# 3/6 pass. SBI h2c connectivity to the AUSF on 172.22.0.11:7777 is solid.
-# Pass: ueauth_5g_aka_initiate_success (201, authType=5G_AKA),
-# ueauth_suci_concealed_profile_a_success, cleanup. Fail — all genuine
-# runtime/core dependencies, NOT flow bugs:
-#   - ueauth_5g_aka_confirmation: Runik could not derive RES* then (it can
-#     since d3x#1636), so the AUSF answered 400.
-#   - sor_protection_success / upu_protection_success: Open5GS Nausf SoR/UPU
-#     protection requires a prior live auth context (and provisioned SoR/UPU
-#     data); against a fresh AUSF these return 400 — a core-state/provisioning
-#     gap. NOTE: the AUSF<->UDM internal path must be healthy for any of these;
-#     if a prior udm-security run crashed the UDM, restart it first (a dead UDM
-#     makes the AUSF return 504 on EVERY step).
+#     K_AUSF for {supi} to be live in the AUSF (TS 33.501 §6.14, §6.15), which
+#     the ueauth_5g_aka_confirmation step before them establishes when the run
+#     subscriber (-s) holds the UDR keys for {supi}. If that step fails, these
+#     answer 404 CONTEXT_NOT_FOUND.
+#   - The AUSF reaches the UDM for every procedure here, so the UDM must be up
+#     and reachable before the suite starts.
 
 kind: suite
 name: ausf-compliance
@@ -129,7 +113,7 @@ steps:
   # DELETE the 5g-aka-confirmation sub-resource: tears down the authentication
   # context the chained flows above created, leaving the AUSF per-SUPI state
   # clean. terminal `released` = the AUSF answered the DELETE (204 expected;
-  # 404/405 is a core gap, see header).
+  # 404/405 if the AUSF does not offer the operation, see header).
   - name: cleanup
     flow: ausf_ueauth_5g_aka_confirmation_delete
     repetitions: 1

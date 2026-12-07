@@ -1,35 +1,12 @@
-# REG-857 — a non-UE-associated ERROR INDICATION on the NG-C association (no UE context)
+# A non-UE-associated ERROR INDICATION on the NG-C association (no UE context)
 # (TS 38.413 §8.7.5.1 / §8.7.5.2).
 #
-# ============================================================================================
-# THIS ROW ASSERTED NOTHING, IN TWO INDEPENDENT WAYS, AND BOTH ARE FIXED BELOW.
-# ============================================================================================
-#
-# Measured 2026-08-12 (50effc0 baseline), all three cores, identically:
-#
-#     tx: {NGAP_ERROR_INDICATION: 1}
-#     rx: {}
-#     "UE ... timed out in state=wait_tolerance after 8.0s — terminal target=tolerated"
-#     checks_evaluated: 0
-#
-# So the row was:
-#
-#   1. UNSCOREABLE IN PRINCIPLE. Its expected terminal `tolerated` had NO message route at
-#      all — the only way in was the timer. A correct absorption of an ERROR INDICATION emits
-#      nothing, and silence cannot be told apart from a crashed AMF, a dropped SCTP
-#      association, a message that never arrived, or an answer our FSM names no transition
-#      for. lib/outcome.py DEFENCE 11 refuses a verdict from a terminal reached on a timer, in
-#      either direction, and it is right to: making silence mean "tolerated" is exactly how
-#      the MOST conformant core comes to read as the one tolerating an attack.
-#
-#   2. VACUOUS. It evaluated ZERO checks, against a corpus median of 6-12 per row, so DEFENCE 9
-#      classified all three cells `not-tested`. There was nothing to evaluate: the flow sent one
-#      message and asserted nothing about anything.
-#
-# Both have the same cure, and the register already named it. The pass criterion reads: "After
-# sending an ErrorIndication with no UE NGAP IDs, the SCTP association stays up and a following
-# NGSetupRequest or RANConfigurationUpdate is still answered" — and `sendables_required` has
-# listed `NGSetupRequest` since the row was written. The flow simply never sent it.
+# The gNB completes NG Setup and sends an NGAP ERROR INDICATION that carries no
+# UE NGAP IDs, so it concerns the association as a whole. Absorbing it correctly
+# emits nothing, and silence cannot be told apart from a crashed AMF, a dropped
+# SCTP association, a message that never arrived, or an answer the flow names no
+# transition for. So the flow does not score on a timer: after the absence
+# window it makes the interface answer.
 #
 # ============================================================================================
 # THE DISCRIMINATOR: MAKE THE INTERFACE ANSWER.
@@ -37,37 +14,30 @@
 #
 # After the absence window the gNB sends an NG SETUP REQUEST on the same SCTP association and
 # asserts the NG SETUP RESPONSE and its mandatory IEs (TS 38.413 §9.2.6.2). That is a positive,
-# association-scoped observation of exactly the thing this row claims: the interface still
-# works.
+# association-scoped observation of exactly what this flow claims: the interface still works.
 #
 #   `tolerated`  the NG SETUP RESPONSE arrives and carries the AMF Name, at least one Served
-#                GUAMI and at least one PLMN Support Item. The association is provably up, our
-#                messages provably arrive, and the AMF is provably still serving the interface
-#                after the association-scoped ERROR INDICATION. That is the claim, on the wire.
-#   `unproven`   no answer at all — or an NG SETUP FAILURE, which proves liveness without
-#                proving the interface was unaffected. We learned nothing, and that must never
-#                read as a pass. Reached by the timer it is a semantic terminal, so DEFENCE 11
-#                turns it into `inconclusive` with no rule needing to know its name.
-#   `failed`     a transport-level Error — the association actually went down, which is the
-#                outage this row exists to catch.
+#                GUAMI and at least one PLMN Support Item. The association is up, our messages
+#                arrive, and the AMF still serves the interface after the association-scoped
+#                ERROR INDICATION.
+#   `unproven`   no answer at all, or an NG SETUP FAILURE, which proves liveness without
+#                proving the interface was unaffected. Nothing was learned, and that never
+#                reads as a pass.
+#   `failed`     a transport-level Error: the association went down, which is the outage this
+#                flow exists to catch.
 #
-# WHY AN IN-FLOW NG SETUP IS A MEASURED PROBE AND NOT A HOPEFUL ONE. NG Setup also runs once at
-# association time inside the transport (runik/engine/transport.go), before any flow starts,
-# and that one is not observable from a flow. A SECOND, in-flow NG Setup on the established
-# association IS: REG-802 (ng_setup_response_mandatory_ies) does exactly this and passed on
-# tinycore, Open5GS AND free5GC in the 50effc0 baseline, 13 checks each. So the probe is known
-# to be answered by all three cores when the interface is healthy — which is what makes its
-# ABSENCE here informative rather than ambiguous.
+# A second, in-flow NG Setup on an established association is answered by an AMF whose
+# interface is healthy (ng_setup_response_mandatory_ies sends exactly this probe), which is
+# what makes its ABSENCE here informative rather than ambiguous.
 #
-# THE ONE COST, STATED. §8.7.1.1 has the NG Setup procedure "erase any existing application
-# level configuration data" and replace it, so this probe is not free of side effects. It is
-# fired only AFTER the absence window has closed and only in the branch where the flow is
-# otherwise about to end on a timer, so nothing this row asserts can be disturbed by it; and
-# this flow registers no UE, so there is no UE context for it to disturb either.
+# THE ONE COST. §8.7.1.1 has the NG Setup procedure "erase any existing application level
+# configuration data" and replace it, so this probe is not free of side effects. It is fired
+# only AFTER the absence window has closed, so nothing this flow asserts can be disturbed by
+# it, and this flow registers no UE, so there is no UE context for it to disturb either.
 #
-# RANConfigurationUpdate — the criterion's other named probe — would be gentler still, but the
-# NG SETUP RESPONSE is the answer whose mandatory IEs are already grounded in a clause and
-# already asserted elsewhere in this corpus, so it is the one that comes with evidence.
+# RANConfigurationUpdate would be a gentler probe, but the NG SETUP RESPONSE is the answer
+# whose mandatory IEs are grounded in a clause and already asserted elsewhere in these
+# templates.
 
 kind: flow
 name: error_indication_non_ue_associated_after_setup

@@ -1,4 +1,4 @@
-# REG-431 — the Replayed UE security capabilities IE in SECURITY MODE COMMAND
+# The Replayed UE security capabilities IE in SECURITY MODE COMMAND
 # is byte-identical to the UE security capability IE the UE sent in the
 # REGISTRATION REQUEST.
 #
@@ -29,7 +29,7 @@
 # not parameterised by this flow (`null_security_caps` is NOT set below), so it
 # is a literal, verifiable fact about the message we sent:
 #
-#   TX InitialUEMessage NAS PDU, measured 2026-08-10 on both cores:
+#   TX InitialUEMessage NAS PDU:
 #     7e 00 41 71 00 0d 01 00 f1 10 00 00 00 00 00 00 00 40 03 2e 04 ff ff ff ff
 #                                                             ^^ ^^ -----------
 #                                                            IEI len  4 octets
@@ -41,41 +41,16 @@
 # one named flag — is the same predicate as "the four replayed octets are
 # FF FF FF FF". 32 assertions, no aggregate, nothing inferred.
 #
-# WHY NOT `length == 32` (xp-255)
-# -------------------------------
-# This block used to be a single `op: length, expected: 32` against the IE.
-# That worked only as an accident of the JSON projection: every capability bool
-# carried `,omitempty`, a FALSE flag was dropped from the decoded object, and
-# Runik's `.length` terminal returns a map's KEY COUNT — so key count
-# happened to equal the number of TRUE flags.
-#
-# xp-255 removed `,omitempty` from the non-pointer fields of the decoded-message
-# structs, because on a Go value field it made "IE absent" and "IE present
-# carrying 0" the same observation (measured: REG-360's `procedure_transaction_id
-# equals 2` scored `<missing>` against a PTI of 0). The key count of
-# NAS_UESecurityCapability is now a CONSTANT 32 regardless of what was replayed,
-# so `length == 32` would pass unconditionally and turn the live tinycore
-# bidding-down finding below permanently green. A check that cannot fail is
-# worse than no check; the flag-by-flag form asserts the identical spec
-# obligation and does not depend on how the projection encodes `false`.
+# WHY NOT `length == 32`
+# ----------------------
+# The decoded capability object carries all 32 flags whether they are true or
+# false, so its key count is a CONSTANT 32 regardless of what was replayed, and
+# `length == 32` would pass unconditionally. A check that cannot fail is worse
+# than no check; the flag-by-flag form asserts the identical spec obligation and
+# does not depend on how the projection encodes `false`.
 #
 # The flag-by-flag form is also better evidence: the failing check names the
 # exact bit the AMF dropped, instead of reporting an arithmetic mismatch.
-#
-# MEASURED (2026-08-10/11, this lab; recorded in matrix/traces/*/REG-431):
-#   open5gs  — replayed LV = 04 ff ff ff ff → all 32 flags true  → PASS (byte-identical)
-#   tinycore — replayed LV = 02 f0 f0       → ea0-ea3, ia0-ia3 true,
-#              the other 24 flags false                          → FAIL at `ea4`
-#              tinycore stores the UE capability as two 8-bit bitmaps
-#              (amf/store/types.go UeSecurityCapability{NEA,NIA uint8}) and
-#              rebuilds the IE from them (amf/security.go replayUeSecCap),
-#              which reconstructs only EA0-EA3 / IA0-IA3. Both the E-UTRAN
-#              octets and the EA4-EA7 / IA4-IA7 bits are lost, so the replay is
-#              neither complete nor byte-identical and the bidding-down check
-#              §5.4.2.2 exists to enable cannot be performed by the UE.
-#              WHAT WE SENT DOES NOT LICENSE THIS: §5.4.2.2 requires the E-UTRAN
-#              capabilities back "if the UE included them in the message to
-#              network", and the TX hex above shows we did.
 
 kind: flow
 name: security_mode_command_replayed_ue_capabilities

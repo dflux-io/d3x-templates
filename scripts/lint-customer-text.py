@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Lint the text customers read: every flow's and suite's `description:` and
-`detail:` (and a suite step's `description:`).
+`detail:` (and a suite step's `description:`). Also fail on a third-party core
+name anywhere in a flow or suite file, comments included: the repository is
+public and its comments are read too.
 
 Runik Control shows `description:` in its lists and drawer titles and
 `detail:` as the drawer's "About". Those two fields are for the reader: what
@@ -37,9 +39,14 @@ RULES = [
     ("a lab reference", re.compile(r"\blab\b", re.I)),
 ]
 
+# Checked against the raw text of every flow and suite file, comments included.
+# tinycore is not listed: it is our own core.
+CORE_NAME = re.compile(r"open5gs|free5gc|openairinterface|\boai\b|ueransim|srsran|\bmagma\b", re.I)
+
 FIELDS = ("description", "detail")
 FIX = ("description: and detail: are shown to customers in Runik Control. "
        "Say what the flow does and checks; move internal context to a YAML comment above the field.")
+CORE_FIX = "A flow or suite file names a third-party core: describe the flow and the spec; do not name a core."
 
 
 def template_files(root):
@@ -69,7 +76,7 @@ def line_of(lines, key):
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
-    problems, broken, checked = [], [], 0
+    problems, core_names, broken, checked = [], [], [], 0
     for path in template_files(root):
         rel = os.path.relpath(path, root)
         with open(path, encoding="utf-8") as fh:
@@ -80,6 +87,10 @@ def main():
             broken.append(f"{rel}: does not parse: {e}")
             continue
         lines = raw.split("\n")
+        if any(doc.get("kind") in ("flow", "suite") for doc in docs):
+            for n, l in enumerate(lines, 1):
+                for m in CORE_NAME.finditer(l):
+                    core_names.append(f'{rel}:{n}: names a third-party core: "{m.group(0)}"')
         for doc in docs:
             if doc.get("kind") not in ("flow", "suite"):
                 continue
@@ -104,11 +115,15 @@ def main():
         print(p, file=sys.stderr)
     if problems:
         print(f"\n{len(problems)} problem(s). {FIX}", file=sys.stderr)
+    for p in core_names:
+        print(p, file=sys.stderr)
+    if core_names:
+        print(f"\n{len(core_names)} problem(s). {CORE_FIX}", file=sys.stderr)
     if broken:
         return 2
-    if problems:
+    if problems or core_names:
         return 1
-    print(f"lint-customer-text: {checked} description/detail fields clean")
+    print(f"lint-customer-text: {checked} description/detail fields clean, no third-party core named")
     return 0
 
 

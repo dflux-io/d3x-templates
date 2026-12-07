@@ -84,14 +84,13 @@ states:
           - type: send
             message: InitialUEMessage
             params:
-              # TS 24.501 §5.5.1.2.2 — this UE HAS pending uplink signalling after
-              # the registration (the payload container this row is about), so the
+              # TS 24.501 §5.5.1.2.2: this UE HAS pending uplink signalling after
+              # the registration (the payload container this flow is about), so the
               # Follow-on request indicator belongs in the 5GS registration type IE.
               # Without it §5.5.1.2.4 lets the AMF release the N1 connection the
-              # moment registration ends, and free5GC does exactly that; the row
-              # would then measure a release it asked for. FOR is a cleartext-IE bit
-              # (part of the 5GS registration type octet), so it travels on the
-              # first message with no §4.4.6 complication.
+              # moment registration ends, and the flow would then measure a release it
+              # asked for. FOR is a cleartext-IE bit (part of the 5GS registration type
+              # octet), so it travels on the first message with no §4.4.6 complication.
               follow_on_request: true
             message_body: |
               {

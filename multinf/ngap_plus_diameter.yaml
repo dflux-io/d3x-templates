@@ -13,13 +13,13 @@
 # template uses the prefixed form purely for clarity.
 #
 # Run against:
-#   - a 5G core that echoes NGAP InitialUEMessage (e.g. Open5GS AMF), AND
-#   - SCP in server mode for Diameter ULR/ULA (conf/scp-diameter-server.yaml)
-# with the lab-multinf env config:
+#   - a 5G core AMF that answers NGAP InitialUEMessage, AND
+#   - SCP in server mode for Diameter ULR/ULA
+# with an env config that declares both peers:
 #
 #   ./bin/rk run \
-#       -c config/lab-multinf.yaml \
-#       -s config/subscribers.yaml \
+#       -c <config>.yaml \
+#       -s <subscribers>.yaml \
 #       -flow template/multinf/ngap_plus_diameter.yaml \
 #       -trace
 #

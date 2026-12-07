@@ -77,9 +77,7 @@ states:
 # TS 38.413 §8.7.1: one request from the gNB, one answer from the AMF. Our own
 # TX count is fully under the flow's control; the RX count is the AMF's, and is
 # pinned exactly here only because §8.7.1.2 obliges exactly one response per
-# request. NOT MEASURED AGAINST A CORE in this change — the numbers are derived
-# from the FSM and the clause, and the first live run against tinycore /
-# open5gs / free5gc is what confirms them.
+# request. The numbers are derived from the FSM and the clause.
 final_checks:
   # PER UE: a `value` beside `value_metric: flows_started` is a multiplier, so each
   # count below is per UE and the block holds for one UE and for a fleet alike.

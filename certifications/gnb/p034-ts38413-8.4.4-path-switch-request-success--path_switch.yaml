@@ -5,24 +5,21 @@
 # target node — the NG-C finalization of an Xn-based (RAN-to-RAN) handover.
 #
 # Sends:    PathSwitchRequest, with `xn_move: true` so it leaves on the TARGET
-#           association — see the comment on that send for why, and for what
-#           this row measured before it did.
+#           association; see the comment on that send for why.
 #
 # Expected-correct behavior: THE SWITCH SUCCEEDS. There IS a real Xn context by
 # the time the request goes out — the UE's RAN leg has been moved to the peer
-# gNB — so REG-560 requires a PathSwitchRequestAcknowledge and `final_checks`
+# gNB, so this flow requires a PathSwitchRequestAcknowledge and `final_checks`
 # below pins that terminal and only that one. `path_switch_rejected` and
 # `path_switch_error_indicated` are named as transitions so a declining answer
 # is recorded as the AMF's own words instead of falling off the bus into a bare
 # timeout, but they are the two ways the core DECLINES what this positive row
 # requires, not passes.
 #
-# The earlier reading — "any of the three is a well-formed reaction and counts
-# as success" — belonged to the version of this flow that sent the request on
-# the UE's own association, where there genuinely was nothing to switch and a
-# refusal was the conformant answer. Open5GS answered with ErrorIndication under
-# those conditions; that observation was taken against a request no target gNB
-# would ever have sent, and says nothing about Open5GS's path switch support.
+# An earlier version of this flow sent the request on the UE's own
+# association, where there was nothing to switch and a refusal (for example
+# an ErrorIndication) was the conformant answer. Sending it on the target
+# association is what lets this flow require the acknowledgement.
 
 kind: flow
 name: path_switch
@@ -68,8 +65,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 

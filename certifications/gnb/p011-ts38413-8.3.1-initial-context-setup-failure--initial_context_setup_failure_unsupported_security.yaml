@@ -1,5 +1,5 @@
-# REG-252 — an INITIAL CONTEXT SETUP FAILURE is handled as an unsuccessful outcome: the AMF
-# REACTS, and the NG association stays up (3GPP TS 38.413 §8.3.1.3 / §8.3.1.4).
+# An INITIAL CONTEXT SETUP FAILURE is handled as an unsuccessful outcome: the AMF REACTS,
+# and the NG association stays up (3GPP TS 38.413 §8.3.1.3 / §8.3.1.4).
 #
 # Under test: after authentication + security mode, the AMF sends an InitialContextSetupRequest
 # (carrying RegistrationAccept). Instead of accepting it, the gNB replies
@@ -7,71 +7,29 @@
 # requested security configuration. §8.3.1.4 names encryption/integrity algorithm mismatch
 # against the NG-RAN node's allowed list as exactly this trigger.
 #
-# ============================================================================================
-# THE PASS WAS A TIMER, AND ONE CORE HAD ANSWERED ALL ALONG.
-# ============================================================================================
-#
-# The register's criterion is POSITIVE: "After InitialContextSetupFailure is sent, the AMF sends
-# either a UEContextReleaseCommand or a further NGAP message for that UE within the budget, and
-# the NG association stays up." This flow used to score `rejected` on a "lenient timeout success"
-# — i.e. on the AMF sending NOTHING, which is the one thing the criterion excludes.
-#
-# Measured on the 50effc0 baseline, and the two cells that timed out did so for opposite reasons:
-#
-#   open5gs   sent NGAP_UE_CONTEXT_RELEASE_COMMAND. Terminal reached on a message. `pass`.
-#   tinycore  sent nothing at all — "timed out in state=wait_reject_reaction after 10.0s —
-#             terminal target=rejected". lib/outcome.py DEFENCE 11 voided the verdict, correctly:
-#             a silent AMF, a crashed one, a dead association and a lost message are the same
-#             observation. `inconclusive`.
-#   free5gc   RETRANSMITTED THE INITIAL CONTEXT SETUP REQUEST. Its rx count for
-#             NGAP_INITIAL_CONTEXT_SETUP_REQUEST is 2, and bus_audit.refused names the second
-#             one: {state: wait_reject_reaction, event:
-#             InitialContextSetupRequest.RegistrationAccept, arrival_seq: 4}. That retry IS "a
-#             further NGAP message for that UE" — the criterion's own words, and the most
-#             informative answer available, because re-sending the setup is exactly what
-#             §8.3.1.3's "may consider that the NAS PDU ... was not delivered" contemplates. This
-#             flow named no transition for it, so the bus dropped the message and the state timed
-#             out. DEFENCE 11 voided that too. `inconclusive`.
-#
-# So one core's real, conformant, on-the-wire reaction was discarded by our own state machine and
-# then replaced with our own silence. That is the failure mode DEFENCE 11 exists to catch, and
-# inverting the timer or exempting the row would only hide it again.
+# The criterion is POSITIVE: after InitialContextSetupFailure is sent, the AMF sends either a
+# UEContextReleaseCommand or a further NGAP message for that UE within the budget, and the NG
+# association stays up. An AMF that sends NOTHING has not met it, so silence is never the
+# pass.
 #
 # ============================================================================================
-# WHAT REPLACES THE TIMER
+# WHAT IS ACCEPTED
 # ============================================================================================
 #
 #   `rejected`   the criterion satisfied ON A MESSAGE: a UEContextReleaseCommand, a retried
-#                INITIAL CONTEXT SETUP REQUEST, a 5GMM refusal, or an NGAP ERROR INDICATION. The
-#                AMF reacted, which is the whole claim.
+#                INITIAL CONTEXT SETUP REQUEST, a 5GMM refusal, or an NGAP ERROR INDICATION.
+#                A retried setup request is "a further NGAP message for that UE", and it is
+#                exactly what §8.3.1.3's "may consider that the NAS PDU ... was not delivered"
+#                contemplates.
 #   `unproven`   nothing at all for that UE inside the window. The criterion's first half is not
-#                satisfied and no other reading of the silence is excluded either. Reached by the
-#                timer it is a semantic terminal, so DEFENCE 11 turns it into `inconclusive`
-#                through its existing rule — no change to outcome.py, and no unearned pass.
-#   `failed`     a transport-level Error — the association itself went down, which is the
-#                "wedging the core" outcome the row's why_it_matters names.
+#                satisfied and no other reading of the silence is excluded either.
+#   `failed`     a transport-level Error: the association itself went down, which is the
+#                "wedging the core" outcome this flow guards against.
 #
-# WHY THERE IS DELIBERATELY NO LIVENESS PROBE ON THE SILENT PATH, WITH EVIDENCE.
-# The obvious next step would be an NG SETUP REQUEST after the window, proving the criterion's
-# second half ("the NG association stays up") and turning the silence into a reportable finding
-# instead of an `inconclusive`. It is NOT done here, and the reason is a defect in a shared fact
-# rather than a judgement about this row.
-#
-# `run` derives the `rejected` fact by grepping runik.log for a set of refusal strings, and
-# `InitialContextSetupFailure` is one of them — but runik.log records what WE SEND as well as
-# what arrives. tinycore's REG-252 log, line 5:47PM DBG, reads
-# `... event=InitialContextSetupRequest.RegistrationAccept ... send=InitialContextSetupFailure`,
-# and facts.json for that run duly reports `"rejected": true`. It is true on all three cores, and
-# it is OUR OWN TRANSMISSION that sets it.
-#
-# lib/outcome.py step 9 then reads "`rejected` and kind in (negative, abnormal)" as
-# `rejected-correctly`, which counts as a PASS. So for this row EVERY terminal reachable on a
-# message is green, whatever it is called: the ladder cannot express a finding here at all. Adding
-# a probe would therefore convert tinycore's honest `inconclusive` into an unearned GREEN for a
-# core that left a half-built context with no signal — which is the exact defect this whole pass
-# exists to remove, arrived at from the other side. Until the `rejected` fact distinguishes what
-# the core sent from what we sent, `unproven`-by-timer is the most honest verdict this row can
-# reach, and it is the one it reaches. Recorded here so the next author does not "improve" it.
+# THERE IS DELIBERATELY NO LIVENESS PROBE ON THE SILENT PATH. An NG SETUP REQUEST after the
+# window would prove the criterion's second half ("the NG association stays up"), but the first
+# half is a REACTION, and no probe can supply a reaction the AMF did not send. So silence stays
+# `unproven`.
 
 kind: flow
 name: initial_context_setup_failure_unsupported_security
@@ -150,10 +108,10 @@ states:
             message: InitialContextSetupFailure
 
   wait_reject_reaction:
-    # THE WINDOW, AND FALLING OUT OF IT IS NOT A PASS. open5gs answers inside a second and
-    # free5gc's retry arrives in the same period, so 10 s is generous for both reactions the
-    # criterion names. An AMF that has said nothing by then has not satisfied the criterion, and
-    # `unproven` says so without pretending to know why.
+    # THE WINDOW, AND FALLING OUT OF IT IS NOT A PASS. Both reactions the criterion names (a
+    # release, or a further NGAP message such as a retried setup request) normally arrive within a
+    # second, so 10 s is generous. An AMF that has said nothing by then has not satisfied the
+    # criterion, and `unproven` says so without pretending to know why.
     on_timeout:
       duration: 10s
       target: unproven
@@ -163,8 +121,8 @@ states:
         actions:
           - type: send
             message: UEContextReleaseComplete
-      # THE RETRY IS "A FURTHER NGAP MESSAGE FOR THAT UE", and naming it is what turns free5gc's
-      # measured answer from a refused arrival into the observation the criterion asks for.
+      # THE RETRY IS "A FURTHER NGAP MESSAGE FOR THAT UE", and naming it is what turns a retried
+      # setup request into the observation the criterion asks for.
       #
       # Both event spellings are needed. ResolveEventString emits the dotted form when the retry
       # carries a decodable NAS PDU and the bare form when it does not, and EventDef.Matches

@@ -252,53 +252,32 @@ states:
           - { type: check, field: nas.payload_container.n1_sm_message.gsm_cause, op: not_empty }
 
       # ==========================================================================
-      # THE TWO ANSWERS THE OTHER TWO CORES GAVE, AND WHICH THIS FLOW REFUSED.
+      # THE SECOND DNN REFUSED AT THE 5GMM LEVEL.
       # ==========================================================================
       #
-      # MEASURED ON 50effc0 (2026-08-12). open5gs and free5gc BOTH refused the
-      # second DNN, both said why, and `wait_second_accept` named neither shape —
-      # so the bus refused the message, the state timed out, and the row recorded
-      # `failed` with 8/8 checks passed. THE SILENCE THE VERDICT RESTED ON WAS
-      # OURS. This is the REG-437 scar exactly (see lib/outcome.py DEFENCE 11),
-      # arriving in a second family, and it is why the register's declared premise
-      # could not be checked on two of three cores: the bytes that falsify it were
-      # thrown away by our own state machine.
-      #
-      # The refusal is a 5GMM-level one on both, because the AMF never got as far
-      # as an SMF: TS 24.501 §5.4.5.3.2 says that when the AMF cannot forward the
-      # 5GSM message it answers with the 5GMM cause and, optionally, the message
-      # it did not forward. Both used 5GMM cause #91 "DNN not supported or not
-      # subscribed in the slice" (TS 24.501 Annex A / §9.11.3.2) — which is the
-      # premise of this row denied in as many words.
-      #
-      #   open5gs, arrival#6, 35 bytes, inner plaintext after MAC+SN:
-      #       7e 00 64 5b
-      #       ^EPD ^plain ^0x64 = 5GMM STATUS      ^0x5b = 5GMM cause 91
-      #
-      #   free5gc, arrival#6, 49 bytes, inner plaintext after MAC+SN:
-      #       7e 00 68 01 00 08 | 2e 02 01 c1 00 00 91 a1 | 12 02 | 58 5b
-      #       ^0x68 = DL NAS TRANSPORT, payload container type 1 (N1 SM), len 8
-      #                           ^our OWN PDU SESSION ESTABLISHMENT REQUEST,
-      #                            returned unforwarded per §5.4.5.3.2
-      #                                                    ^PDU session ID 2
-      #                                                              ^IEI 0x58 =
-      #                                                     5GMM cause, 0x5b = 91
+      # An AMF that cannot forward the second PDU SESSION ESTABLISHMENT REQUEST to
+      # an SMF refuses it at the 5GMM level: TS 24.501 §5.4.5.3.2 says that when
+      # the AMF cannot forward the 5GSM message it answers with the 5GMM cause
+      # and, optionally, the message it did not forward. The cause for this case is
+      # #91 "DNN not supported or not subscribed in the slice" (TS 24.501 Annex A /
+      # §9.11.3.2), which denies this flow's premise in as many words. The refusal
+      # may come as a 5GMM STATUS (message type 0x64) carrying the cause, or as a
+      # DL NAS TRANSPORT (0x68, payload container type 1 = N1 SM) that returns our
+      # own PDU SESSION ESTABLISHMENT REQUEST for PDU session ID 2 unforwarded per
+      # §5.4.5.3.2, with the 5GMM cause in IEI 0x58. Both shapes are named below.
       #
       # Named as `second_dnn_refused` and not as `failed`, for the same reason the
       # 5GSM branch above is: the trace must say WHICH failure this was, and a
       # decision by the core is not a timeout. The check is a real assertion on
-      # the message that fired the branch — the 5GMM cause IE is what makes this
+      # the message that fired the branch: the 5GMM cause IE is what makes this
       # a refusal rather than an unrelated downlink, and `greater_or_equal 1`
       # rather than `ie_present` because `gmm_cause` is a non-pointer field whose
       # key is always emitted, so 0 is "no cause IE" and `ie_present` could never
-      # fail on it (xp-255). It also puts the value in facts.observed, which is
-      # what DEFENCE 12 reads.
-      # PayloadNotForwarded is the name xp-312 gave the §5.4.5.3.2 refusal
-      # (a DL NAS TRANSPORT that ECHOES the container back with a 5GMM cause).
-      # Before that rename the captured free5GC PDU above resolved to the
-      # uplink `.PDUSessionEstablishmentRequest` and this flow dropped it.
-      # The bare `.DLNASTransport` and the old uplink name stay so a decoder
-      # that has not grown the 5GMM-cause branch still matches.
+      # fail on it. It also puts the value in the trace.
+      # PayloadNotForwarded is the event name for the §5.4.5.3.2 refusal (a DL
+      # NAS TRANSPORT that ECHOES the container back with a 5GMM cause). The bare
+      # `.DLNASTransport` and the uplink name stay so a decoder that has not grown
+      # the 5GMM-cause branch still matches.
       - event:
           or:
             - NASDownlinkTransport.5GMMStatus

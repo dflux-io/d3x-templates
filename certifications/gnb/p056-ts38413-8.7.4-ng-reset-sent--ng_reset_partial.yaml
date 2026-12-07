@@ -5,7 +5,7 @@
 # logical NG-C connections rather than the whole association.
 #
 # Sends:    NGResetPartial.
-# Expected-correct Open5GS behavior: the AMF releases only the referenced
+# Expected-correct behavior: the AMF releases only the referenced
 # UE-associated signalling connection(s) — leaving the NG-C association and any
 # other UE contexts intact — and replies with NGResetAcknowledge. The assertion
 # is that partial reset is honored as a selective (per-UE) teardown rather than

@@ -1,12 +1,11 @@
 # Nausf_UPUProtection — UE Parameters Update information protection (compliance, runtime-risk).
 # 3GPP TS 29.509 §5.4.2.2 / §6.3.3.2 (POST /nausf-upuprotection/v1/{supi}/ue-upu);
-# TS 33.501 §6.15. Runik (consumer, acting as the UDM) drives a real Open5GS AUSF
-# via the generic SBI_Request and asserts a 200 UpuSecurityInfo (upuMacIausf).
+# TS 33.501 §6.15. Runik (consumer, acting as the UDM) sends the request to the
+# AUSF via the generic SBI_Request and asserts a 200 UpuSecurityInfo (upuMacIausf).
 #
 # RUNTIME RISK: like SoR, the AUSF derives upuMacIausf from the K_AUSF for {supi}
-# established during a prior primary authentication; without a live K_AUSF a real
-# core answers 403/404. Terminal `protected` = the AUSF answered the UPU request;
-# the live run sorts a genuine core/provisioning gap from a flow bug.
+# established during a prior primary authentication; without a live K_AUSF the
+# AUSF answers 403/404. Terminal `protected` = the AUSF answered the UPU request.
 
 kind: flow
 name: ausf_upu_protection_success

@@ -1,7 +1,7 @@
-# REG-201 — an idle device with pending uplink data gets its TUNNEL back, not
-# just an accept.
+# An idle device with pending uplink data gets its TUNNEL back, not just an
+# accept.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES.
 #
 #   TS 24.501 §5.6.1.4.1 — the AMF's duty, verbatim: "If the Uplink data status
 #   IE is included in the SERVICE REQUEST message and the UE is: a) not in NB-N1
@@ -26,76 +26,54 @@
 #   TS 38.413 §9.3.2.2 / §9.3.4.1 — the UL NG-U UP Transport Layer Information
 #   (a GTP Tunnel of address + GTP-TEID) inside that setup request.
 #
-# THE SENDABLE THE REGISTER NAMES IS THE WRONG ONE, AND IT MATTERS. REG-201's
-# `sendables_required` lists `ServiceRequest`. That enricher puts the Uplink
-# data status IE in the OUTER, unprotected SERVICE REQUEST — a non-cleartext IE
-# in the clear, which §4.4.6 forbids and which Open5GS correctly answers with
-# SERVICE REJECT #95. A row about the AMF's reactivation duty must not be driven
-# by a probe that is itself non-conformant, so this flow uses
-# `ServiceRequestNasContainer`: outer cleartext IEs plus a NAS message container
-# whose CIPHERED value part carries the whole SERVICE REQUEST including the
-# Uplink data status IE. Recorded here rather than silently: the register's
-# sendable list needs the same correction REG-207's got.
+# THE PROBE. The Uplink data status IE is non-cleartext, so it must not travel
+# in the OUTER, unprotected SERVICE REQUEST: §4.4.6 forbids that, and an AMF
+# may reject such a request (for example with SERVICE REJECT #95). A flow about
+# the AMF's reactivation duty must not be driven by a probe that is itself
+# non-conformant, so this flow uses `ServiceRequestNasContainer`: outer
+# cleartext IEs plus a NAS message container whose CIPHERED value part carries
+# the whole SERVICE REQUEST including the Uplink data status IE.
 #
-# WHAT THIS ROW ASSERTS THAT REG-207 DOES NOT. REG-207 (surface [n1, n2]) asks
-# whether the AMF READ the container — its gate is the reactivation-result IE,
-# an IE the AMF owes only because of an IE it could only have seen inside the
-# container. REG-201 declares surface [n1, n2, n3] and its criterion carries the
-# tunnel: the user-plane resources are RE-ESTABLISHED. So this flow keeps the
-# reactivation-result assertion as the entry condition and then proves the thing
-# REG-207 never looks at — that G-PDUs actually cross the re-established tunnel
-# and come back. Two flows, two distinct claims, no shared verdict.
+# WHAT THIS FLOW ASSERTS THAT service_request_nas_container_uplink_data_status
+# DOES NOT. That flow asks whether the AMF READ the container; its gate is the
+# reactivation-result IE, an IE the AMF owes only because of an IE it could
+# only have seen inside the container. This flow keeps that assertion as the
+# entry condition and then proves what that flow never looks at: the
+# user-plane resources are RE-ESTABLISHED, and G-PDUs actually cross the
+# re-established tunnel and come back.
 #
 # WHY THE FIRST USER-PLANE WINDOW IS PART OF THE ASSERTION. "Re-establishes" is
 # a comparison. A single post-service-request window returning pkt_rx == 0 has
-# two utterly different causes — the reactivation failed, or the core never had
-# a data path — and the row must not conflate them. The flow therefore proves
-# the tunnel worked BEFORE the UE went idle and requires it to work again
-# afterwards; when the first window is the one that fails, the trace names that
-# check and the sentence is different.
+# two different causes (the reactivation failed, or the core never had a data
+# path) and the flow must not conflate them. It therefore proves the tunnel
+# worked BEFORE the UE went idle and requires it to work again afterwards; when
+# the first window is the one that fails, the trace names that check.
 #
-# THE TWO WINDOWS ARE INDEPENDENT MEASUREMENTS. UspaceExecutor.AddTeid stores a
-# fresh teidEntry with a fresh newTeidStats() on each uplane_start
-# (runik/engine/uplane_uspace.go) and ReportForTeid prefers the live entry over
-# the retired one, so the second UplaneComplete carries the second window's
-# counters alone rather than a running total. The second window also tunnels to
-# the UPF TEID taken off the SECOND setup request — enrichPduSessionSetupItems
-# overwrote ue.NGAP.UpfTeid — so it is the re-established tunnel that is being
-# driven, not the pre-release one.
+# THE TWO WINDOWS ARE INDEPENDENT MEASUREMENTS. Each uplane_start keeps its own
+# counters, so the second UplaneComplete carries the second window's counters
+# alone rather than a running total. The second window also tunnels to the UPF
+# TEID taken off the SECOND setup, so it is the re-established tunnel that is
+# being driven, not the pre-release one.
 #
-# WHAT THIS ROW DOES *NOT* CLAIM. The gNB DL TEID is unchanged across the idle
-# period: allocN3Teid is a no-op once ue.NGAP.LocalTeid is set, so Runik
-# re-signals the same downlink TEID it used before. Re-using it is legal — the
-# gNB is free to choose — but it means this flow cannot say anything about a
-# core that keeps sending to a STALE downlink TEID. That is REG-909's claim and
-# REG-909 is not authorable for exactly this reason; it is not smuggled in here.
+# WHAT THIS FLOW DOES *NOT* CLAIM. The gNB DL TEID is unchanged across the idle
+# period: Runik re-signals the same downlink TEID it used before. Re-using it is
+# legal (the gNB is free to choose), but it means this flow cannot say anything
+# about a core that keeps sending to a STALE downlink TEID.
 #
-# VACUITY, ALL FOUR CLASSES, CHECKED.
-#   * `not_contains` — not used.
-#   * `exists` — not used. The reactivation-result IE is gated with `ie_present`,
+# VACUITY, CHECKED.
+#   * `not_contains`: not used.
+#   * `exists`: not used. The reactivation-result IE is gated with `ie_present`,
 #     which fails on a path that does not resolve, and then read for the actual
 #     PSI bit; presence alone would pass on an IE that reported failure.
 #   * pkt_tx appears twice and is generator liveness only. pkt_rx is the gate.
-#   * zero checks evaluated — impossible: `user_plane_reactivated` is reachable
+#   * zero checks evaluated: impossible, `user_plane_reactivated` is reachable
 #     only through the chain below, at least sixteen checks deep on either
 #     carrier.
 #
 # NOT A BARE TIMER: every non-`failed` terminal is reached by a message or an
 # UplaneComplete arriving.
 #
-# NOT VALIDATED AGAINST A LIVE CORE. Authored 2026-08-12 against HEAD; the
-# matrix was held by a concurrent run and this flow has never been executed.
-# REG-207, whose service-request leg this shares, was measured against tinycore
-# 2026-08-11 and FAILED on `nas.pdu_session_reactivation_result ie_present` —
-# the AMF never reads the container — so this row is expected to stop at the
-# same check until that is fixed.
-#
-# ============================================================================
-# THE PSI BIT WAS ASSERTED THE WRONG WAY ROUND UNTIL 2026-08-12 (xp-277 / #252)
-# ============================================================================
-# This flow checked `nas.pdu_session_reactivation_result.psi_1 equals 1` and
-# carried a comment claiming 1 meant "user-plane resources re-established". That
-# comment was recalled, not retrieved. TS 24.501 table 9.11.3.42.1, verbatim:
+# THE PSI BIT. TS 24.501 table 9.11.3.42.1, verbatim:
 #
 #   "PSI(1) - PSI(15): 0 indicates establishment of user-plane resources of the
 #   PDU session was not requested in the Uplink data status IE or establishment
@@ -108,16 +86,11 @@
 #   allowed in the Allowed PDU session status IE but establishment of user-plane
 #   resource of the PDU session is either not performed or not successful."
 #
-# 1 IS THE FAILURE CODE. The flow demanded that the AMF report failure and
-# scored a core red for succeeding: open5gs answered psi_1 = 0 with the PDU
-# session list and a downlink TEID in the same message (measured, b72afec,
-# 2026-08-12) and we called it wrong.
-#
-# AND `equals 0` ON ITS OWN WOULD BE VACUOUS, which is why this is a restructure
-# and not a one-token flip. 0 also codes "was not requested", so the bit alone
-# cannot carry a positive: an AMF that never read the Uplink data status IE and
-# emitted an all-zero IE would satisfy it. The row's claim is therefore split
-# across three assertions that no single accident satisfies:
+# 1 IS THE FAILURE CODE, so the check is `psi_1 equals 0`. And `equals 0` on its
+# own would be vacuous: 0 also codes "was not requested", so an AMF that never
+# read the Uplink data status IE and emitted an all-zero IE would satisfy it. The
+# claim is therefore split across three assertions that no single accident
+# satisfies:
 #
 #   1. `ie_present` — §5.6.1.4.1 b) makes the IE owed IF AND ONLY IF an Uplink
 #      data status IE was received, and in this flow that IE exists nowhere but
@@ -128,77 +101,42 @@
 #   3. the N2 setup with a usable CN tunnel endpoint, and then packets actually
 #      crossing it. That is what carries the positive.
 #
-# NOT ASSERTED, AND SAID SO RATHER THAN FAKED: the register criterion also wants
-# "no accompanying PDU session reactivation result error cause IE". proto/nas5g
-# NAS_ServiceAccept (messages_5gmm.go) does not model that IE at all, so any
-# check naming it would resolve to <missing> and pass vacuously — a worse
-# outcome than an honest gap. Decoding IEI 0x72 is the prerequisite; recorded
-# here so the next author does not "add the check" and think it does something.
+# NOT ASSERTED: "no accompanying PDU session reactivation result error cause
+# IE". The decoder does not model that IE (IEI 0x72), so any check naming it
+# would resolve to <missing> and pass vacuously.
 #
 # ============================================================================
-# THE SECOND N2 CARRIER — WHY `wait_reactivation_setup` IS NO LONGER THE ONLY
-# ROUTE (measured, not assumed)
+# TWO N2 CARRIERS
 # ============================================================================
 # TS 38.413 §9.2.2.1 lets an INITIAL CONTEXT SETUP REQUEST carry the PDU
-# Session Resource Setup List CxtReq, and that is how the re-established session
-# actually arrives. From the b72afec trace of this very row against open5gs, the
-# SECOND context setup carries, in one message:
+# Session Resource Setup List CxtReq, so the re-established session can arrive
+# in the same message as the accept:
 #
 #   nas_pdu_decoded.pdu_session_reactivation_result.psi_1 = 0
 #   pdu_session_resource_setup_list_cxt_req[0].pdu_session_id = 1
 #   pdu_session_resource_setup_list_cxt_req[0].pdu_session.connection_info
-#                                              .remote_teid = 10904
+#                                              .remote_teid = <CN TEID>
 #
-# and NGAP_PDU_SESSION_RESOURCE_SETUP_REQUEST is received exactly ONCE in the
-# whole run — phase 2's. So a state that waits for a standalone setup request
-# after the accept waits for a message that is never coming, and the row would
-# die on a 10s timer having already read the answer. Both carriers are named
-# below. tinycore's second context setup carries neither the IE nor the list
-# (its `_ = sr` gap), so it still stops at check 1, which is the real finding.
+# A state that waits only for a standalone setup request after such an accept
+# waits for a message that is not coming, and the flow would end on a timer
+# having already read the answer. Both carriers are named below.
 #
 # ============================================================================
-# CARRIER ONE ALSO OWES AN ANSWER, AND WE WERE NOT SENDING IT (xp-280)
+# CARRIER ONE ALSO OWES AN ANSWER
 # ============================================================================
-# Measured, open5gs, 50effc0 / 2026-08-12: this row cleared all sixteen NAS and
-# N2 checks (psi_1 = 0, remote_teid = 61326) and failed only on
-# `pkt_rx > 0` — pkt_tx = 3, pkt_rx = 0 — and the reason was ours.
+# TS 38.413 §9.2.2.2 makes the INITIAL CONTEXT SETUP RESPONSE carry a PDU
+# Session Resource Setup Response List (IE 72) whose per-session transfer holds
+# the gNB's DOWNLINK NG-U endpoint, and for a session delivered inside the
+# context setup that list is the ONLY place on N2 where the gNB's downlink TEID
+# appears. Without it the core has no downlink endpoint for the session and
+# cannot send downlink. Runik answers a context setup that named a session with
+# that list, using the same downlink endpoint as the PDU SESSION RESOURCE SETUP
+# RESPONSE, so `send: InitialContextSetupResponse` below needs no extra
+# parameter.
 #
-#   frame 44  open5gs -> us  INITIAL CONTEXT SETUP REQUEST, IE 71
-#                            (PDUSessionResourceSetupListCxtReq), CN TEID 61326
-#   frame 45  us -> open5gs  INITIAL CONTEXT SETUP RESPONSE, 19 bytes, exactly
-#                            two IEs: AMF-UE-NGAP-ID and RAN-UE-NGAP-ID
-#
-# TS 38.413 §9.2.2.2 makes that response carry a PDU Session Resource Setup
-# Response List (IE 72) whose per-session transfer holds the gNB's DOWNLINK
-# NG-U endpoint, and for a session delivered inside the context setup that list
-# is the ONLY place on N2 where the gNB's downlink TEID appears. Without it
-# open5gs had nothing to hand the SMF — its UPF log shows the phase-one
-# gtp_connect() to the gNB and no second one — so it could not send downlink
-# and was RIGHT not to. The row would have published "open5gs does not
-# re-establish the user plane" about a defect in our own stimulus.
-#
-# WHERE THE FIX LIVES, and why not here. The N2 half of every response this
-# flow sends is built by the send-path enricher, not by this template:
-# EnrichInitialContextSetupResponse (runik/engine/enrichers.go) now answers
-# with the tunnel whenever the context setup it is answering named a session,
-# reusing the same gnbDlTunnel() the phase-one PDU SESSION RESOURCE SETUP
-# RESPONSE uses — one downlink endpoint, one allocator, whichever N2 message
-# carries it. So `send: InitialContextSetupResponse` below is unchanged and now
-# emits IE 72; there is no template knob and inventing one would have given the
-# Runik a second, divergent way to name the same tunnel.
-#
-# NOT the same IE as phase one, though the item is the same bits: phase one's
-# list rides a PDU SESSION RESOURCE SETUP RESPONSE as IE 75 (SURes). CxtRes is
-# IE 72. PDUSessionResourceSetupItemCxtRes and ...ItemSURes are the identical
-# SEQUENCE, so the codec is shared rather than copied.
-#
-# STILL UNMEASURED. Authored offline (no matrix run available): the encoder and
-# enricher are pinned by unit tests against the captured frames, but whether
-# this row now reaches `user_plane_reactivated` on open5gs has NOT been
-# observed. Nor has the corollary — tinycore's and free5gc's `<missing>`
-# reactivation-result IE is still their own finding, but it was measured
-# against a stimulus that was defective on the N2 half and must be re-measured
-# before it is published as theirs.
+# The CxtRes list (IE 72) is not the same IE as the SURes list a PDU SESSION
+# RESOURCE SETUP RESPONSE carries (IE 75), though the items are the identical
+# SEQUENCE.
 
 kind: flow
 name: service_request_reactivates_user_plane
@@ -336,12 +274,11 @@ states:
   wait_service_answer:
     on_timeout: { duration: 12s, target: failed }
     transitions:
-      # CARRIER ONE — the accept rides an INITIAL CONTEXT SETUP REQUEST, and
+      # CARRIER ONE: the accept rides an INITIAL CONTEXT SETUP REQUEST, and
       # TS 38.413 §9.2.2.1 lets that SAME message carry the re-established PDU
-      # session. Measured on open5gs (see the header): it does. Asserting the N2
-      # half here rather than in a following state is not a convenience — the
-      # standalone setup request never arrives on any of the three cores, so a
-      # state waiting for one waits for nothing.
+      # session. The N2 half is asserted here rather than in a following state
+      # because a standalone setup request may never arrive, and a state waiting
+      # for one would wait for nothing.
       - event: InitialContextSetupRequest.ServiceAccept
         target: uplane_after_reactivation
         actions:

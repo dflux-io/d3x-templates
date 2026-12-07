@@ -76,8 +76,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say
-            # so (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1
-            # connection as soon as registration completes, and free5GC does.
+            # so (TS 24.501 §9.11.3.7). Without it the AMF may release the N1
+            # connection as soon as registration completes (§5.5.1.2.4).
             # This flow has four more uplink NAS messages to send, so it is not
             # optional here.
             params:
@@ -228,18 +228,18 @@ states:
           - type: send
             message: PDUSessionResourceReleaseResponse
           # The UE answers the 5GSM command too (TS 24.501 §6.4.3.3), in an
-          # integrity-protected UL NAS TRANSPORT. Without it Open5GS 2.8.0's SMF
-          # kept the session waiting for the N1 half while the deregistration
-          # released it: AMF->SMF SBI timeouts and an ERROR INDICATION.
+          # integrity-protected UL NAS TRANSPORT. The release is complete only
+          # when the network has both the N2 response and this N1 answer, so it
+          # is sent before the deregistration that follows.
           - type: send
             message: PDUSessionReleaseComplete
           - type: send
             message: DeregistrationRequest
 
-  # Two orderings are both conformant and both are in the field: Open5GS sends
-  # DEREGISTRATION ACCEPT and then the UE Context Release, while others skip the
-  # accept and go straight to resource cleanup. Accepting either here is what
-  # lets one template run against every core (deregistration.yaml does the same).
+  # Two orderings are both conformant: the AMF may send DEREGISTRATION
+  # ACCEPT and then the UE Context Release, or skip the accept and go
+  # straight to resource cleanup. Accepting either here lets one template
+  # run against any core (deregistration.yaml does the same).
   wait_dereg_accept:
     on_timeout:
       duration: 20s
