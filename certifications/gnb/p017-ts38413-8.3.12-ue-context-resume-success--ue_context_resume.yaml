@@ -6,7 +6,7 @@
 # (or UEContextResumeFailure if the context cannot be resumed).
 #
 # Sends:    UEContextSuspendRequest (suspend) then UEContextResumeRequest.
-# Expected-correct Open5GS behavior: the AMF restores the RRC_INACTIVE
+# Expected-correct behavior: the AMF restores the RRC_INACTIVE
 # context and answers with UEContextResumeResponse. Reaching context_resumed
 # is the compliance assertion.
 

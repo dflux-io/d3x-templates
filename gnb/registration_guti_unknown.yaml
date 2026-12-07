@@ -9,7 +9,7 @@
 # (InitialUEMessageGuti) rather than a SUCI. The referenced UE context does not
 # exist on the AMF (e.g. stale GUTI, wrong AMF, fabricated value).
 #
-# Expected-correct Open5GS behavior: per 24.501 §5.4.3 / §5.5.1 the AMF cannot
+# Expected-correct behavior: per 24.501 §5.4.3 / §5.5.1 the AMF cannot
 # resolve the GUTI to a stored context, so it must recover the UE identity
 # rather than fail blindly. The compliant reaction is to start the identification
 # procedure — a NASDownlinkTransport.IdentityRequest asking for the SUCI — or to

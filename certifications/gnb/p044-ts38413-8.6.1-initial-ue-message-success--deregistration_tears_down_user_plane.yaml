@@ -109,8 +109,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Four more uplink NAS messages follow registration here, so the
-            # Follow-On Request bit is mandatory (TS 24.501 §9.11.3.7) —
-            # without it free5GC releases the N1 connection immediately.
+            # Follow-On Request bit is mandatory (TS 24.501 §9.11.3.7). Without it
+            # the AMF may release the N1 connection as soon as registration completes.
             params:
               follow_on_request: true
 

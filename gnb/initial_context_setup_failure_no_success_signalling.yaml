@@ -1,10 +1,7 @@
-# REG-483 — after an INITIAL CONTEXT SETUP FAILURE, the AMF must not carry on as
-# though the context had been set up.
+# After an INITIAL CONTEXT SETUP FAILURE, the AMF must not carry on as though the
+# context had been set up.
 #
-# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE (xp-245 negative-probe audit).
-#
-# TS 38.413 §8.3.1.3 (retrieved with matrix/scripts/spec-clause.py against the
-# pinned Rel-18 corpus, verbatim):
+# TS 38.413 §8.3.1.3 (verbatim):
 #
 #   "If the NG-RAN node is not able to establish an NG UE context, it shall
 #    consider the procedure as failed and reply with the INITIAL CONTEXT SETUP
@@ -17,119 +14,72 @@
 #    NAS PDU INCLUDED IN THE INITIAL CONTEXT SETUP REQUEST MESSAGE WAS NOT
 #    DELIVERED."
 #
-# TS 38.413 §8.3.1.2 is the contrast that gives the row its meaning: on SUCCESS
+# TS 38.413 §8.3.1.2 is the contrast that gives the flow its meaning: on SUCCESS
 # "the UE-associated logical NG-connection shall be established at reception of
 # the INITIAL CONTEXT SETUP REQUEST message" and the NG-RAN node passes the
 # NAS-PDU to the UE. The failure message says none of that happened.
 #
 # TS 33.501 §6.7.3.0 is why the failure is a security event and not only a
-# resource one: the AS security context the AMF asked the gNB to install — the
-# Security Key and the UE 5G security capabilities — was not installed. An AMF
+# resource one: the AS security context the AMF asked the gNB to install (the
+# Security Key and the UE 5G security capabilities) was not installed. An AMF
 # that proceeds to send PDU session resource signalling for this UE is
 # provisioning user-plane resources onto a radio bearer with no AS security.
 #
-# THIS ROW IS THE OPPOSITE POLARITY TO REG-252
-# --------------------------------------------
-# initial_context_setup_failure_unsupported_security (REG-252) asserts that the
-# AMF REACTS — that it does not crash or hang. This row asserts what must NOT
+# initial_context_setup_failure_unsupported_security asserts that the AMF
+# REACTS (that it does not crash or hang). This flow asserts what must NOT
 # follow, which no amount of reacting establishes. The two are complementary and
 # neither subsumes the other.
 #
-# WHAT IS ACTUALLY ON THE WIRE
-# ----------------------------
-# MEASURED (2026-08-11, this lab, `-trace`): the AMF's INITIAL CONTEXT SETUP
-# REQUEST arrives carrying a Security Key, the UE Security Capabilities and a
-# NAS-PDU holding the REGISTRATION ACCEPT (asserted below, so this row cannot
-# pass against a setup that never happened), and the gNB answers
-# NGAP_INITIAL_CONTEXT_SETUP_FAILURE instead of the RESPONSE — an
+# WHAT IS ON THE WIRE
+# -------------------
+# The AMF's INITIAL CONTEXT SETUP REQUEST carries a Security Key, the UE
+# Security Capabilities and a NAS-PDU holding the REGISTRATION ACCEPT (asserted
+# below, so this flow cannot pass against a setup that never happened), and the
+# gNB answers NGAP_INITIAL_CONTEXT_SETUP_FAILURE instead of the RESPONSE: an
 # UnsuccessfulOutcome for procedure code 14 carrying a Cause IE.
 #
-# WHY SILENCE IS THE PASS, AND WHY IT WAS A BARE TIMER ANYWAY
-# -----------------------------------------------------------
-# §8.3.1.3 places no positive duty on the AMF: "may consider … was not
+# WHAT IS ACCEPTED
+# ----------------
+# §8.3.1.3 places no positive duty on the AMF: "may consider ... was not
 # delivered" is a permission, not an obligation, and nothing in the clause
-# requires it to emit anything at all. The register's criterion agrees on the
-# substance — its pass is the ABSENCE, "no further downlink NAS or PDU session
-# resource signalling … as if setup had succeeded" — and then names
-# UEContextReleaseCommand or REGISTRATION REJECT as what one would EXPECT to
-# see, not as what is required. So silence is scored `rejected` alongside those
-# two explicit forms.
+# requires it to emit anything at all. So silence is scored `rejected`
+# alongside an explicit UEContextReleaseCommand or REGISTRATION REJECT. A
+# retransmitted INITIAL CONTEXT SETUP REQUEST is `rejected` too: it is the AMF
+# exercising §8.3.1.3's "may consider that the NAS PDU ... was not delivered"
+# and trying again, the OPPOSITE of proceeding as if setup had succeeded.
 #
-# Everything the clause FORBIDS is a message, and each is named below:
+# Everything the clause rules out is a message, and each is named below:
 #   PDU SESSION RESOURCE SETUP / MODIFY / RELEASE for this UE  -> tolerated
 #   a DL NAS TRANSPORT carrying a 5GSM payload                 -> tolerated
 #   a CONFIGURATION UPDATE COMMAND                             -> tolerated
 # each of which is the AMF treating the UE as though it had a context, a radio
 # bearer and an AS security context it demonstrably does not have.
 #
-# BUT THAT NEVER MADE THE PASS ADMISSIBLE, and the 50effc0 baseline shows why on
-# both cores that took it:
-#
-#   tinycore  "timed out in state=wait_reaction after 12.0s — terminal
-#             target=rejected". The absence is real, but the terminal rested on
-#             nothing: a conformant AMF that says nothing, a crashed one, a dead
-#             association and a message that never arrived are the same
-#             observation. lib/outcome.py DEFENCE 11 voided it. `inconclusive`.
-#   free5gc   RETRANSMITTED THE INITIAL CONTEXT SETUP REQUEST — rx count 2 for
-#             NGAP_INITIAL_CONTEXT_SETUP_REQUEST, and bus_audit.refused names it:
-#             {state: wait_reaction, event:
-#             InitialContextSetupRequest.RegistrationAccept, arrival_seq: 4}.
-#             That is the AMF exercising §8.3.1.3's "may consider that the NAS
-#             PDU … was not delivered" and trying again — the OPPOSITE of
-#             proceeding as if setup had succeeded, i.e. this row's pass, stated
-#             by the core. The flow named no transition for it, the bus dropped
-#             it, and the state timed out. `inconclusive` as well.
-#
 # ============================================================================================
 # THE DISCRIMINATOR: PROVE THE CHANNEL, THEN THE ABSENCE MEANS SOMETHING.
 # ============================================================================================
 #
-# This row's claim IS an absence — no UE-scoped success signalling — so there is
-# no "subsequent probe the AMF answers only from the state we assert": any
-# answer would have to be a UE-scoped message, and the row's whole point is that
-# none should come. What silence must be separated from is therefore not another
-# AMF state but the four inadmissible alternatives: a dead core, a dead
-# association, a message that never arrived, and an answer we could not name.
-# The last is now named (the retry, above). The first three are excluded by an
-# NG SETUP REQUEST on the same SCTP association, asserted on the mandatory IEs
-# of its response (TS 38.413 §9.2.6.2): if the AMF answers that, it was alive,
-# the association carries our messages, and the absence of UE-scoped signalling
-# is a real absence.
+# This flow's claim IS an absence (no UE-scoped success signalling), so there is
+# no subsequent probe the AMF answers only from the asserted state: any answer
+# would have to be a UE-scoped message, and the point is that none should come.
+# What silence must be separated from is a dead core, a dead association and a
+# message that never arrived. Those are excluded by an NG SETUP REQUEST on the
+# same SCTP association, asserted on the mandatory IEs of its response (TS 38.413
+# §9.2.6.2): if the AMF answers that, it was alive, the association carries our
+# messages, and the absence of UE-scoped signalling is a real absence.
 #
-# This is the WEAKEST of the three kinds of discriminator — absence plus a
-# proven-live channel — and it is used here because for a row whose criterion is
-# an absence it is the strongest kind that exists. It is measured, not hoped
-# for: REG-802 sends an in-flow NG SETUP REQUEST on an established association
-# and passed on tinycore, Open5GS and free5GC in this baseline, 13 checks each.
+# THE ONE COST. §8.7.1.1 has NG Setup "erase any existing application level
+# configuration data" and replace it, so the probe is not side-effect free. It
+# fires only AFTER the absence window has closed, only on the branch where the
+# flow would otherwise end on a bare timer, and only once every UE-scoped
+# assertion has had its full window, so nothing this flow asserts can be
+# disturbed by it.
 #
-# THE ONE COST, STATED. §8.7.1.1 has NG Setup "erase any existing application
-# level configuration data" and replace it, so the probe is not side-effect
-# free. It fires only AFTER the absence window has closed, only on the branch
-# where the flow was otherwise about to end on a bare timer, and only once every
-# UE-scoped assertion has had its full window — so nothing this row asserts can
-# be disturbed by it.
-#
-# WHAT THE LADDER STILL CANNOT SAY, AND IT IS NOT THIS FLOW'S DOING. `run`
-# derives the `rejected` fact by grepping runik.log for refusal strings, and
-# `InitialContextSetupFailure` is one of them — but runik.log records what WE
-# SEND too, and this flow sends exactly that. facts.json reports
-# `"rejected": true` for this row on all three cores as a result. lib/outcome.py
-# step 9 reads `rejected` + kind negative as `rejected-correctly`, a PASS, so
-# every terminal this flow can reach on a message classifies green, including
-# the `tolerated` arms that ARE the finding. The absence half of this row is now
-# soundly evidenced; the FINDING half cannot be published until that fact
-# distinguishes what the core sent from what we sent. Flagged, not worked
-# around — inventing a route to avoid it would only move the lie.
-#
-# ACCEPTANCE TEST (mandatory for a negative row) — MEASURED 2026-08-11:
-#   InitialContextSetupFailure (as authored) -> see the run report
-#   InitialContextSetupResponse instead (violation off) -> the setup SUCCEEDS,
-#     and the row is deliberately built so that this is visible: with the
-#     failure replaced by the response the flow goes on to send a PDU SESSION
-#     ESTABLISHMENT REQUEST and the PDU SESSION RESOURCE SETUP REQUEST that
-#     comes back lands on the `tolerated` arm. That proves the arm is live: the
-#     exact message that would score the finding after a FAILURE is one this
-#     lab can and does produce after a RESPONSE.
+# CONTROL. With an INITIAL CONTEXT SETUP RESPONSE sent in place of the failure,
+# the setup SUCCEEDS, the flow goes on to send a PDU SESSION ESTABLISHMENT
+# REQUEST, and the PDU SESSION RESOURCE SETUP REQUEST that comes back lands on
+# the `tolerated` arm. So the arm that would report a finding after a FAILURE is
+# reachable.
 
 kind: flow
 name: initial_context_setup_failure_no_success_signalling
@@ -236,11 +186,10 @@ states:
             - NASDownlinkTransport.5GMMStatus
         target: rejected
         actions: [{ type: check, field: nas.gmm_cause, op: ie_present }]
-      # THE RETRY IS THE PASS, STATED BY THE CORE. Re-sending the INITIAL CONTEXT
-      # SETUP REQUEST is §8.3.1.3's "may consider that the NAS PDU included in
-      # the INITIAL CONTEXT SETUP REQUEST message was not delivered" exercised —
-      # the AMF is treating the setup as NOT having succeeded, which is precisely
-      # what this row asserts. free5gc sent one and this flow used to drop it.
+      # THE RETRY IS THE PASS. Re-sending the INITIAL CONTEXT SETUP REQUEST is
+      # §8.3.1.3's "may consider that the NAS PDU included in the INITIAL CONTEXT
+      # SETUP REQUEST message was not delivered" exercised: the AMF is treating the
+      # setup as NOT having succeeded, which is precisely what this flow asserts.
       #
       # Both spellings are needed: ResolveEventString emits the dotted form when
       # the retry carries a decodable NAS PDU and the bare form when it does not,

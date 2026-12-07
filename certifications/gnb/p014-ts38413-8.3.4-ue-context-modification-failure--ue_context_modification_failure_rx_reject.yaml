@@ -5,10 +5,10 @@
 # UEContextModificationRequest and rejects it with UEContextModificationFailure
 # (Cause radioNetwork), modelling a RAN that cannot apply the modification.
 #
-# TRIGGER DEPENDENCY: same as ue_context_modification_request_rx_handle_and_respond
-# — AMF-initiated, not emitted by a bare Open5GS lab, so NOT in a suite; reaches
-# `not_triggered` when no request arrives. Success: `modification_rejected` or
-# `not_triggered`; `failed` only on transport error.
+# TRIGGER DEPENDENCY: same as ue_context_modification_request_rx_handle_and_respond.
+# The request is AMF-initiated and an AMF does not send it unprompted, so this
+# flow is NOT in a suite; it reaches `not_triggered` when no request arrives.
+# Success: `modification_rejected` or `not_triggered`; `failed` only on transport error.
 
 kind: flow
 name: ue_context_modification_failure_rx_reject

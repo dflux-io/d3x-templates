@@ -6,10 +6,10 @@
 # ModifyItems entry (modelling a session the RAN could not modify). A correct
 # AMF/SMF processes the partial failure without crashing.
 #
-# TRIGGER DEPENDENCY: network-initiated, not produced by a bare Open5GS lab, so
-# NOT in a suite — reaches `not_triggered` when no request arrives. Run standalone
-# with an induced QoS modification. Success: `modify_partial_rejected` or
-# `not_triggered`.
+# TRIGGER DEPENDENCY: network-initiated, so the network sends it only after a
+# policy change. NOT in a suite: reaches `not_triggered` when no request
+# arrives. Run standalone with an induced QoS modification. Success:
+# `modify_partial_rejected` or `not_triggered`.
 
 kind: flow
 name: pdu_session_modify_partial_reject
@@ -40,8 +40,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 

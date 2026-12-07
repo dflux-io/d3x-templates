@@ -46,8 +46,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 
@@ -151,13 +151,12 @@ states:
             message: HandoverNotify
       - event: HandoverPreparationFailure
         target: completed_prep_failure
-      # In a single-gNB lab there is no target gNB to hand over to, so the
-      # AMF decodes the HandoverRequired and reports it can't route it —
-      # Open5GS replies with an NGAP ErrorIndication ("cannot find target
-      # gNB-id"). That is a spec-valid, well-formed reaction (the message
-      # was accepted and processed); treat it as a graceful prep failure
-      # rather than a timeout. A real handover needs a second gNB + Xn/N2
-      # target configured.
+      # With a single gNB there is no target gNB to hand over to, so the
+      # AMF decodes the HandoverRequired and may report that it cannot route
+      # it, for example with an NGAP ErrorIndication. That is a well-formed
+      # reaction (the message was accepted and processed); treat it as a
+      # graceful prep failure rather than a timeout. A real handover needs a
+      # second gNB + Xn/N2 target configured.
       - event: ErrorIndication
         target: completed_prep_failure
 

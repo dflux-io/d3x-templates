@@ -1,4 +1,4 @@
-# REG-433 — after SECURITY MODE COMPLETE, all subsequent NAS is integrity
+# After SECURITY MODE COMPLETE, all subsequent NAS is integrity
 # protected AND ciphered.
 #
 # TS 24.501 §5.4.2.4 (retrieved, operative sentence verbatim):
@@ -38,16 +38,13 @@
 #   - has_sequence_number: only a security-protected PDU carries a NAS sequence
 #     number, so a plain PDU cannot present as "sequence number 0".
 #
-# MEASURED (2026-08-10, this lab) — both cores PASS this row:
-#   open5gs  — outer 7e 02 …, header_type=2, SN=1, mac_verified=true
-#   tinycore — outer 7e 02 …, header_type=2, SN=0, mac_verified=true
-# CAVEAT worth recording alongside the green: Open5GS's default ciphering order
-# starts at 5G-EA0, so its REGISTRATION ACCEPT is "ciphered" with the NULL
-# cipher and its payload is readable on the wire even though the security header
-# type correctly says 2. §5.4.2.4 is satisfied literally — the message IS
-# enciphered with the SELECTED algorithm — and the row's criterion is written in
-# those terms, so this is a pass and not a fudge. Whether the SELECTED cipher
-# ought to be non-null is a different row (registration_ciphering_non_null).
+# A security header type of 2 says "enciphered with the SELECTED algorithm". If
+# the AMF selected 5G-EA0, its REGISTRATION ACCEPT is "ciphered" with the NULL
+# cipher and the payload is readable on the wire even though the security header
+# type correctly says 2. §5.4.2.4 is satisfied literally (the message IS
+# enciphered with the SELECTED algorithm) and this flow's criterion is written in
+# those terms, so that is a pass here. Whether the SELECTED cipher ought to be
+# non-null is a different flow (registration_ciphering_non_null).
 
 kind: flow
 name: registration_accept_ciphered_after_smc

@@ -38,8 +38,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 
@@ -103,8 +103,7 @@ states:
       target: failed
     transitions:
       # SMF path: the 5GSM reject arrives either bare or (spec-correct,
-      # TS 24.501 §8.2.11 — what open5gs and d3x-core send) wrapped
-      # in the 5GMM DL NAS TRANSPORT container.
+      # TS 24.501 §8.2.11) wrapped in the 5GMM DL NAS TRANSPORT container.
       - event:
           or:
             - NASDownlinkTransport.PDUSessionEstablishmentReject

@@ -265,25 +265,17 @@ final_checks:
     metric: msg_types.tx.ngap.NGAP_NAS_UPLINK_TRANSPORT
     op: equals
     value: 3
-  # STAYS 1 — AND 1 IS NOT WHAT EVERY CORE PRODUCES. Read this before changing it.
+  # STAYS 1. Read this before changing it.
   #
-  # Since #364 Runik answers a UE CONTEXT RELEASE COMMAND that no state names
-  # (TS 38.413 §8.3.3, unconditional), so this metric is now "the one Complete this
-  # flow declares in wait_release_cmd" PLUS one per unnamed command the core chose
-  # to send. That second term is a property of the CORE, not of this FSM.
+  # Runik answers a UE CONTEXT RELEASE COMMAND that no state names (TS 38.413
+  # §8.3.3, unconditional), so this metric counts the one Complete this flow
+  # declares in wait_release_cmd PLUS one for each additional release command
+  # the AMF chooses to send. That second term depends on the core, not on this
+  # flow.
   #
-  # Measured, not inferred — three sweeps agree (5ee60cd 2026-08-13, 8a48fa1 and
-  # f227f12-v1 2026-08-17), REG-456's own runik.json:
-  #     tinycore  rx UEContextReleaseCommand 1 -> 1 Complete
-  #     open5gs   rx UEContextReleaseCommand 1 -> 1 Complete
-  #     free5gc   rx UEContextReleaseCommand 2 -> 2 Completes
-  # free5gc issues a SECOND release command for the same context, and it lands in
-  # wait_reconnect, which names no transition for it. So this assertion now reports
-  # red on free5gc, at actual 2 (that row already fails there for its own reason).
-  #
-  # DO NOT "FIX" THAT BY WRITING 2. Two is free5gc's number; writing it would
-  # redden tinycore and open5gs, which walk exactly the path declared above. 1 is
-  # what this FSM declares and what the header of this block says these counts are.
+  # An AMF that sends a second release command for the same context (it lands
+  # in wait_reconnect) raises the count to 2 and this assertion fails. Do not
+  # change the value to 2: 1 is what this flow declares.
   - name: one UE CONTEXT RELEASE COMPLETE was sent
     metric: msg_types.tx.ngap.NGAP_UE_CONTEXT_RELEASE_COMPLETE
     op: equals

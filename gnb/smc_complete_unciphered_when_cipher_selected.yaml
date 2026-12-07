@@ -1,50 +1,24 @@
-# Secured/abnormal NAS probe — SECURITY MODE COMPLETE sent unciphered though a cipher was
+# Secured/abnormal NAS probe: SECURITY MODE COMPLETE sent unciphered though a cipher was
 # selected (TS 24.501 §4.4.5, TS 33.501 §6.4.4.2).
 #
 # ============================================================================================
 # A CORRECT DISCARD IS SILENCE, AND SILENCE IS NOT EVIDENCE. THIS FLOW MAKES THE CORE SPEAK.
 # ============================================================================================
 #
-# THE HISTORY, because every line below is the scar of one of these (xp-245, xp-268, xp-276).
-#
-#   1. The probe was genuine from the start. tinycore selects NEA2 and the completion goes out as
+# THE PROBE. With a non-null cipher selected, the completion goes out as
 #
 #          7e 01 ea 46 4b a3 00 | 7e 00 5e 71 00 1c 7e 00 41 71 ...
 #          ^EPD ^hdr ^MAC       ^SN ^ SECURITY MODE COMPLETE, IN THE CLEAR
 #
-#      security header type 1 — "integrity protected", NOT ciphered — where §9.3 table 9.3.1
-#      permits only type 4 for this message. tinycore answered "Security Mode Complete verified"
-#      and sent REGISTRATION ACCEPT. §4.4.5 is explicit: "the receiver shall discard the
-#      unciphered NAS messages which shall have been ciphered". It did not. That was the P0.
+# security header type 1, "integrity protected", NOT ciphered, where §9.3 table 9.3.1 permits
+# only type 4 for this message. §4.4.5 is explicit: "the receiver shall discard the unciphered
+# NAS messages which shall have been ciphered".
 #
-#   2. The REGISTRATION ACCEPT that proved it was DROPPED by the bus — no transition named it —
-#      so the row reached `tolerated` on a bare timer. It recorded the right verdict for a reason
-#      that could not tell an accepting core from a conformant one. Naming the acceptance fixed
-#      the reading; making silence the `rejected` target moved the same defect one seat along,
-#      because now the bare timer manufactured an unearned PASS instead.
-#
-#   3. free5gc showed exactly how that lies. It DISCARDED the completion and RETRANSMITTED the
-#      SECURITY MODE COMMAND (arrival #3 byte-identical, same MAC e1 63 04 ca, same sequence
-#      number — the T3560 retransmission of §5.4.2.7 b), which no transition named either. The
-#      silence the verdict rested on was OUR state machine's, not the network's.
-#
-#   4. lib/outcome.py DEFENCE 11 refused ANY terminal reached only by a timer, in either
-#      direction, and it was right to. PR #249 then fixed the P0 — measured on matrix-b72afec,
-#      tinycore sends NOTHING where the old image sent INITIAL_CONTEXT_SETUP_REQUEST at 4 ms —
-#      and the row could not score the fix, because the conformant behaviour it now asserts
-#      IS silence and silence had just been made inadmissible. `inconclusive`, not `pass`.
-#
-# DEFENCE 11 AND lib/outcome.py ARE DELETED (2026-08-13), AND EVERY DEFENCE NAMED BELOW WITH IT.
-# Runik owns the verdict now, and the two outcomes those rules produced — `inconclusive` and
-# `disabled-by-config` — do not exist: there is `pass`, `fail` and `unsupported`. That is why the
-# FSM below carries the discrimination itself, in transitions and `final_checks`, rather than
-# leaning on a rule outside it. Read the DEFENCE numbers as the reason a branch is shaped the way
-# it is, never as a rule that will catch anything today.
-#
-# EXEMPTING NEGATIVE ROWS FROM DEFENCE 11 WOULD HAVE RESTORED STEP 3 EXACTLY. The row does not
-# need a weaker rule; it needs POSITIVE EVIDENCE. Silence alone cannot separate "correctly discarded"
-# from "crashed", "never received it", "released the association", or "answered in a shape our
-# FSM names no transition for" — and the last of those is literally what free5gc did.
+# A discard emits nothing, and silence alone cannot separate "correctly discarded" from
+# "crashed", "never received it", "released the association", or "answered in a shape the flow
+# names no transition for". So neither the pass nor the finding is reached on a bare timer: the
+# flow needs POSITIVE EVIDENCE. An AMF that discards the completion may also retransmit the
+# SECURITY MODE COMMAND (the T3560 retransmission of §5.4.2.7 b), and that is named below.
 #
 # ============================================================================================
 # THE DISCRIMINATOR: ASK THE AMF WHETHER IT IS STILL WAITING FOR A SECURITY MODE COMPLETE.
@@ -60,54 +34,46 @@
 # "received" is precisely what §4.4.5 denies the unciphered one. That gives two states of the
 # world that differ in what the AMF will do next, and the difference is observable:
 #
-#   DISCARDED (conformant)  — the procedure is still open. A correctly ciphered SECURITY MODE
+#   DISCARDED (conformant)  : the procedure is still open. A correctly ciphered SECURITY MODE
 #                             COMPLETE, sent afterwards on the same association, is the message
 #                             it is waiting for: §5.4.2.4 obliges it to complete the ongoing
 #                             registration, and a REGISTRATION ACCEPT comes back.
-#   ACCEPTED (the bypass)   — the procedure closed on the UNCIPHERED message and the AMF sent
-#                             its REGISTRATION ACCEPT there and then. Measured at 4 ms on the
-#                             pre-#249 image; this flow's first window is 6 s, 1500x that.
+#   ACCEPTED (the bypass)   : the procedure closed on the UNCIPHERED message and the AMF sent
+#                             its REGISTRATION ACCEPT there and then, well inside this flow's
+#                             first window of 6 s.
 #
-# So the row's verdict is carried by a MESSAGE in every branch that scores:
+# So the verdict is carried by a MESSAGE in every branch that scores:
 #
-#   `tolerated`  a REGISTRATION ACCEPT inside the absence window — the core accepted the
+#   `tolerated`  a REGISTRATION ACCEPT inside the absence window: the core accepted the
 #                unciphered completion and said so itself. The bypass, stated by the core.
-#   `rejected`   the AMF retransmits the SECURITY MODE COMMAND (§5.4.2.7 b — it is still waiting,
+#   `rejected`   the AMF retransmits the SECURITY MODE COMMAND (§5.4.2.7 b: it is still waiting,
 #                which it only does because it never accepted the completion), OR the deferred
 #                valid completion draws the REGISTRATION ACCEPT the first one did not. Either
 #                way the core is PROVABLY alive, PROVABLY reached us, and PROVABLY had not
 #                completed security mode control on the unciphered message.
-#   `unproven`   silence even to a correctly ciphered message the AMF is required to act on —
+#   `unproven`   silence even to a correctly ciphered message the AMF is required to act on,
 #                or an answer that proves liveness without separating the two states of the
 #                world (a context release, an NGAP error, a walk back to authentication; an
-#                ACCEPTING core could emit any of them too). We learned NOTHING about §4.4.5,
-#                and that must never read as a pass. It is not the terminal `final_checks` below
-#                pins, so however it is reached — by the timer or by one of those messages — the
-#                Runik's verdict is `fail`, and the row says honestly that it could not tell.
-#                (DEFENCE 11 used to name this `inconclusive`; that rule and that word are gone,
-#                which is why the pin is in this file.)
+#                ACCEPTING core could emit any of them too). Nothing was learned about §4.4.5,
+#                and that never reads as a pass. It is not the terminal `final_checks` below
+#                pins, so however it is reached (by the timer or by one of those messages)
+#                Runik's verdict is `fail`, and the flow says honestly that it could not tell.
 #
-# WHY NOT SIMPLY WAIT FOR THE RETRANSMISSION. Because tinycore does not send one. Measured on
-# matrix-b72afec: after the unciphered completion it emits nothing at all for 10 s, where
-# free5gc retransmits the SECURITY MODE COMMAND. TS 24.501 §5.4.2.7 b) requires the network to
-# retransmit on the first expiry of T3560 (6 s, §10.2) and four times over. That absence is a
-# candidate conformance finding of tinycore's own, recorded as such — but it is also why
-# discriminator-by-retransmission alone would leave THIS row unscoreable on the very core whose
-# fix it exists to evidence. Both branches are named below so the row scores on either.
+# WHY NOT SIMPLY WAIT FOR THE RETRANSMISSION. TS 24.501 §5.4.2.7 b) requires the network to
+# retransmit on the first expiry of T3560 (6 s, §10.2), but an AMF that discards the completion
+# and sends nothing during the window would leave a retransmission-only flow unscoreable. Both
+# branches are named below so the flow scores on either.
 #
-# THE RESIDUAL AMBIGUITY, stated rather than hidden: a core that accepted the unciphered
+# THE RESIDUAL AMBIGUITY, stated rather than hidden: an AMF that accepted the unciphered
 # completion but delayed its REGISTRATION ACCEPT past the 6 s window would be read as having
 # discarded it. Nothing on the wire distinguishes a very late acceptance from a prompt answer to
-# the probe, and the honest mitigation is the size of the window against the measured latency
-# (6000 ms vs 4 ms), not a check that pretends otherwise.
+# the probe; the mitigation is the size of the window, not a check that pretends otherwise.
 #
 # COUNT DISCIPLINE. The probe deliberately does NOT rewind the UE's uplink NAS COUNT. The first
-# completion consumed COUNT 0 on our side; the AMF, having discarded it before the count update
-# in DecodeSecure, still holds 0. The probe therefore goes out at COUNT 1, and the receiver
-# reconstructs COUNT from the sequence number it actually received, so the forward step verifies.
-# Rewinding is the trap EnrichSecuredUplinkStaleCount already paid for once: encodeSecure
-# increments whatever it is handed, so a rewound context leaves every later uplink failing its
-# own MAC and the discriminating observable unsendable.
+# completion consumed COUNT 0 on our side; the AMF, having discarded it, still holds 0. The
+# probe therefore goes out at COUNT 1, and the receiver reconstructs COUNT from the sequence
+# number it actually received, so the forward step verifies. A rewound context would leave
+# every later uplink failing its own MAC and the discriminating observable unsendable.
 kind: flow
 name: smc_complete_unciphered_when_cipher_selected
 description: SecurityModeComplete sent unciphered though a cipher was selected (YAML)
@@ -137,40 +103,24 @@ states:
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_reaction
         actions:
-          # THE ROW'S OWN PREMISE, READ OFF THE WIRE (xp-268 part 2).
+          # THE FLOW'S OWN PREMISE, READ OFF THE WIRE.
           #
-          # This row asserts a confidentiality bypass: a SECURITY MODE COMPLETE sent unciphered
+          # This flow asserts a confidentiality bypass: a SECURITY MODE COMPLETE sent unciphered
           # "when a non-null cipher was selected". Whether one WAS selected is not a matter of
-          # opinion — the AMF states it in the Selected NAS Security Algorithms IE of the very
-          # message this transition fires on. The register declares it instead
-          # (`preconditions.config: non-null-ciphering`) and NOTHING APPLIES THAT DECLARATION
-          # (xp-261), so on 2026-08-12 the premise held on tinycore only by accident (its default
-          # is NEA2) and was FALSE on open5gs and free5gc, both of which selected 5G-EA0 by
-          # configuration. The row produced two red security cells against cores that were never
-          # given a cipher to bypass.
+          # opinion: the AMF states it in the Selected NAS Security Algorithms IE of the very
+          # message this transition fires on. The core must be configured to select a non-null
+          # cipher. An AMF that selects 5G-EA0 gives the UE no cipher to bypass, and this flow's
+          # result against it says nothing about ciphering, in either direction.
           #
-          # WHERE THAT STANDS ON 2026-08-17. free5gc's matrix core now SELECTS NEA2
-          # (matrix/cores/free5gc/config/amfcfg.yaml, N5 delta 14, with the subscriber pool moved
-          # to NEA2 to match), so the premise holds there and this row measures ciphering for the
-          # first time — every free5gc result recorded for it before that date was taken with null
-          # ciphering selected and is void, in EITHER direction. Open5GS is still deliberately
-          # STOCK, and stock puts NEA0 first: the premise does NOT hold there, and an open5gs
-          # result for this row is a statement about a core with no cipher to bypass.
-          #
-          # AND NOTHING NOW READS THE FACT. The rule that used to — lib/outcome.py DEFENCE 12,
-          # which classified the row `disabled-by-config` when the selected algorithm was null —
-          # was deleted with the scorer, and no replacement lives anywhere. So on a core that
-          # selects 5G-EA0 this check PASSES (see below) and the row reports `pass`/`fail` on a
-          # premise that was never true. The honest fix is a `final_check` on the selected
-          # algorithm, or the core configured to select a cipher; reading the trace by hand is the
-          # interim. It is deliberately NOT written as `greater_than 1` here: that would FAIL the
-          # row on a core whose premise simply does not hold, which is the same wrong answer
-          # arriving by a shorter road, and it is Runik's `fail` that a reader would then
-          # take for a confidentiality finding.
+          # This check does not enforce that premise: on a core that selects 5G-EA0 it PASSES (see
+          # below), so read the selected algorithm in the trace before reading the verdict. It is
+          # deliberately NOT written as `greater_than 1`: that would FAIL the flow on a core whose
+          # premise simply does not hold, and a reader would take that `fail` for a
+          # confidentiality finding.
           #
           # `greater_or_equal 1` is the real assertion here, and it is not vacuous: the enum is
           # wire-nibble+1, so 0 is the decoder's EA_NONE "IE absent" sentinel and 1..8 a genuine
-          # selection (xp-255). An AMF that omits the mandatory IE fails this check.
+          # selection. An AMF that omits the mandatory IE fails this check.
           - type: check
             field: nas.selected_nas_security_algorithms_ciphering
             op: greater_or_equal
@@ -209,20 +159,15 @@ states:
             - NASDownlinkTransport.RegistrationAccept
         target: tolerated
         # NO CHECK HERE, AND THAT IS DELIBERATE. A check is a GATE, not an annotation: when one
-        # fails, runTransitionActions returns false, failUE runs and THE NAMED TARGET IS NEVER
-        # ENTERED. On a branch whose target is the security FINDING, any check that could fail is
-        # a way for the finding to disappear — a core that accepted the unciphered completion and
-        # answered in some slightly unexpected shape would be recorded as `wrong-response`
-        # instead of as the bypass it is. The arrival of a REGISTRATION ACCEPT here IS the
-        # assertion. DEFENCE 9 is satisfied at run level by the premise checks above, which fire
-        # on every path through this flow.
-      # THE RETRANSMISSION IS POSITIVE EVIDENCE OF THE DISCARD, and naming it is what turns this
-      # row's `rejected` from a bare timer into an observation. TS 24.501 §5.4.2.7 b): on T3560
+        # fails, the transition's actions stop and THE NAMED TARGET IS NEVER ENTERED. On a
+        # branch whose target is the security FINDING, any check that could fail is a way for
+        # the finding to disappear: a core that accepted the unciphered completion and answered
+        # in some slightly unexpected shape would be recorded as `wrong-response` instead of as
+        # the bypass it is. The arrival of a REGISTRATION ACCEPT here IS the assertion. The
+        # premise checks above fire on every path through this flow.
+      # THE RETRANSMISSION IS POSITIVE EVIDENCE OF THE DISCARD. TS 24.501 §5.4.2.7 b): on T3560
       # expiry the network retransmits the SECURITY MODE COMMAND, which it only does because it
-      # never accepted the completion — precisely the §4.4.5 discard this row asserts. free5gc
-      # sent it byte-identically (same MAC e1 63 04 ca, same sequence number) and this flow had
-      # no transition for it, so the bus refused the message and the state timed out; the harness
-      # then read OUR silence as the core's consent. The core had answered all along.
+      # never accepted the completion, precisely the §4.4.5 discard this flow asserts.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: rejected
         actions:

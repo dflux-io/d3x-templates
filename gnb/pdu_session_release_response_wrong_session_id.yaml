@@ -9,9 +9,8 @@
 # than silently accepting a release for a session it never asked to release.
 #
 # Lenient assertion: ErrorIndication or 5GMMStatus is the clear detection ->
-# `handled`. Open5GS may also simply ignore the mismatched id (itself a
-# documentable result), so a timeout is treated leniently as `tolerated`. Only a
-# transport error routes to `failed`.
+# `handled`. An AMF may also simply ignore the mismatched id, so a timeout is
+# treated leniently as `tolerated`. Only a transport error routes to `failed`.
 
 kind: flow
 name: pdu_session_release_response_wrong_session_id
@@ -42,8 +41,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 
@@ -157,7 +156,7 @@ states:
             message: PDUSessionReleaseComplete
 
   wait_reaction:
-    # Open5GS may silently ignore the mismatched id -> tolerated (documentable).
+    # An AMF may silently ignore the mismatched id -> tolerated.
     on_timeout:
       duration: 8s
       target: tolerated

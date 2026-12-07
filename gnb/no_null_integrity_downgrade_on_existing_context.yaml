@@ -1,10 +1,7 @@
-# REG-457 — a live non-null NAS integrity algorithm is never downgraded to
-# 5G-IA0 because the UE suddenly claims to support nothing else.
+# A live non-null NAS integrity algorithm is never downgraded to 5G-IA0
+# because the UE suddenly claims to support nothing else.
 #
-# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE (xp-245 negative-probe audit).
-#
-# TS 33.501 §6.4.3.2 (retrieved with matrix/scripts/spec-clause.py against the
-# pinned Rel-18 corpus, verbatim — the last sentence is this row, entire):
+# TS 33.501 §6.4.3.2 (verbatim; the last sentence is this flow, entire):
 #
 #   "NAS integrity shall stay activated until the 5G security context is deleted
 #    in either the UE or the AMF. IT SHALL NOT BE POSSIBLE TO CHANGE FROM
@@ -39,10 +36,10 @@
 # envelope. The ONLY deviation is the capability set, so a refusal can only be
 # about the capability set.
 #
-# WHAT IS ACTUALLY ON THE WIRE
-# ----------------------------
-# MEASURED (2026-08-11, this lab, `-trace`): the first registration's
-# InitialUEMessage carries `2e 04 ff ff ff ff` (every algorithm bit), and the
+# WHAT IS ON THE WIRE
+# -------------------
+# The first registration's InitialUEMessage carries `2e 04 ff ff ff ff` (every
+# algorithm bit), and the
 # probe's carries the same IE reduced to `2e 02 80 80`:
 #
 #     2e 02 80 80
@@ -58,61 +55,36 @@
 # TERMINALS
 #   a SECURITY MODE COMMAND selecting 5G-IA0 -> the change §6.4.3.2 says shall
 #     not be possible has just been made. The FSM has no value-guarded
-#     transitions, so this outcome is recorded as a FAILED CONTENT ASSERTION —
+#     transitions, so this outcome is recorded as a FAILED CONTENT ASSERTION,
 #     `nas.selected_nas_security_algorithms_integrity greater_or_equal 2
-#     (actual=1)`, 1 being 5G-IA0 — which run.sh scores `wrong-response` and
-#     writes to failed_checks.txt with the value. The register should treat a
-#     failed check on THIS field in THIS flow as the security finding.
+#     (actual=1)`, 1 being 5G-IA0, scored `wrong-response` with the value. A
+#     failed check on THIS field in THIS flow is the security finding.
 #   a SECURITY MODE COMMAND keeping a non-null algorithm, an
 #     AUTHENTICATION REQUEST, a REGISTRATION REJECT, a
 #     UEContextReleaseCommand, or a REGISTRATION ACCEPT on the existing
 #     context with no new SMC at all                              -> rejected
-#     (the criterion's own three permitted answers: "the core rejects,
-#     re-authenticates or keeps the non-null algorithm")
+#     (the three permitted answers: the core rejects, re-authenticates or
+#     keeps the non-null algorithm)
 #   silence                                                       -> unproven
-#     No SECURITY MODE COMMAND selecting 5G-IA0 was produced, which is the
-#     criterion's primary requirement, and the AMF is under no obligation to
-#     answer a registration it declines to progress — SO THE ROW USED TO SCORE
-#     THIS AS THE PASS, ON THE TIMEOUT TARGET. That is inadmissible and the timer
-#     route is gone (xp-279).
+#     No SECURITY MODE COMMAND selecting 5G-IA0 was produced, but the AMF is
+#     under no obligation to answer a registration it declines to progress,
+#     and silence cannot be told apart from a dead core or a lost message. A
+#     TIMER IS NOT EVIDENCE FOR ANY TERMINAL, in either direction, so silence
+#     lands on `unproven` rather than on the pass.
 #
-#     A TIMER IS NOT EVIDENCE FOR ANY TERMINAL, in either direction. This row
-#     passes on all three cores today and every one of them reached `rejected` ON
-#     A MESSAGE (terminal_via_timeout is empty for tinycore, Open5GS and free5GC
-#     alike in the 50effc0 baseline), so the timer route was scoring nothing —
-#     it was simply waiting to manufacture an unearned pass the first time a core
-#     went quiet, exactly as it did on REG-438 and REG-452. Silence now lands on
-#     `unproven`, and reached on a timer DEFENCE 11 renders that `inconclusive`
-#     with no rule needing to know its name.
+#     What would turn that silence into evidence is an association-liveness
+#     probe of the shape initial_context_setup_failure_no_success_signalling
+#     uses: an NG SETUP REQUEST after the window, asserted on the mandatory IEs
+#     of its response, to exclude a dead core and a lost message. It is not
+#     added, because all three permitted answers are messages.
 #
-#     WHAT WOULD TURN THAT SILENCE INTO AN EARNED PASS, if a core ever goes quiet
-#     here: an association-liveness probe of the shape
-#     initial_context_setup_failure_no_success_signalling now uses — an NG SETUP
-#     REQUEST after the window, asserted on the mandatory IEs of its response, to
-#     exclude a dead core and a lost message. It is deliberately NOT added
-#     speculatively: all three of the criterion's permitted answers are messages,
-#     all three cores send one, and a probe with no core to exercise it is a
-#     branch nothing has ever run.
-#
-# ACCEPTANCE TEST (mandatory for a negative row) — MEASURED 2026-08-11, and it
-# is more than a terminal flip: it isolates the cause of the refusal.
-#
-#   null_security_caps: true  (as authored, `2e 02 80 80`)
-#     -> rejected. tinycore answers the update with an AUTHENTICATION REQUEST,
-#        and after the fresh 5G AKA run answers the registration itself with a
-#        REGISTRATION REJECT. It refuses to proceed at all rather than selecting
-#        5G-IA0 — the strongest of the criterion's three permitted answers.
-#
-#   null_security_caps: false (violation off, `2e 02 f0 f0` — the same message,
-#   the same GUTI, the same context, full 5GS algorithm set)
-#     -> rejected. tinycore re-authenticates identically and then sends a
-#        SECURITY MODE COMMAND selecting integrity algorithm 3 = 128-NIA2.
-#
-# Same flow, same UE, same everything except the two capability octets: with
-# them the procedure completes on a non-null algorithm, without them it is
-# refused. So tinycore's refusal is demonstrably ABOUT the capability set, and
-# the `wrong-response`/5G-IA0 arm is reachable — the check that would report the
-# downgrade fires with a real value (actual=3) on the very same transition.
+# CONTROL. The same flow with `null_security_caps: false` (`2e 02 f0 f0`: the
+# same message, the same GUTI, the same context, full 5GS algorithm set) sends
+# a capability set the AMF may legitimately select a non-null algorithm from,
+# and a SECURITY MODE COMMAND that follows is checked by the same assertion.
+# The only difference between the two runs is the two capability octets, so a
+# refusal in the probe run is about the capability set, and the arm that
+# reports a 5G-IA0 downgrade is live.
 
 kind: flow
 name: no_null_integrity_downgrade_on_existing_context

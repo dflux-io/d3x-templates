@@ -1,79 +1,49 @@
-# REG-856 — a UE-associated NGAP ERROR INDICATION is absorbed without tearing down unrelated
-# state (TS 38.413 §8.7.5.1 / §8.7.5.2, and §10.5 / §10.6 for what the receiver may do about it).
+# A UE-associated NGAP ERROR INDICATION is absorbed without tearing down unrelated state
+# (TS 38.413 §8.7.5.1 / §8.7.5.2, and §10.5 / §10.6 for what the receiver may do about it).
 #
-# ============================================================================================
-# THE ONE ROW IN THE CORPUS WHOSE EXPECTED TERMINAL HAD NO MESSAGE ROUTE AT ALL.
-# ============================================================================================
+# The gNB registers a UE and then sends an ERROR INDICATION on that UE's logical
+# NG-connection. Absorbing it emits nothing, and silence cannot be told apart from a crashed
+# AMF, a dead association, a message that never arrived, or an answer the flow names no
+# transition for, so no terminal here is reached on a timer alone.
 #
-# Measured 2026-08-12 (50effc0 baseline):
-#
-#   tinycore  "timed out in state=wait_tolerance after 8.0s — terminal target=tolerated"
-#   open5gs   the same, plus a NASDownlinkTransport.ConfigurationUpdateCommand this flow
-#             named no transition for, so the bus REFUSED it (bus_audit.rx_refused: 1)
-#   free5gc   NGAP_UE_CONTEXT_RELEASE_COMMAND at 344 ms -> `failed`, i.e. scored as a core
-#             defect, plus the same refused ConfigurationUpdateCommand
-#
-# Two separate defects, and they compound.
-#
-#   1. `tolerated` WAS REACHABLE ONLY BY THE TIMER. Absorbing an ERROR INDICATION emits nothing,
-#      and silence cannot be told apart from a crashed AMF, a dead association, a message that
-#      never arrived, or an answer our FSM names no transition for — and open5gs's refused
-#      ConfigurationUpdateCommand shows the last of those was happening on this very row.
-#      lib/outcome.py DEFENCE 11 refuses a verdict from a terminal reached on a timer, in either
-#      direction, so both timing-out cores scored `inconclusive`. Inverting the timer is not the
-#      cure: that makes silence always mean pass, and a flow that sends nothing goes green.
-#
-#   2. THE `failed` BRANCH ASSERTED A DUTY NO CLAUSE CREATES, and free5gc paid for it. The row's
-#      own verifier said so when the row was written: "§8.7.5.1 and §8.7.5.2 ... specify only
-#      when the Error Indication procedure is initiated, which signalling scope it uses, and that
-#      at least one of Cause / Criticality Diagnostics is present. Neither says anything about
-#      what the RECEIVER of an ERROR INDICATION must not do, so 'no UEContextReleaseCommand
-#      arrives' is not a clause requirement — releasing the UE-associated connection is a
-#      defensible local error handling choice (§10.5 mandates local error handling, and §10.6
-#      mandates local release for the AP-ID case)."
+# WHAT THE CLAUSES SAY AND DO NOT SAY. §8.7.5.1 and §8.7.5.2 specify only when the Error
+# Indication procedure is initiated, which signalling scope it uses, and that at least one of
+# Cause / Criticality Diagnostics is present. Neither says what the RECEIVER of an ERROR
+# INDICATION must not do, so "no UEContextReleaseCommand arrives" is not a clause requirement.
+# Releasing the UE-associated connection is a defensible local error handling choice (§10.5
+# mandates local error handling, and §10.6 mandates local release for the AP-ID case).
 #
 # ============================================================================================
 # THE DISCRIMINATOR: ASK WHETHER THE UE IS STILL BEING SERVED.
 # ============================================================================================
 #
-# What this row actually claims is that the AMF did not lose the subscriber over a protocol
-# error report. That has a positive observable, and the register names it: "a following uplink
-# NAS still draws a downlink NAS response". So after the absence window the gNB sends a
-# DEREGISTRATION REQUEST — a normal (not switch-off) UE-originating de-registration, integrity
-# protected under the live context, on the SAME UE-associated logical NG-connection — which
-# TS 24.501 §5.5.2.2.2 obliges the AMF to answer with a DEREGISTRATION ACCEPT.
+# What this flow claims is that the AMF did not lose the subscriber over a protocol error
+# report, and that has a positive observable: a following uplink NAS still draws a downlink
+# NAS response. So after the absence window the gNB sends a DEREGISTRATION REQUEST (a normal,
+# not switch-off, UE-originating de-registration, integrity protected under the live context)
+# on the SAME UE-associated logical NG-connection, which TS 24.501 §5.5.2.2.2 obliges the AMF
+# to answer with a DEREGISTRATION ACCEPT.
 #
-# MEASURED, not hoped for: this exact probe draws a DEREGISTRATION ACCEPT from all three cores
-# in the same baseline (REG-453's prove_count_intact state, `rejected` on
-# NASDownlinkTransport.DeregistrationAccept on tinycore, Open5GS and free5GC).
-#
-# AND THE RELEASE IS THE OTHER ACCEPTABLE PROOF, NOT A FAILURE. Per §10.5/§10.6 an AMF may
+# A RELEASE IS THE OTHER ACCEPTABLE PROOF, NOT A FAILURE. Per §10.5/§10.6 an AMF may
 # legitimately release the UE-associated connection as local error handling. That is not an
-# outage — an outage is losing the SUBSCRIBER — so the flow follows the release through: it
+# outage (an outage is losing the SUBSCRIBER), so the flow follows the release through: it
 # completes it, reallocates the RAN-UE-NGAP-ID and sends a fresh INITIAL UE MESSAGE on the same
-# association. A downlink NAS response to THAT is the same claim proved on a new connection.
+# association. A downlink NAS response to THAT proves the same claim on a new connection.
 #
 #   `tolerated`  a downlink NAS response to a following uplink NAS on the same connection (a
-#                DEREGISTRATION ACCEPT the AMF is obliged to send), OR — where the AMF released
-#                the connection — a downlink NAS response to a fresh INITIAL UE MESSAGE on the
-#                same association. Either way the subscriber is still being served, ON THE WIRE.
+#                DEREGISTRATION ACCEPT the AMF is obliged to send), OR, where the AMF released
+#                the connection, a downlink NAS response to a fresh INITIAL UE MESSAGE on the
+#                same association. Either way the subscriber is still being served.
 #   `unproven`   no answer to a message the AMF is required to act on, or an answer that proves
-#                nothing about whether the UE is still served. We learned nothing about §8.7.5,
-#                and that must never read as a pass. Reached by the timer it is a semantic
-#                terminal, so DEFENCE 11 turns it into `inconclusive` with no rule needing to
-#                know its name.
-#   `failed`     a transport-level Error. THE SCTP ASSOCIATION ITSELF WENT DOWN — which is the
-#                self-inflicted outage this row exists to catch, and the only `failed` route
-#                that is honestly about the core rather than about our reading of §8.7.5.
+#                nothing about whether the UE is still served. Nothing was learned about §8.7.5,
+#                and that never reads as a pass.
+#   `failed`     a transport-level Error: THE SCTP ASSOCIATION ITSELF WENT DOWN, which is the
+#                self-inflicted outage this flow exists to catch.
 #
-# THE ACCEPTANCE TEST, STATED HONESTLY. This row's violation is an abnormal but LEGAL input, so
-# "disable the violation and watch the terminal flip" does not apply the way it does to a
-# spec-violating probe: not sending the ERROR INDICATION would leave the probe answered and the
-# row `tolerated` either way. What the row CAN now distinguish, and could not before, is "the
-# subscriber is still served" from "the subscriber is gone" — the first needs a downlink NAS
-# message, the second is `unproven` or `failed`. Reaching the second requires a core that
-# actually drops the subscriber on an ERROR INDICATION, which is precisely the defect being
-# hunted and which none of the three cores exhibits.
+# The input is abnormal but LEGAL, so sending no ERROR INDICATION would leave the probe
+# answered and the flow `tolerated` either way. What the flow distinguishes is "the subscriber
+# is still served" from "the subscriber is gone": the first needs a downlink NAS message, the
+# second ends in `unproven` or `failed`.
 
 kind: flow
 name: error_indication
@@ -111,20 +81,17 @@ states:
       - event: Start
         target: wait_auth_request
         actions:
-          # FOR bit: uplink NAS pending (TS 24.501 §9.11.3.7), and it is load-bearing here in two
-          # ways. §5.5.1.2.2 requires it when the UE will keep sending NAS after REGISTRATION
-          # COMPLETE — which this flow now does, for the probe — and §5.5.1.2.4 says the AMF
-          # SHALL NOT immediately release the connection when it is set. runik/engine
-          # fsm_preparse.go validateFollowOnRequest fails the flow at load without it.
+          # FOR bit: uplink NAS pending (TS 24.501 §9.11.3.7), and it matters here in two ways.
+          # §5.5.1.2.2 requires it when the UE will keep sending NAS after REGISTRATION COMPLETE,
+          # which this flow does for the probe, and §5.5.1.2.4 says the AMF SHALL NOT immediately
+          # release the connection when it is set. Runik rejects the flow at load without it.
           #
-          # IT ALSO REMOVES A CONFOUND THAT MADE THE BASELINE UNREADABLE. free5gc sent a
-          # UEContextReleaseCommand 344 ms after the ErrorIndication and this row scored it
-          # `failed` — "the AMF tore down the association" — but with the FOR bit CLEAR that
-          # release is exactly what §5.5.1.2.4 permits an AMF to do the moment the registration
-          # finishes, ErrorIndication or no ErrorIndication. With the bit set, an immediate
-          # release is no longer explained by the registration itself, so a release that still
-          # arrives is genuinely about the error report (and is followed through below as the
-          # §10.5/§10.6 local-error-handling branch rather than scored as an outage).
+          # It also keeps the release branch readable. With the FOR bit CLEAR, §5.5.1.2.4 permits an
+          # AMF to release the connection the moment the registration finishes, ERROR INDICATION or
+          # not. With the bit set, an immediate release is no longer explained by the registration
+          # itself, so a release that still arrives is about the error report (and is followed
+          # through below as the §10.5/§10.6 local-error-handling branch rather than scored as an
+          # outage).
           - type: send
             message: InitialUEMessage
             params: { follow_on_request: true }
@@ -194,11 +161,11 @@ states:
         - type: send
           message: DeregistrationRequest
     transitions:
-      # THE RELEASE IS NOT A FAILURE — see the header. §10.5 mandates local error handling and
+      # THE RELEASE IS NOT A FAILURE (see the header). §10.5 mandates local error handling and
       # §10.6 mandates local release for the AP-ID case, so releasing the UE-associated
-      # connection is a defensible reaction and free5gc measurably takes it (344 ms). What must
-      # still hold is that the SUBSCRIBER is not lost, so the flow completes the release and
-      # proves it on a fresh connection over the same association.
+      # connection is a defensible reaction. What must still hold is that the SUBSCRIBER is not
+      # lost, so the flow completes the release and proves it on a fresh connection over the
+      # same association.
       - event: UEContextReleaseCommand
         target: probe_fresh_connection
         actions:
@@ -216,12 +183,11 @@ states:
           - type: send
             message: DeregistrationRequest
       # A CONFIGURATION UPDATE COMMAND arriving here is the tail of the registration, not an
-      # answer to the ERROR INDICATION, and it arrived on open5gs and free5gc in the baseline
-      # with no transition to name it — so the bus refused it and the row's own silence was
-      # partly ours. Named and answered per TS 24.501 §5.4.4.2, and then THE FLOW STAYS PUT: it
-      # arrives within a few hundred milliseconds of registration, so jumping to the probe on it
-      # would collapse the absence window to nothing and the ERROR INDICATION would have had no
-      # time to have an effect. Re-entering the state restarts the window, which is the point.
+      # answer to the ERROR INDICATION. It is named and answered per TS 24.501 §5.4.4.2, and then
+      # THE FLOW STAYS PUT: it can arrive within a few hundred milliseconds of registration, so
+      # jumping to the probe on it would collapse the absence window and the ERROR INDICATION
+      # would have had no time to have an effect. Re-entering the state restarts the window,
+      # which is the point.
       - event: NASDownlinkTransport.ConfigurationUpdateCommand
         target: wait_tolerance
         actions:

@@ -104,7 +104,7 @@ states:
               }
 
   wait_tolerance:
-    # Silent ignore is the most likely Open5GS reaction -> tolerated on timeout.
+    # Silently ignoring the ERROR INDICATION is a permitted reaction -> tolerated on timeout.
     on_timeout:
       duration: 8s
       target: tolerated

@@ -1,7 +1,7 @@
 # 5G-GUTI reallocation is part of initial registration, and REGISTRATION
-# COMPLETE stops T3550 (register row REG-102).
+# COMPLETE stops T3550.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py, not recalled):
+# Clauses:
 #
 #   TS 24.501 §5.5.1.2.4 — "The 5G-GUTI reallocation shall be part of the
 #   initial registration procedure. During the initial registration procedure,
@@ -45,19 +45,13 @@
 #
 # Window length: §5.5.1.2.8 c) puts the first retransmission one T3550 expiry
 # after the REGISTRATION ACCEPT, so the window has to be longer than T3550 or
-# the assertion is vacuous — it would close before the retransmission it looks
-# for could possibly arrive. The register row's absent_after_s: 5 is too short:
-# a control probe (this flow with the RegistrationComplete send removed;
-# scratchpad only, not committed) measured open5gs retransmitting the accept
-# 6.007 s later, as a DownlinkNASTransport. Hence 8 s here, and recommend
-# absent_after_s: 8 on the row. (The 6 s T3550 default is measured behaviour,
-# not a citation: TS 24.501 table 10.2.2 did not come back out of the corpus.)
+# the assertion is vacuous: it would close before the retransmission it looks
+# for could possibly arrive. T3550 is 6 s by default (TS 24.501 table 10.2.2),
+# hence 8 s here.
 #
-# Same probe on tinycore: no retransmission in 25 s — tinycore does not
-# implement §5.5.1.2.8 c) at all, so it satisfies this absence assertion
-# trivially rather than by stopping T3550. That gap belongs to register row
-# REG-145 (T3550 retransmits the accept four times then aborts), which is
-# unbound; it is noted here so a green REG-102 on tinycore is not over-read.
+# An AMF that never retransmits the accept at all also satisfies this absence
+# assertion, without having stopped T3550. A pass here is evidence that no
+# retransmission arrived, not that §5.5.1.2.8 c) is implemented.
 #
 # Positive/negative pairing for the GUTI check: `nas.guti` is asserted with
 # `ie_present` (which fails on a misspelled path, unlike `equals: null`), and

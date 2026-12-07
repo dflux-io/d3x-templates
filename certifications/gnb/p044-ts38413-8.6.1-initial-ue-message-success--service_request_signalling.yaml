@@ -1,6 +1,6 @@
 # SERVICE REQUEST with service type "signalling" from CM-IDLE (3GPP TS 24.501 §5.6.1).
 #
-# Clauses, operative sentences (retrieved with matrix/scripts/spec-clause.py):
+# Clauses, operative sentences:
 #
 #   §5.6.1.2.1 "The UE initiates the service request procedure by sending a SERVICE REQUEST
 #              message to the AMF."
@@ -20,39 +20,25 @@
 #   Table 9.11.3.50.1 (Service type IE): bits 4..1 — 0000 signalling, 0001 data,
 #              0010 mobile terminated services.
 #
-# WHAT CHANGED AND WHY (xp-245). This flow used to declare a `service_attempted` terminal reached
-# from `wait_service_response`'s on_timeout, described in its own header as "the request was sent
-# but the AMF answered via NAS only or declined — still a valid exercise of this service type".
-# That made an AMF that said NOTHING pass REG-200. §5.6.1.4.1 fixes the successful terminal as the
-# reception of a SERVICE ACCEPT, so silence is a failure and is now scored as one: the terminal is
-# gone, and every on_timeout except the absence window targets `failed`.
+# NO TIMEOUT TERMINAL. §5.6.1.4.1 fixes the successful terminal as the reception of a SERVICE
+# ACCEPT, so silence is a failure: every on_timeout except the absence window targets `failed`.
 #
-# The two CARRIERS are kept, because that part of the old header was right and is a real
-# TS 38.413 point rather than leniency: §5.6.1.4.1 fixes the NAS message, not the NGAP message
-# that carries it. An AMF with an NGAP UE context to (re-)establish sends the accept inside an
-# INITIAL CONTEXT SETUP REQUEST (tinycore does); an AMF with nothing to set up sends it alone in a
-# DOWNLINK NAS TRANSPORT (Open5GS does). Both are spec-correct and they need DIFFERENT answers —
-# an INITIAL CONTEXT SETUP RESPONSE is the answer to a request, and sending one when no request
-# arrived would be a message of our own invention — which is why they are two transitions and not
-# one widened `or`. What is NOT kept is the bare `InitialContextSetupRequest` alternative with no
-# NAS payload: §5.6.1.4.1 completes the procedure on the SERVICE ACCEPT, so an ICS carrying no
-# accept is not completion. (REG-200's pass_criterion is looser here — "InitialContextSetupRequest
-# OR a SERVICE ACCEPT" — and should be tightened to match the clause; reported with this batch.)
+# TWO CARRIERS. §5.6.1.4.1 fixes the NAS message, not the NGAP message that carries it. An AMF
+# with an NGAP UE context to (re-)establish sends the accept inside an INITIAL CONTEXT SETUP
+# REQUEST; an AMF with nothing to set up may send it alone in a DOWNLINK NAS TRANSPORT. Both are
+# spec-correct and they need DIFFERENT answers (an INITIAL CONTEXT SETUP RESPONSE is the answer
+# to a request, and sending one when no request arrived would be a message of our own
+# invention), which is why they are two transitions and not one widened `or`. A bare
+# `InitialContextSetupRequest` with no NAS payload is not accepted: §5.6.1.4.1 completes the
+# procedure on the SERVICE ACCEPT, so an ICS carrying no accept is not completion.
 #
 # ============================================================================================
-# SERVICE TYPE IS AN ENUM VALUE, NOT A WIRE VALUE — `service_type: 1` is correct here
+# SERVICE TYPE IS AN ENUM VALUE, NOT A WIRE VALUE: `service_type: 1` is correct here
 # ============================================================================================
-# TS 24.501 table 9.11.3.50.1 codes signalling as the WIRE value 0000, but proto/nas5g's
-# NAS_ServiceType enum reserves 0 for "none" (SVC_TYPE_SIGNALLING=1, SVC_TYPE_DATA=2,
+# TS 24.501 table 9.11.3.50.1 codes signalling as the WIRE value 0000, but the NAS_ServiceType
+# enum reserves 0 for "none" (SVC_TYPE_SIGNALLING=1, SVC_TYPE_DATA=2,
 # SVC_TYPE_MOBILE_TERMINATED_SERVICES=3), exactly like NAS_SecurityHeaderType. Templates carry
-# the ENUM; svcTypeToWire does the -1.
-#
-# That mapping did not exist until 2026-08-10: encodeServiceRequest wrote the enum RAW, so this
-# flow put `7e 00 4c 01` on the wire — service type 0001 = "DATA". MEASURED on tinycore, not
-# inferred. The flow named _signalling had never once sent a signalling service request, and
-# REG-200 was green for the wrong procedure. Decode was raw too, so runik-to-runik round trips
-# agreed with themselves and no unit test could see it. Fixed in proto/nas5g/nas5g.go
-# (svcTypeToWire / svcTypeFromWire) with a byte-level test; see xp-253.
+# the ENUM; the encoder subtracts one, so `service_type: 1` reaches the wire as 0000.
 # ============================================================================================
 
 kind: flow
@@ -124,22 +110,18 @@ states:
             params:
               # ENUM SVC_TYPE_SIGNALLING=1 -> wire 0000 "signalling". See the header block.
               service_type: 1
-      # Open5GS reallocates the 5G-GUTI right after RegistrationAccept. Absorbed,
-      # not answered: the AMF is already tearing this connection down, and a
-      # CONFIGURATION UPDATE COMPLETE that lands after the release draws an NGAP
-      # ERROR INDICATION for stale AP IDs (TS 38.413 §10.6) — noise of our own
-      # making. Naming the event keeps it out of the "refused by FSM" audit.
+      # An AMF may reallocate the 5G-GUTI with a CONFIGURATION UPDATE COMMAND right
+      # after the REGISTRATION ACCEPT (TS 24.501 §5.4.4). Absorbed, not answered: the
+      # AMF is already tearing this connection down, and a CONFIGURATION UPDATE
+      # COMPLETE that lands after the release draws an NGAP ERROR INDICATION for
+      # stale AP IDs (TS 38.413 §10.6), noise of our own making. Naming the event
+      # keeps it out of the "refused by FSM" audit.
       #
-      # UNREVIEWED INTERACTION WITH ccd6864 (#362) — recorded 2026-08-18, NOT acted
-      # on. The scoping is deliberate and it still holds where it is written: a
-      # declared transition beats fsm.DispatchRx's tail default, so this state stays
-      # silent. But the SAME command arriving in any OTHER state of this flow now
-      # draws a CONFIGURATION UPDATE COMPLETE from that default — the very uplink
-      # this comment refuses to send here. Latent rather than live today: the
-      # default is gated on the Configuration update indication ACK bit, and
-      # open5gs's command carries no such IE at all (decoded off the v1 sweep).
-      # Whether the silence should become flow-wide is an owner's call, not a
-      # template edit.
+      # A declared transition takes precedence over the engine's default handling,
+      # so this state stays silent. In any other state of this flow the same command
+      # draws a CONFIGURATION UPDATE COMPLETE from that default when its
+      # Configuration update indication asks for an acknowledgement (TS 24.501
+      # §5.4.4.2).
       - event: NASDownlinkTransport.ConfigurationUpdateCommand
         target: wait_release_cmd
   wait_service_response:
@@ -235,29 +217,18 @@ final_checks:
     op: equals
     value: 3
     value_metric: flows_started
-  # STAYS 1 — AND 1 IS NOT WHAT EVERY CORE PRODUCES. Read this before changing it.
+  # STAYS 1. Read this before changing it.
   #
-  # Since #364 Runik answers a UE CONTEXT RELEASE COMMAND that no state names
-  # (TS 38.413 §8.3.3, unconditional), so this metric is now "the one Complete this
-  # flow declares in wait_release_cmd" PLUS one per unnamed command the core chose
-  # to send. That second term is a property of the CORE, not of this FSM.
+  # Runik answers a UE CONTEXT RELEASE COMMAND that no state names (TS 38.413
+  # §8.3.3, unconditional), so this metric counts the one Complete this flow
+  # declares in wait_release_cmd PLUS one for each additional release command
+  # the AMF chooses to send. That second term depends on the core, not on this
+  # flow.
   #
-  # Measured, not inferred — three sweeps agree (5ee60cd 2026-08-13, 8a48fa1 and
-  # f227f12-v1 2026-08-17), REG-200's own runik.json:
-  #     tinycore  rx UEContextReleaseCommand 1 -> 1 Complete
-  #     open5gs   rx UEContextReleaseCommand 1 -> 1 Complete
-  #     free5gc   rx UEContextReleaseCommand 2 -> 2 Completes
-  # free5gc sends TWO release commands for the SAME context (ran=1/amf=3) 237 us
-  # apart with DIFFERENT Cause IEs (cause 2 then cause 0); the second lands in
-  # wait_service_response, which names no transition for it, and §8.3.3 obliges a
-  # Complete for each. So this assertion now reports red on free5gc, at actual 2.
-  #
-  # DO NOT "FIX" THAT BY WRITING 2. Two is free5gc's number; writing it would
-  # redden tinycore and open5gs, which walk exactly the path declared above, and
-  # would make a template claim a statement about one core. 1 is what this FSM
-  # declares and what the header of this block says these counts are. The free5gc
-  # red cell is Runik reporting a real difference between cores — which is
-  # what the comparison is for — and a range would delete that signal permanently.
+  # An AMF that sends a second release command for the same context (it lands
+  # in wait_service_response, and §8.3.3 obliges a Complete for each) raises
+  # the count to 2 and this assertion fails. Do not change the value to 2: 1 is
+  # what this flow declares.
   - name: one UE CONTEXT RELEASE COMPLETE was sent
     metric: msg_types.tx.ngap.NGAP_UE_CONTEXT_RELEASE_COMPLETE
     op: equals

@@ -79,9 +79,9 @@ states:
           - { type: send, message: InitialContextSetupResponse }
       # TS 24.501 §5.6.1.4.1 fixes the NAS message ("the UE shall treat the reception of the
       # SERVICE ACCEPT message as successful completion"), not the NGAP carrier. When the AMF
-      # has nothing to set up alongside the answer it sends the accept in a plain DOWNLINK NAS
-      # TRANSPORT — Open5GS does. No InitialContextSetupResponse here: there was no request to
-      # respond to, and answering one that never arrived would be our own invention.
+      # has nothing to set up alongside the answer it may send the accept in a plain DOWNLINK
+      # NAS TRANSPORT. No InitialContextSetupResponse here: there was no request to respond to,
+      # and answering one that never arrived would be our own invention.
       - event: NASDownlinkTransport.ServiceAccept
         target: connected
 any_state_transitions:

@@ -1,13 +1,11 @@
-# REGISTRATION ACCEPT carries the T3512 periodic registration update timer
-# (register row REG-104).
+# REGISTRATION ACCEPT carries the T3512 periodic registration update timer.
 #
 # WHY THIS IS A SEPARATE FLOW FROM `registration`.
 # The shared `registration` flow asserts that the procedure completes. T3512 is
 # a content question about one optional-format IE inside the accept, and nothing
-# about completing the procedure establishes it. Bound to `registration`, REG-104
-# scored green against a core that never sends the IE.
+# about completing the procedure establishes it.
 #
-# CLAUSES (retrieved with matrix/scripts/spec-clause.py, not recalled).
+# CLAUSES.
 #
 #   TS 24.501 §5.3.7 — "The registration procedure for periodic registration
 #   update is used over 3GPP access to periodically notify the availability of
@@ -21,15 +19,13 @@
 #   REGISTRATION ACCEPT message only if the REGISTRATION REQUEST message was
 #   sent over the 3GPP access."
 #
-# HOW STRONG IS THIS "SHALL"? Honestly: §5.5.1.2.4's sentence is a RESTRICTION
-# ("only if 3GPP access"), not on its own an obligation, and it is §5.3.7 that
-# states the value is sent in the REGISTRATION ACCEPT and that the UE has no
-# other source for it. Together they are what the row rests on: over 3GPP access
-# — which is the only access this harness drives — a UE that receives no T3512
-# has no periodic registration update timer to run, and §5.3.7's "the UE shall
-# apply this value" has no value to apply. The register scores this row P1, not
-# P0, for exactly that reason, and this comment is here so nobody upgrades the
-# finding beyond what the clauses carry.
+# HOW STRONG IS THIS "SHALL"? §5.5.1.2.4's sentence is a RESTRICTION ("only if
+# 3GPP access"), not on its own an obligation, and it is §5.3.7 that states the
+# value is sent in the REGISTRATION ACCEPT and that the UE has no other source for
+# it. Together they are what this flow rests on: over 3GPP access (the only access
+# this flow drives) a UE that receives no T3512 has no periodic registration
+# update timer to run, and §5.3.7's "the UE shall apply this value" has no value
+# to apply.
 #
 # WHAT THE CHECKS ASSERT.
 #   1. `nas.t3512_value ie_present` — the IE is carried. `ie_present` because it
@@ -42,13 +38,6 @@
 #      deactivated or the timer value is zero, then timer T3512 is deactivated"
 #      — so a zero is a legitimate network choice, and `not_empty` would fail on
 #      a conformant deactivation. Presence is the criterion; the value is not.
-#
-# MEASURED AGAINST tinycore 2026-08-11: FAIL — the accept carries
-# `registration_result`, `guti` and `allowed_nssai` only, and check (1) reports
-# `<missing>`. Not a decoder artefact: the same build decodes free5gc's accept
-# into `t3512_value.value = 6` (matrix/traces/free5gc/
-# registration_guti_reallocation-REG-102/runik.json), so IEI 0x5E parses. The
-# check stays as written.
 #
 # Terminals are (registered, failed) only and every on_timeout targets `failed`.
 kind: flow
