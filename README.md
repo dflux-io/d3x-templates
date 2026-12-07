@@ -64,8 +64,8 @@ rk run-suite \
 A PFCP flow lives in the directory of the NF Runik plays in it, and its `nf:` says the same: `smf/pfcp_*` flows have Runik as the SMF, `upf/pfcp_*` flows have Runik as the UPF. Most come in pairs — the side that sends a request and the side that answers it — and the two `suites/pfcp_loopback_*` suites run every pair with Runik on both ends of N4, no core needed:
 
 ```bash
-rk run-suite -suite pfcp_loopback_smf_dials -templates . -c <d3x>/runik/config/lab-pfcp.yaml
-rk run-suite -suite pfcp_loopback_upf_dials -templates . -c <d3x>/runik/config/lab-pfcp-upf-dials.yaml
+rk run-suite -suite pfcp_loopback_smf_dials -templates . -c <config>.yaml
+rk run-suite -suite pfcp_loopback_upf_dials -templates . -c <config>.yaml
 ```
 
 To test a real UPF, run the `smf/pfcp_*` side against it; to test a real SMF, the `upf/pfcp_*` side.
@@ -86,7 +86,9 @@ A **flow** is one procedure: states, transitions, `send` / `check` / `extract` /
 2. Give it a unique `name:` (the catalog is name-keyed; duplicates fail load).
 3. Put `final_checks` on anything you want Runik to verdict. An assertion never shown to fail is not evidence — prove a new check discriminates.
 4. `rk lint -templates .` must accept the whole tree. One bad YAML aborts the catalog. CI runs it, and on each `certifications/<pack>` (`.github/workflows/lint.yml`).
-5. `description:` and `detail:` are what a user reads in Runik Control: say what the flow does and what it checks, with the 3GPP clause. Requirement and issue ids, file names, lab hosts and plan phases go in a YAML comment above the field; comments describe the flow and the spec and do not name a core. `scripts/lint-customer-text.py` (needs PyYAML; run in CI) fails on them, and on an unquoted value that a ` #` cuts short. It also fails on a third-party core name anywhere in a flow or suite file, comments included: describe the flow and the spec instead.
+5. `description:` and `detail:` are what a user reads in Runik Control: say what the flow does and what it checks, with the 3GPP clause.
+6. Comments are public too. A comment says what the flow sends, what the clause requires, and which outcomes the assertions accept and why. Leave out requirement and ticket ids, issue numbers, files and paths of a private source tree, lab hosts and results, dates, to-do notes and plan phases, and do not name a third-party core.
+7. `scripts/lint-customer-text.py` (needs PyYAML; run in CI) checks steps 5 and 6, and fails on an unquoted `description:` or `detail:` that a ` #` cuts short.
 
 Do not put scoring, classification, or “did it really pass?” logic outside the Runik. If the verdict needs a fact, put the assertion in the template.
 

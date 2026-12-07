@@ -345,15 +345,18 @@ Mechanics worth knowing:
 
 ## Inspecting a run
 
-Reports persist in Runik's SQLite DB (`runik.db` in the working directory
-by default):
+A run prints a summary. To keep the full report, write it to a file and
+read it back as a table:
 
 ```bash
-rk report list | head -5
-rk report list-suites | head -5
-rk report <execution-id>         # JSON to stdout
-rk report show-suite <suite-id>  # human summary
+rk run-suite -suite nrf_smoke -templates /path/to/d3x-templates \
+    -c <config>.yaml -s <subscribers>.yaml \
+    -output json -output-file report.json
+rk report summarize report.json            # a table of the run
+rk report compare before.json after.json   # two runs side by side
 ```
+
+`-output junit` writes the same result as JUnit XML for CI.
 
 Add `-trace` to any `run-flow` / `run-suite` invocation to see TX/RX
 hex dumps and per-FSM-transition logs in real time.
