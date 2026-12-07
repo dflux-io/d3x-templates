@@ -27,7 +27,8 @@ detail: |
   Registers a UE, establishes PDU session 1, then sends a second PDU Session
   Establishment Request with request type "initial request" for that same PSI.
 
-  TinyCore releases the old session at the SMF and accepts the new one. The
+  The core is expected to release the old session at the SMF and accept the
+  new one. The
   gNB-visible pass is a PDU SESSION RESOURCE SETUP REQUEST for PSI 1 whose
   NAS-PDU is a PDU SESSION ESTABLISHMENT ACCEPT. The SBI release cause is not
   on a message this flow receives, and it is not asserted. A reject or no

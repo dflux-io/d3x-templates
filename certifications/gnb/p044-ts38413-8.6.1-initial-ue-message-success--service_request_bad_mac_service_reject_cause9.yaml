@@ -152,7 +152,7 @@
 
 kind: flow
 name: service_request_bad_mac_service_reject_cause9
-description: A SERVICE REQUEST with a corrupted MAC must draw SERVICE REJECT with 5GMM cause #9, and the stored context must survive it (YAML)
+description: "A SERVICE REQUEST with a corrupted MAC must draw SERVICE REJECT with 5GMM cause #9, and the stored context must survive it (YAML)"
 category: negative
 type: client
 protocol: ngap

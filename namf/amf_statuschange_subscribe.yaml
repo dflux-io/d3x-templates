@@ -29,7 +29,7 @@
 
 kind: flow
 name: namf_amf_statuschange_subscribe
-description: POST /namf-comm/v1/subscriptions (AMFStatusChange) for the lab AMF's GUAMI — assert 201 + Location + the GUAMI stored.
+description: POST /namf-comm/v1/subscriptions (AMFStatusChange) for the GUAMI of the AMF under test — assert 201 + Location + the GUAMI stored.
 category: functional
 type: client
 protocol: rest

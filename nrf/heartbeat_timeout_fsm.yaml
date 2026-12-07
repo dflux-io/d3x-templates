@@ -26,7 +26,7 @@
 
 kind: flow
 name: nrf_heartbeat_timeout_fsm
-description: Register, stop heart-beating, observe REGISTERED → SUSPENDED → DEREGISTERED (LONG-04).
+description: Register, stop heart-beating, observe REGISTERED → SUSPENDED → DEREGISTERED.
 type: client
 protocol: rest
 nf: external

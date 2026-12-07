@@ -80,10 +80,10 @@ detail: |
   Registers through authentication and security mode, then on the AMF's
   InitialContextSetupRequest replies with InitialContextSetupFailure (Cause
   radioNetwork) rather than InitialContextSetupResponse (3GPP TS 38.413
-  §8.3.1.4). The register's criterion is positive — the AMF must send a
+  §8.3.1.4). The pass criterion is positive — the AMF must send a
   UEContextReleaseCommand or a further NGAP message for that UE — so `rejected`
-  is now reached only on such a message, including the retried INITIAL CONTEXT
-  SETUP REQUEST that free5gc measurably sends and that this flow used to drop.
+  is reached only on such a message, including a retried INITIAL CONTEXT
+  SETUP REQUEST.
 
   Silence is `unproven`, never a pass: it cannot be told apart from a crashed
   AMF, a dead association or a lost message. A transport-level error is `failed`.

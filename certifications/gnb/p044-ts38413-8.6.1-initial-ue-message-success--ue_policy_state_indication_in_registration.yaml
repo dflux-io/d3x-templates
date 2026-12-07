@@ -61,7 +61,7 @@
 
 kind: flow
 name: ue_policy_state_indication_in_registration
-description: REG-715 — initial registration carrying a UE STATE INDICATION in the payload container is accepted normally (YAML)
+description: Initial registration carrying a UE STATE INDICATION in the payload container is accepted normally (YAML)
 category: functional
 type: client
 protocol: ngap

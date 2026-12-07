@@ -20,7 +20,7 @@
 
 kind: flow
 name: npcf_af_lab_trigger
-description: AF posts a PolicyAuthorization app-session to the lab PCF to trigger a QoS modify
+description: An AF posts a PolicyAuthorization app session to the PCF to trigger a QoS modification (TS 29.514 §4.2.2)
 category: functional
 type: client
 protocol: sbi

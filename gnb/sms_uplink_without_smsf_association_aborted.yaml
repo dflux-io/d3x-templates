@@ -88,7 +88,7 @@
 
 kind: flow
 name: sms_uplink_without_smsf_association_aborted
-description: REG-622 — UL NAS TRANSPORT with an SMS payload container from a UE with no SMSF association must be aborted, not forwarded (YAML)
+description: UL NAS TRANSPORT with an SMS payload container from a UE with no SMSF association must be aborted, not forwarded (YAML)
 category: functional
 type: client
 protocol: ngap

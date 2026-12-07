@@ -12,17 +12,15 @@ kind: flow
 name: registration_amf
 description: "AMF-side stub: receives InitialUEMessage, responds with UEContextReleaseCommand (YAML)"
 detail: |
-  Wiring-validation flow for server-mode AMF runs (#171, #182). Accepts the
+  Wiring-validation flow for server-mode AMF runs. Accepts the
   first NGAP InitialUEMessage from any admitted gNB, sends back a
   UEContextReleaseCommand carrying the standard NGAP IDs and a default
   NAS Cause, and transitions to a terminal state. Proves the full server
   pipeline: amfs: config → SCTP listen → auto-admission NGSetup → bus
   PostInbound → demux spawn-on-unknown → FSM dispatch → AMF-side TX
   through the unified NGAP TX bus → SCTP write to the admitted gNB.
-
-  Realistic AMF responders (DownlinkNASTransport + RegistrationAccept,
-  SecurityModeCommand, InitialContextSetupRequest, NAS PDU builders) land
-  as follow-ups when an AMF flow needs them.
+  No authentication, security mode or registration accept: the full
+  AMF-side registration is registration_full_amf.
 category: functional
 type: server
 protocol: ngap

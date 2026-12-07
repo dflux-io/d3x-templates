@@ -22,7 +22,7 @@
 
 kind: flow
 name: nrf_heartbeat_patch_resets_clock
-description: PATCH refreshes the heartbeat expiry so the NF survives a monitor tick that would otherwise suspend it (LONG-01 / NFM-13).
+description: PATCH refreshes the heartbeat expiry so the NF survives a monitor tick that would otherwise suspend it.
 type: client
 protocol: rest
 nf: external

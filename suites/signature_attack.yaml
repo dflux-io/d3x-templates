@@ -17,7 +17,7 @@
 
 kind: suite
 name: signature-attack
-description: Act 2 — forged token, oversized body, and SBI flood with SCP open (abuse reaches core).
+description: "Forged token, oversized body and SBI flood with the SCP letting traffic through: the abuse reaches the core."
 steps:
   - name: unauthorized_token
     flow: smf_nsmf_create_smcontext_unauthorized_token

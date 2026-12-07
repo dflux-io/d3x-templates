@@ -16,7 +16,7 @@
 
 kind: flow
 name: nrf_conc_subscribe
-description: One subscription POST; burst N=100 for CONC-06 (distinct IDs).
+description: One subscription POST, run as a concurrent burst of N=100 (distinct IDs).
 type: client
 protocol: rest
 nf: external

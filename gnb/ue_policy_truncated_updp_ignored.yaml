@@ -57,7 +57,7 @@
 
 kind: flow
 name: ue_policy_truncated_updp_ignored
-description: REG-709 — a one-octet UPDS message (no message type) is ignored, the AMF survives and still answers a mobility registration (YAML)
+description: A one-octet UPDS message (no message type) is ignored, the AMF survives and still answers a mobility registration (YAML)
 category: functional
 type: client
 protocol: ngap

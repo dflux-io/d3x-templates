@@ -94,7 +94,7 @@
 
 kind: flow
 name: registration_from_unserved_tracking_area_rejected
-description: gNB re-advertises TAC 2 and reports the UE camped there, then registers — expect REGISTRATION REJECT with 5GMM cause #12, #13 or #15 (YAML)
+description: "gNB re-advertises TAC 2 and reports the UE camped there, then registers — expect REGISTRATION REJECT with 5GMM cause #12, #13 or #15 (YAML)"
 detail: |
   Negative registration probe for mobility restriction. The gNB re-runs NG Setup
   advertising a Supported TA List containing only TAC 2 — a tracking area the

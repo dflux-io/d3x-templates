@@ -26,7 +26,7 @@
 
 kind: flow
 name: nrf_oauth_required_mode
-description: Under -oauth2 — NFM 401 (no auth), bstr 200, token issued, NFM 200 with bearer (OAUTH-ENF-01).
+description: Under -oauth2 — NFM 401 (no auth), bstr 200, token issued, NFM 200 with bearer.
 type: client
 protocol: rest
 nf: external

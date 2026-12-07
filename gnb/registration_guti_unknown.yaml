@@ -26,7 +26,7 @@ detail: |
   (InitialUEMessageGuti) instead of a SUCI, so the AMF has no stored context to
   match.
 
-  A spec-compliant AMF (Open5GS) responds by initiating the identification
+  A spec-compliant AMF responds by initiating the identification
   procedure with an IdentityRequest (soliciting the SUCI), or by rejecting the
   registration with a RegistrationReject. The compliance assertion is that the
   AMF recovers gracefully — requesting identity or rejecting — without crashing

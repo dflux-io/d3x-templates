@@ -61,7 +61,7 @@
 
 kind: flow
 name: ue_policy_uplink_no_pcf_association_aborted
-description: REG-718 — UL NAS TRANSPORT with a UE policy container and no PCF association is aborted silently, connection intact (YAML)
+description: UL NAS TRANSPORT with a UE policy container and no PCF association is aborted silently, connection intact (YAML)
 category: functional
 type: client
 protocol: ngap

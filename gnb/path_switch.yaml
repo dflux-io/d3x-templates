@@ -44,10 +44,10 @@ detail: |
 
   Asserts PathSwitchRequestAcknowledge. PathSwitchRequestFailure and
   ErrorIndication are named transitions so a declining answer is recorded as the
-  AMF's own words rather than as a timeout, but REG-560 requires the switch to
+  AMF's own words rather than as a timeout, but the switch is required to
   complete and `final_checks` pins the acknowledgement.
 
-  Needs two gNBs (REG-560 preconditions.gnbs: 2).
+  Needs two gNBs.
 category: functional
 type: client
 protocol: ngap

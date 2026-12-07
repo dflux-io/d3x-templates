@@ -17,7 +17,8 @@ description: Wait for AMF UEContextModificationRequest and reply UEContextModifi
 detail: |
   Registers, then waits for an AMF-initiated UEContextModificationRequest and
   replies with UEContextModificationResponse (3GPP TS 38.413 §8.3.4). Because the
-  procedure is AMF-initiated and not emitted by a bare Open5GS lab, the flow
+  procedure is AMF-initiated and a core does not send it without an
+  external trigger, the flow
   reaches `not_triggered` on timeout (informative, not a failure) and is intended
   for standalone runs with an external trigger.
 category: functional

@@ -47,7 +47,7 @@
 
 kind: flow
 name: pdu_session_reject_unsupported_type
-description: PDU session establishment requesting the Ethernet PDU session type — expect 5GSM cause #28 (YAML)
+description: "PDU session establishment requesting the Ethernet PDU session type — expect 5GSM cause #28 (YAML)"
 detail: |
   Negative test for PDU session type admission (3GPP TS 24.501 §6.4.1.4.1).
 

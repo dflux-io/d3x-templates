@@ -89,7 +89,7 @@
 
 kind: flow
 name: pdu_session_gone_after_ue_context_release
-description: Establish a PDU session, release the UE context, register afresh, then ask for the OLD session id as an "existing PDU session" — expect 5GSM cause #54 (YAML)
+description: "Establish a PDU session, release the UE context, register afresh, then ask for the OLD session id as an \"existing PDU session\" — expect 5GSM cause #54 (YAML)"
 detail: |
   Registration, one PDU session, a gNB-initiated UE Context Release, a fresh
   initial registration, and then a PDU SESSION ESTABLISHMENT REQUEST whose

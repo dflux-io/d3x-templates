@@ -32,7 +32,7 @@ detail: |
 
   The replayed initial NAS message is the mechanism that lets the AMF detect a
   bidding-down attack on the UE security capabilities. A spec-compliant AMF
-  (Open5GS) therefore must NOT complete registration: the correct reactions are
+  therefore must NOT complete registration: the correct reactions are
   SecurityModeReject, RegistrationReject, or a UEContextReleaseCommand. The
   compliance assertion is that registration is rejected or the context is
   released. If instead the AMF returns a RegistrationAccept, that is a

@@ -18,7 +18,7 @@
 
 kind: suite
 name: signature-blocked
-description: Act 4 — SCP blocks forged CreateSMContext (403), oversized (413), flood (429).
+description: The SCP blocks a forged CreateSMContext (403), an oversized body (413) and a flood (429).
 steps:
   - name: unauthorized_scp_403
     flow: smf_nsmf_create_smcontext_scp_403

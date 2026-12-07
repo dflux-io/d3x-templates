@@ -64,7 +64,7 @@
 
 kind: flow
 name: sms_requested_registration_sms_allowed
-description: REG-600 — initial registration requesting SMS over NAS is accepted with the SMS allowed bit set (YAML)
+description: Initial registration requesting SMS over NAS is accepted with the SMS allowed bit set (YAML)
 category: functional
 type: client
 protocol: ngap

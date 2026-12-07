@@ -24,7 +24,7 @@
 
 kind: suite
 name: nrf_bstr
-description: Nnrf_Bootstrapping — smoke + public-access invariant + strict shape.
+description: Nnrf_Bootstrapping — basic GET, public access without a token, and strict response shape.
 
 steps:
   - name: get_bootstrapping

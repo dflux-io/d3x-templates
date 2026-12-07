@@ -127,7 +127,7 @@
 
 kind: flow
 name: security_mode_reject_aborts_registration
-description: SECURITY MODE REJECT with 5GMM cause #23 must abort the registration — no REGISTRATION ACCEPT and no further SECURITY MODE COMMAND (YAML)
+description: "SECURITY MODE REJECT with 5GMM cause #23 must abort the registration — no REGISTRATION ACCEPT and no further SECURITY MODE COMMAND (YAML)"
 category: negative
 type: client
 protocol: ngap
