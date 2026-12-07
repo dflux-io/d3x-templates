@@ -24,8 +24,8 @@
 #
 # A fresh SUPI (imsi-001010000000042) not in the canonical seed is used so the
 # create starts from a clean 404 and the delete fully removes it. Credentials
-# use the open5gs default K/OPc (matching udr/seed.go) in the internal hex wire
-# form. Drives the UDR role against the seeded UDR (peer: udr).
+# use the same K/OPc as the canonical seed, in the internal hex wire form.
+# Drives the UDR role against the seeded UDR (peer: udr).
 
 kind: flow
 name: nudr_provisioning_crud_ok

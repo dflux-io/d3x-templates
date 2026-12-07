@@ -6,10 +6,9 @@
 # during EPS<->5GS interworking / handover). A spec-correct SMF replies 200 OK
 # with a SmContextRetrievedData body.
 #
-# RUNTIME RISK: depends on a created SM context; CreateSMContext via single-part
-# JSON (no embedded N1 SM NAS) is likely rejected by Open5GS, so the live run is
-# expected to expose the multipart/N1 transport gap before retrieve. Structurally
-# valid; asserts the spec 200 success. Exercises the create->extract->retrieve
+# RUNTIME RISK: depends on a created SM context; an SMF may reject a
+# CreateSMContext sent as single-part JSON (no embedded N1 SM NAS), and then
+# this step never reaches the retrieve. Structurally valid; asserts the spec 200 success. Exercises the create->extract->retrieve
 # chain.
 kind: flow
 name: smf_nsmf_retrieve_smcontext_happy

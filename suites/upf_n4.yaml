@@ -1,9 +1,8 @@
 # Standalone-UPF N4 depth suite — positives + cause-pinned negatives.
 #
-# The full Class A control-plane pass from docs/upf/sanity-tests.md §5
-# (superset of upf_smoke). Targets the standalone UPF (d3x-core
-# `cmd/upf -datapath stub`) over loopback — NOT Open5GS. Runs on any OS,
-# no privileges.
+# The full Class A control-plane pass (superset of upf_smoke). Targets the
+# standalone UPF (d3x-core `cmd/upf -datapath stub`) over loopback. Runs on
+# any OS, no privileges.
 #
 # Two halves:
 #   * positives — the lifecycle (heartbeat, association, session
@@ -25,12 +24,12 @@
 #     the metrics endpoint (upf_sessions_active → 0); lands with F-20 (P3).
 #   The standalone UPF is also deliberately LENIENT on session-establish
 #   without association, invalid-PDR refs, and remove-of-nonexistent-rule
-#   (it answers "Request accepted"), so those Open5GS-era probes are not
-#   reject-negatives here — see docs/upf/sanity-tests.md §9.
+#   (it answers "Request accepted"), so those probes from upf_security are
+#   not reject-negatives here.
 #
 # Run:
 #   ./bin/rk run-suite -suite upf_n4 \
-#       -templates . -c config/lab-upf.yaml \
+#       -templates . -c <config>.yaml \
 #       -gen-subscriber
 #
 # GATE: association setup is the one hard gate (stop_on_failure: true).

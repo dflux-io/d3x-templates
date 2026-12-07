@@ -1,7 +1,7 @@
 # SMF/CP ↔ UPF PFCP (N4) security / robustness suite — one flow per probe.
 #
 # Drives abnormal, malformed, and security-edge PFCP procedures (TS 29.244)
-# SMF-side against a real 5G user plane (Open5GS UPF). Runik plays the SMF/CP
+# SMF-side against a 5G core UPF. Runik plays the SMF/CP
 # peer over N4. The cross-cutting assertion is that the UPF reacts in a
 # spec-correct way and STAYS UP — these probes deliberately send things the
 # UPF should reject with the right Cause, silently drop, or idempotently
@@ -20,7 +20,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite upf-security \
-#       -templates <templates-dir> -c config/open5gs-upf.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml -trace
 #
 # ORDER rationale: the node-level / tolerant probes (stray heartbeat, heartbeat
 # recovery stability, unknown-feature negotiation) run FIRST — they are the
@@ -40,50 +40,33 @@
 #     NOTE: several of these flows also have an internal "tolerated" terminal as
 #     a fallback (silent drop, or idempotent accept). We deliberately pin the
 #     STRICT "rejected" terminal in success_when so the suite reports whether
-#     Open5GS returns the *correct Cause code*, not merely that it survived. A
-#     step landing on "tolerated" instead of "rejected" will therefore score as
-#     a FAIL here — that asymmetry is the finding (UPF stayed up but did not
-#     emit the spec-mandated reject Cause). Read those alongside the trace.
+#     the UPF returns the *correct Cause code*, not merely that it survived. A
+#     step landing on "tolerated" instead of "rejected" therefore scores as a
+#     FAIL here: the UPF stayed up but did not emit the spec-mandated reject
+#     Cause. Read those alongside the trace.
 #
-# Known EXPECTED failures / runtime-risk against a real Open5GS UPF (legitimate
-# findings, not flow bugs):
+# Expected Causes (TS 29.244 §8.2.1):
 #   - pfcp_session_establish_missing_fseid: expects Cause "Mandatory IE missing"
-#     (66). Some UPF builds answer "Mandatory IE incorrect" (69) or silently
-#     drop; if so the step lands on tolerated/failed instead of rejected — a
-#     Cause-fidelity gap in the UPF.
+#     (66). Any other Cause, or no answer, lands on tolerated/failed instead of
+#     rejected.
 #   - pfcp_session_establish_no_association: expects Cause "No established PFCP
-#     Association" (72). Open5GS may instead silently drop a session request on
-#     an unknown association (the flow falls back to tolerated) — pinning
-#     "rejected" surfaces whether the explicit reject Cause is implemented.
+#     Association" (72). A UPF that drops the request lands on tolerated;
+#     pinning "rejected" checks that the explicit reject Cause is sent.
 #   - pfcp_session_establish_invalid_pdr / modify_remove_nonexistent_rule:
-#     expect a rule-failure Cause (73). A UPF that idempotently accepts the
-#     no-op (Cause "Request accepted" → tolerated) is spec-tolerated but will
-#     score FAIL against the strict "rejected" pin — that is the intended signal.
+#     expect a rule-failure Cause (73). A UPF that accepts the no-op (Cause
+#     "Request accepted" → tolerated) stays up but scores FAIL against the
+#     strict "rejected" pin.
 #   - pfcp_session_modify_unknown_fseid / delete_unknown_fseid: expect
-#     "Session context not found" (65). Replay/double-delete handling varies by
-#     build; a silent drop lands on tolerated → FAIL against the strict pin.
+#     "Session context not found" (65). A silent drop lands on tolerated →
+#     FAIL against the strict pin.
+#   - pfcp_association_setup_unknown_feature: pins "tolerated"; the UPF must
+#     answer the Association Setup and ignore the feature bits it does not
+#     know.
 #
-# N4 addressing note (REQUIREMENT, now resolved): Open5GS routes PFCP responses
-# to the requester's advertised NodeID address on UDP 8805, NOT back to the UDP
-# source port. Driving a real UPF therefore requires advertising NodeID == our
-# own IP and binding it on :8805 — config/open5gs-upf.yaml sets pfcp.local
-# "172.22.0.250:8805" + node_id.value "172.22.0.250", and the harness runs the
-# Runik container on --ip 172.22.0.250 so it owns that NodeID. With that in place
-# Runik's PFCP RX path receives and dispatches responses normally — there is NO
-# Runik PFCP client-RX correlation bug (an earlier run misdiagnosed the addressing
-# issue as one).
-#
-# Results (2026-06-05, Open5GS v2.7.x, Runik as SMF/CP function over N4): 5/10.
-# PASS: pfcp_heartbeat_no_association + pfcp_heartbeat_recovery_stable (recovery
-# ts stable), pfcp_session_establish_missing_fseid (Cause "Mandatory IE missing"
-# via suppressed CP F-SEID), pfcp_session_modify_unknown_fseid +
-# pfcp_session_delete_unknown_fseid (Cause "Session context not found"). FAIL:
-# pfcp_association_setup_unknown_feature (expected terminal "tolerated" not
-# reached), pfcp_session_establish_no_association / _invalid_pdr /
-# pfcp_session_modify_remove_nonexistent_rule (UPF did not return the strict
-# reject Cause / silently handled — refine terminals + see the establish-enricher
-# PDR/FAR fidelity gap in upf_compliance.yaml). The UPF itself stayed up
-# throughout (no crash).
+# N4 addressing: advertise a Node ID equal to Runik's own IP address and bind
+# PFCP on that address at UDP 8805 (pfcp.local and node_id.value in
+# <config>.yaml). The UPF can then reach Runik whether it answers to the
+# request's source address or to the advertised Node ID.
 
 kind: suite
 name: upf-security

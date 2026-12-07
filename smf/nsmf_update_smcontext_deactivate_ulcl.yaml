@@ -6,10 +6,9 @@
 # release of the user-plane connection (AN release). A spec-correct SMF replies
 # 200 OK and returns the deactivation result.
 #
-# RUNTIME RISK: depends on a successfully created SM context; CreateSMContext via
-# single-part JSON (no embedded N1 SM NAS) is likely rejected by Open5GS, so the
-# live run is expected to expose the multipart/N1 transport gap. Structurally
-# valid; asserts the spec 200 success.
+# RUNTIME RISK: depends on a successfully created SM context; an SMF may
+# reject a CreateSMContext sent as single-part JSON (no embedded N1 SM NAS),
+# and then this step never reaches its own request. Structurally valid; asserts the spec 200 success.
 kind: flow
 name: smf_nsmf_update_smcontext_deactivate_ulcl
 description: AMF Update SM context upCnxState=DEACTIVATED — expect 200 OK

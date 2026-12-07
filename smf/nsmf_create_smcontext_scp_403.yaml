@@ -4,7 +4,8 @@
 # sbi.status == 403 (SCP PolicyRule "block-forged" path deny). Use after
 # d3x-scpctl apply -f demo-policy.yaml (or policy-rules add @block-forged.json).
 #
-# Do not use against a bare SMF: Open5GS/TinyCore may return a different 4xx.
+# Do not use against a bare SMF: without the SCP rule the SMF may answer with
+# a different 4xx.
 kind: flow
 name: smf_nsmf_create_smcontext_scp_403
 description: CreateSMContext with forged token — expect SCP 403 Forbidden
