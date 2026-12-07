@@ -3,8 +3,8 @@
 #
 # Negative under test: after the AMF sends a PDUSessionResourceReleaseCommand for
 # session id = 1, the gNB replies PDUSessionResourceResponse listing a different,
-# non-existent PDU session id (injected via message_body so the enricher's
-# default list is not used). A correct AMF detects the inconsistency between the
+# non-existent PDU session id (set via message_body, so Runik's default list
+# is not used). A correct AMF detects the inconsistency between the
 # command and the response — flagging it (ErrorIndication / 5GMMStatus) rather
 # than silently accepting a release for a session it never asked to release.
 #
@@ -106,13 +106,9 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_release_command
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -138,8 +134,9 @@ states:
       - event: PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand
         target: wait_reaction
         actions:
-          # Reply with a mismatched / non-existent PDU session id. The enricher
-          # only fills the release list when nil, so this bogus id survives.
+          # Reply with a mismatched / non-existent PDU session id. Runik fills
+          # the release list only when the body leaves it unset, so this bogus
+          # id is what goes on the wire.
           - type: send
             message: PDUSessionResourceReleaseResponse
             message_body: |
@@ -170,24 +167,21 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-370 (robustness, expected_terminal: null) — After
-# the mismatched PDUSessionResourceReleaseResponse the NG association stays up, and the
-# session the command actually named is not later referenced by the core as still active
-# (no modify or notify for it)
+# WHAT THIS FLOW CLAIMS (robustness, no single expected terminal): after the
+# mismatched PDUSessionResourceReleaseResponse the NG association stays up, and the
+# session the command actually named is not later referenced by the core as still
+# active (no modify or notify for it).
 #
-# NO NON-FAILURE TERMINAL IS PINNED. REG-370 declares `expected_terminal: null` and its
-# criterion is an ABSENCE — "the NG association stays up, and the session the command
-# actually named is not later referenced by the core as still active (no modify or
-# notify for it)". That absence is `tolerated`, the 8 s timer; `handled` is the core
-# noticing the mismatch and saying so. Both are consistent with the criterion, and
-# pinning the timer would make silence the pass, which CLAUDE.md forbids and which this
-# corpus has already been burned by twice.
+# NO NON-FAILURE TERMINAL IS PINNED. The criterion is an ABSENCE. That absence is
+# `tolerated`, the 8 s timer; `handled` is the core noticing the mismatch and saying
+# so. Both are consistent with the criterion, and pinning the timer would make silence
+# the pass, which a negative flow must never do.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

@@ -1,7 +1,7 @@
-# REG-821 — a RAN CONFIGURATION UPDATE that OMITS an IE must leave that configuration
+# A RAN CONFIGURATION UPDATE that OMITS an IE must leave that configuration
 # item unchanged.
 #
-# Clauses, retrieved with matrix/scripts/spec-clause.py 38.413 <clause>:
+# Clauses (TS 38.413):
 #
 #   §8.7.2.2 (RAN Configuration Update, Successful Operation) — the AMF updates, per included
 #            IE, the configuration it holds for the NG-RAN node: "If the Supported TA List IE
@@ -15,39 +15,31 @@
 #            DRX and the rest OPTIONAL — the message is explicitly a partial update.
 #
 # WHAT IS ON THE WIRE. The update this flow sends carries RAN Node Name and Default Paging DRX
-# and NO Supported TA List IE (the `RANConfigurationUpdate` enricher fills exactly those two
-# fields; runik/engine/enrichers_ngap_ifmgmt_test.go
-# TestRANConfigurationUpdateAdvertisedTAs_NoParamsOmitsTAList pins the omission, and the frame
-# is 19 bytes on the wire against tinycore — RAN Node Name IE + Paging DRX IE only). The
+# and NO Supported TA List IE: with no params, Runik fills exactly those two IEs. The
 # tracking-area and slice configuration is therefore the one item the AMF was told nothing
-# about, and it is the item this row asserts survived.
+# about, and it is the item this flow asserts survived.
 #
 # THE COMPARISON IS BETWEEN TWO MEASUREMENTS, NOT AGAINST A CONSTANT. The flow registers a UE
 # BEFORE the update and extracts, from its REGISTRATION ACCEPT, the S-NSSAI of its Allowed
 # NSSAI. It then sends the update, and registers a SECOND UE-associated connection afterwards.
 # The second REGISTRATION ACCEPT's S-NSSAI is compared against the value captured from the
-# first. Neither side of that comparison is a literal from a config file, so the row cannot pass
+# first. Neither side of that comparison is a literal from a config file, so the flow cannot pass
 # by agreeing with a hard-coded expectation that has drifted from the core.
 #
 # THE TAI HALF IS ASSERTED AS PRESENCE, NOT AS EQUALITY, AND HERE IS EXACTLY WHY.
-# The row's criterion names TAI and S-NSSAI. TS 24.501 §5.5.1.2.4 makes the TAI mandatory in the
-# answer — "The AMF shall assign and include a TAI list as a registration area the UE is
-# registered to in the REGISTRATION ACCEPT message" — so "the same TAI as before" would be
+# The claim names TAI and S-NSSAI. TS 24.501 §5.5.1.2.4 makes the TAI mandatory in the
+# answer: "The AMF shall assign and include a TAI list as a registration area the UE is
+# registered to in the REGISTRATION ACCEPT message". So "the same TAI as before" could be
 # measured the same way as the S-NSSAI: extract before, compare after. It is not, because
-# tinycore's REGISTRATION ACCEPT carries NO TAI list IE at all
-# (tinycore/amf/registration.go builds the message with RegistrationResult, GUTI and
-# Allowed NSSAI and nothing else), and Runik FAILS A UE OUTRIGHT on an `extract` whose
-# field does not resolve (runik/engine/action_executor.go:execExtract). An extract of the TAI
-# in measurement 1 would therefore abort this flow on that core before the RAN CONFIGURATION
-# UPDATE was ever sent — the row would test nothing at all, which is worse than testing half of
-# it. The decoder is not the missing piece: proto/nas5g decodes TAI list IE 0x54 on
-# REGISTRATION ACCEPT (nas_5gmm.go), so `<missing>` here means the AMF omitted it.
+# Runik FAILS A UE OUTRIGHT on an `extract` whose field does not resolve. If the first
+# REGISTRATION ACCEPT carried no TAI list IE, an extract of the TAI in measurement 1 would
+# abort this flow before the RAN CONFIGURATION UPDATE was ever sent, and the flow would test
+# nothing at all, which is worse than testing half of it. Runik decodes TAI list IE 0x54 on
+# REGISTRATION ACCEPT, so `<missing>` here means the AMF omitted it.
 #
 # So the TAI is asserted as "a registration area is still assigned after the update", placed
 # LAST among the checks so that every other assertion is measured and logged before it can fail
-# the run. Restoring the full "same TAI" comparison needs a soft/optional extract in the
-# harness (store-if-present), which is a Runik change and is reported with this batch rather
-# than faked here.
+# the run.
 #
 # WHY REGISTRATION IS THE OBSERVABLE. §8.7.2 gives no read-back of the AMF's stored
 # configuration — RAN CONFIGURATION UPDATE ACKNOWLEDGE is an empty successful outcome. The
@@ -56,21 +48,16 @@
 # §5.5.1.2.4 has the AMF assign the registration area and the allowed slices from the
 # configuration it holds for the serving RAN node.
 #
-# The ACKNOWLEDGE itself is asserted too, as the row's first clause requires: a
+# The ACKNOWLEDGE itself is asserted too, as the claim's first clause requires: a
 # RANConfigurationUpdateFailure lands on `failed` by name rather than by timeout.
 #
 # Every wait targets `failed` on timeout — every step of this claim is a message that must
 # arrive, so there is no quiet-window pass anywhere in this flow.
 #
-# MEASURED against tinycore 2026-08-11: 5/6 checks, terminal `config_unchanged`, RESULT: FAIL.
-# The slice half PASSES on its merits — the 19-byte RAN CONFIGURATION UPDATE was acknowledged
-# (7 bytes) and the second REGISTRATION ACCEPT carried the same Allowed NSSAI SST 1 as the
-# first, on a second connection (RAN UE NGAP ID 1 -> 2). The run fails on the last check only:
-# `nas.tai_list.elements.0.partial_tai.tac not_empty (actual=<missing>)`. That is a separate
-# finding from this row's subject and is reported as one — tinycore's REGISTRATION ACCEPT
-# carries no TAI list IE at all, against TS 24.501 §5.5.1.2.4's "The AMF shall assign and
-# include a TAI list as a registration area the UE is registered to in the REGISTRATION ACCEPT
-# message" — so this UE is registered with no registration area, on either side of the update.
+# If the run fails on the last check only (`nas.tai_list.elements.0.partial_tai.tac`
+# `<missing>`), the slice half passed and the finding is a separate one: a REGISTRATION ACCEPT
+# with no TAI list IE, against TS 24.501 §5.5.1.2.4's "The AMF shall assign and include a TAI
+# list as a registration area the UE is registered to in the REGISTRATION ACCEPT message".
 
 kind: flow
 name: ran_config_update_omitted_ie_preserves_config
@@ -215,7 +202,7 @@ states:
           # arrived before the update.
           - { type: check, field: nas.allowed_nssai.snssai_list.0.sst, op: equals, expected: "{{ue.Params.pre_update_sst}}" }
           # ... and this really is a second connection, not the first one's
-          # message read twice. AllocateUE is a monotonic counter.
+          # message read twice. Runik allocates RAN UE NGAP IDs in increasing order.
           - { type: check, field: ran_ue_ngap_id, op: greater_than, expected: "{{ue.Params.pre_update_ran_ue_ngap_id}}" }
           # The tracking-area half, and it is deliberately LAST — see the
           # header. TS 24.501 §5.5.1.2.4: "The AMF shall assign and include a
@@ -223,7 +210,7 @@ states:
           # REGISTRATION ACCEPT message." An AMF that still assigns a
           # registration area after the update has not dropped the
           # tracking-area configuration; one that assigns none has left this
-          # UE with no registration area at all, and the row cannot then say
+          # UE with no registration area at all, and the flow cannot then say
           # anything about whether the TAC survived.
           - { type: check, field: nas.tai_list.elements.0.partial_tai.tac, op: not_empty }
           - type: send
@@ -235,14 +222,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-821).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-821 — RANConfigurationUpdateAcknowledge received, and a UE registering afterwards
-# still reaches RegistrationAccept on the same TAI and S-NSSAI as before the update
+# The claim: RANConfigurationUpdateAcknowledge received, and a UE registering afterwards
+# still reaches RegistrationAccept on the same TAI and S-NSSAI as before the update.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

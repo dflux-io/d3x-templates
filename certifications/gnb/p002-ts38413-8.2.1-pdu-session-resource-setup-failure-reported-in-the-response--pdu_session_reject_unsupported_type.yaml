@@ -1,12 +1,12 @@
 # NEGATIVE — PDU session establishment for a PDU session type the DNN does not
 # support ("Ethernet") must be REJECTED with 5GSM cause #28, not granted.
 #
-# REG-324 — Unsupported PDU session type rejected with 5GSM cause.
+# Unsupported PDU session type rejected with 5GSM cause.
 #
-# Clause (retrieved with matrix/scripts/spec-clause.py):
+# Clause:
 #
 #   TS 24.501 §6.4.1.4.1 (UE-requested PDU session establishment not accepted,
-#   General) — THE operative sentence for this row:
+#   General), THE operative sentence for this flow:
 #     "If the PDU SESSION ESTABLISHMENT REQUEST message includes a PDU session
 #      type IE set to 'Unstructured' or 'Ethernet', and the subscription, the
 #      SMF configuration, or both, do not support the PDU session type for the
@@ -22,28 +22,26 @@
 # session type IE = "Ethernet" (5, TS 24.501 §9.11.4.11) on the ordinary
 # "internet" DNN — a type no IP-only DNN can serve. Everything else about the
 # flow is a normal, accepted establishment, so the ONLY thing that can change
-# the verdict is the type. Two independent observables keep the row honest:
+# the verdict is the type. Two independent observables keep the flow honest:
 #
-#   * A CONFORMANT core rejects, and the clause names the cause: the row does
+#   * A CONFORMANT core rejects, and the clause names the cause: the flow does
 #     not accept "some reject" — `gsm_cause equals 28` is asserted. A reject
 #     with a different cause (e.g. #31 unspecified, #38 network failure) fails
-#     the row on the value, which is exactly the finding it should report.
+#     the flow on the value, which is exactly the finding it should report.
 #   * A core that GRANTS the session is scored FAILED, not passed: the
 #     PDUSessionResourceSetupRequest edge below targets `granted_unsupported`,
 #     a non-success terminal. Silence is NOT a pass here — §6.4.1.4.1 obliges a
 #     reject message, so the on_timeout edge is `failed` too.
 #
-# ACCEPTANCE TEST (the row must be able to report the other terminal):
-# re-running this flow with `pdu_session_type: 1` (IPv4 — i.e. the violation
-# disabled, everything else identical) MEASURED terminal `granted_unsupported`
-# on tinycore: the core sent PDUSessionResourceSetupRequest and the flow did
-# NOT reach `rejected`. With `pdu_session_type: 5` the same core MEASURED
-# terminal `rejected` with gsm_cause 28. The row therefore discriminates.
+# CONTROL (the flow must be able to report the other terminal): re-running this
+# flow with `pdu_session_type: 1` (IPv4, i.e. the violation disabled, everything
+# else identical) lets the core grant the session, and the flow ends on
+# `granted_unsupported` instead of `rejected`. The type is the only variable.
 #
 # WHERE THE CAUSE LIVES in the assertion namespace: the reject is a 5GSM
 # message inside the 5GMM DL NAS TRANSPORT payload container (TS 24.501
-# §8.2.11), which NAS_PayloadContainer.MarshalJSON exposes as `n1_sm_message` —
-# the same path shape pdu_session_release.yaml uses for the release command.
+# §8.2.11), which Runik exposes as `n1_sm_message`, the same path shape
+# pdu_session_release.yaml uses for the release command.
 
 kind: flow
 name: pdu_session_reject_unsupported_type
@@ -134,7 +132,7 @@ states:
             - NASDownlinkTransport.DLNASTransport.PDUSessionEstablishmentReject
         target: rejected
         actions:
-          # --- THE row: the cause the clause names (§6.4.1.4.1) ------------
+          # --- THE claim: the cause the clause names (§6.4.1.4.1) ----------
           - { type: check, field: nas.payload_container.n1_sm_message.header.message_type, op: equals, expected: 195 }  # 0xC3 PDU SESSION ESTABLISHMENT REJECT
           - { type: check, field: nas.payload_container.n1_sm_message.gsm_cause, op: equals, expected: 28 }
           # …for the session the UE asked about, not some other one.
@@ -150,20 +148,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-324 (negative, expected_terminal: rejected) —
+# WHAT THIS FLOW CLAIMS (negative, expected terminal: rejected):
 # PDUSessionEstablishmentReject received with 5GSM cause #28 after requesting a PDU
-# session type (Ethernet or Unstructured) not supported for the DNN
-#
-# REG-324: "PDUSessionEstablishmentReject received with 5GSM cause #28 after requesting
-# a PDU session type not supported for the DNN." `granted_unsupported` is the core
-# setting up N2 resources for a PDU session type it does not support, which is the
-# finding.
+# session type (Ethernet or Unstructured) not supported for the DNN.
+# `granted_unsupported` is the core setting up N2 resources for a PDU session type it
+# does not support, which is the finding.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

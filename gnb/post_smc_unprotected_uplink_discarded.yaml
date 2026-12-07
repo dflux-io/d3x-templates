@@ -1,11 +1,9 @@
-# REG-451 — an UNPROTECTED (security header type 0) uplink NAS message sent
-# after security activation is discarded, and nothing on N1/N2 moves because
-# of it.
+# An UNPROTECTED (security header type 0) uplink NAS message sent after
+# security activation is discarded, and nothing on N1/N2 moves because of it.
 #
-# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE (xp-245 negative-probe audit).
+# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE.
 #
-# TS 24.501 §4.4.4.3, final paragraph (retrieved with matrix/scripts/spec-clause.py
-# against the pinned Rel-18 corpus, verbatim):
+# TS 24.501 §4.4.4.3, final paragraph (Rel-18, verbatim):
 #
 #   "Once the secure exchange of NAS messages has been established for the NAS
 #    signalling connection, the receiving 5GMM entity in the AMF shall not
@@ -16,13 +14,13 @@
 #
 # TS 33.501 §6.4.3.2 states the same as a NAS integrity-protection requirement.
 #
-# THIS ROW IS NOT uplink_nas_before_security_activation
-# -----------------------------------------------------
-# That row sends a plain NAS BEFORE the security mode control procedure
+# THIS FLOW IS NOT uplink_nas_before_security_activation
+# ------------------------------------------------------
+# That flow sends a plain NAS BEFORE the security mode control procedure
 # completes, where the governing sentence is the "until the secure exchange …
 # has been established" one and the AMF is permitted (obliged, for seven message
-# types) to process unprotected NAS. This row fires AFTER activation, where the
-# sentence quoted above applies and admits NO exceptions — not even for the
+# types) to process unprotected NAS. This flow fires AFTER activation, where the
+# sentence quoted above applies and admits NO exceptions: not even for the
 # seven, and not even for DEREGISTRATION REQUEST, which is what this flow sends
 # in the clear. The precondition is asserted, not assumed: the REGISTRATION
 # ACCEPT that precedes the probe is checked to have arrived integrity-protected
@@ -31,34 +29,26 @@
 #
 # WHAT IS ACTUALLY ON THE WIRE
 # ----------------------------
-# MEASURED (2026-08-11, this lab, `-trace` TX #13), the whole NAS PDU:
+# The probe's NAS PDU begins:
 #
-#     7e 00 45 01 00 0d 01 00 f1 10 f0 ff ff ff ff ff ff ff ff 51
+#     7e 00 45 …
 #     ^^ EPD 5GMM
 #        ^^ security header type 0 = PLAIN: no MAC, no sequence number
 #           ^^ message type 0x45 = DEREGISTRATION REQUEST (UE originating)
 #
-# Compare the frame Runik sent two messages earlier on the same
-# connection — `7e 02 <MAC×4> <SN> …`, security header type 2, integrity
-# protected and ciphered. The probe is the same UE, the same association, the
-# same active context, and no protection at all.
-#
-# tinycore discarded it and said so, for this exact frame:
-#
-#   "unprotected deregistration message for a UE with an activated NAS security
-#    context — discarded, context untouched (TS 24.501 §4.4.4.2)"
-#   supi: imsi-001010000000451
-#
-# which is the behaviour the clause mandates: this row PASSES against tinycore.
+# Compare the frame Runik sent two messages earlier on the same connection,
+# `7e 02 <MAC×4> <SN> …`: security header type 2, integrity protected and
+# ciphered. The probe is the same UE, the same association, the same active
+# context, and no protection at all.
 #
 # WHY THE PLAIN MESSAGE IS A DEREGISTRATION REQUEST
 # -------------------------------------------------
 # The criterion's pass is an ABSENCE ("draws no downlink NAS response and does
 # not change the registration or session state observable on N1/N2"), and an
-# absence scored on a bare timer is the exact defect xp-245 found: a flow that
-# sent nothing at all would score green. So the plain message is chosen to be
-# one the AMF would HAVE to answer if it processed it — DEREGISTRATION REQUEST,
-# not switch-off, obliges a DEREGISTRATION ACCEPT (§5.5.2.3.2) and a move out of
+# absence scored on a bare timer would let a flow that sent nothing at all
+# score green. So the plain message is chosen to be one the AMF would HAVE to
+# answer if it processed it: DEREGISTRATION REQUEST, not switch-off, obliges a
+# DEREGISTRATION ACCEPT (§5.5.2.3.2) and a move out of
 # 5GMM-REGISTERED. Acceptance of unprotected NAS is then a message on the wire,
 # and "does not change the registration state" is measured rather than assumed:
 # after the absence window a legitimate, correctly protected, correctly counted
@@ -70,13 +60,13 @@
 #   nothing, and the protected one is ignored   -> the plain message DID move
 #                                                  the AMF's state           -> tolerated
 #
-# ACCEPTANCE TEST (mandatory for a negative row) — MEASURED 2026-08-11:
+# ACCEPTANCE TEST: the `protect` param of the probe turns the violation off.
 #   protect: false (as authored)   -> rejected   (silence, then the follow-up
 #                                     DEREGISTRATION ACCEPT arrives)
 #   protect: true  (violation off) -> tolerated  (the byte-identical inner
 #                                     message, correctly secured, is answered
 #                                     inside the absence window)
-# The row can report both terminals, so it is testing something.
+# The flow can report both terminals, so it is testing something.
 
 kind: flow
 name: post_smc_unprotected_uplink_discarded
@@ -117,11 +107,11 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: wait_discard
         actions:
-          # "Once the secure exchange of NAS messages has been established" —
+          # "Once the secure exchange of NAS messages has been established":
           # the precondition of the clause, read off the OUTER header of the
           # REGISTRATION ACCEPT. nas.security.* and not nas.header.*: the inner
-          # header is always plain after DecodeSecure and would pass against a
-          # core sending everything in the clear (xp-248).
+          # header is always plain once Runik has removed the security header,
+          # and would pass against an AMF sending everything in the clear.
           - { type: check, field: nas.security.protected, op: equals, expected: true }
           - { type: check, field: nas.security.ciphered, op: equals, expected: true }
           - { type: check, field: nas.security.mac_verified, op: equals, expected: true }
@@ -168,22 +158,21 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-451 (negative, expected_terminal: rejected) —
-# After security activation, a plain (security-header-type 0) uplink NAS message draws
-# no downlink NAS response and does not change the registration or session state
-# observable on N1/N2.
+# WHAT THIS FLOW CLAIMS (negative, expected terminal `rejected`): after security
+# activation, a plain (security-header-type 0) uplink NAS message draws no downlink NAS
+# response and does not change the registration or session state observable on N1/N2.
 #
-# REG-451, same shape as REG-450 with the corruption replaced by the absence of
-# protection. `rejected` is reached only by the AMF refusing in words, or by the
-# correctly protected follow-up still being answered — never by the timer, which hands
-# over to the probe instead. `tolerated` is a 5GMM procedure completed off an
+# Same shape as post_smc_bad_mac_uplink_discarded, with the corruption replaced by the
+# absence of protection. `rejected` is reached only by the AMF refusing in words, or by
+# the correctly protected follow-up still being answered, never by the timer, which
+# hands over to the probe instead. `tolerated` is a 5GMM procedure completed off an
 # unprotected NAS message.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

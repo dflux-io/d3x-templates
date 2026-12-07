@@ -22,8 +22,8 @@
 # that did not.
 #
 # WHY THE ABSENCE WINDOW IS NOT ALLOWED TO BE THE WHOLE ASSERTION.
-# The criterion is a NON-event ("no UEContextReleaseCommand within
-# absent_after_s of REGISTRATION COMPLETE"), and a flow that asserts a non-event
+# The criterion is a NON-event ("no UEContextReleaseCommand within the
+# absence window after REGISTRATION COMPLETE"), and a flow that asserts a non-event
 # on a bare timer scores green when it is broken — a flow that crashed, sent
 # nothing and waited also sees no release. Two things stop that here:
 #
@@ -72,7 +72,7 @@ states:
       - event: Start
         target: wait_auth_request
         actions:
-          # The FOR bit — the entire stimulus of this row.
+          # The FOR bit: the entire stimulus of this flow.
           - type: send
             message: InitialUEMessage
             params: { follow_on_request: true }
@@ -113,7 +113,7 @@ states:
           # precondition. The window below starts here.
           - { type: send, message: RegistrationComplete }
 
-  # The §5.5.1.2.4 absence window (register absent_after_s: 6). A release
+  # The §5.5.1.2.4 absence window (6 s). A release
   # arriving here is the violation and has an EXPLICIT transition, which is what
   # makes the timeout below mean "it did not arrive" rather than "nothing was
   # consumed".
@@ -143,21 +143,18 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-108 (positive, expected_terminal: connection_kept)
-# — No UEContextReleaseCommand is received within absent_after_s of REGISTRATION
-# COMPLETE
-#
-# REG-108: "No UEContextReleaseCommand is received within absent_after_s of REGISTRATION
-# COMPLETE." That absence is turned into a message — prove_connection_alive answers, so
+# WHAT THIS FLOW CLAIMS (positive, expected terminal `connection_kept`): no
+# UEContextReleaseCommand is received within the absence window after REGISTRATION
+# COMPLETE. That absence is turned into a message: prove_connection_alive answers, so
 # `connection_kept` is reached on an observation rather than on a timer.
 # `released_early` is the release arriving inside the window, which is the Follow-on
 # request pending flag being ignored.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

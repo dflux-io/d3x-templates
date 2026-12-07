@@ -23,9 +23,9 @@
 # address, or sent before it had one, gets no reply. pkt_rx6 counts only
 # ICMPv6 echo replies from the target, addressed to the UE's global address.
 #
-# The target is gnb.uplane.target_addr6 (the d3x lab: the `dn` host on N6,
-# deploy/lab/docker-compose.n6.yml). A core whose UPF does not forward user
-# plane fails at ra_rx — which is the finding.
+# The target is gnb.uplane.target_addr6, a host on the data network behind N6.
+# A core whose UPF does not forward user plane fails at ra_rx, which is the
+# finding.
 kind: flow
 name: pdu_session_ipv6_ra_ping6
 description: IPv6 PDU session user plane — the UPF's Router Advertisement (M=0 O=0, /64 L=0 A=1) configures the UE's address from the accept's interface identifier, and ICMPv6 echo to the data network round-trips (YAML)

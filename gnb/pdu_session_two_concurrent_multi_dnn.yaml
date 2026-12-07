@@ -1,6 +1,6 @@
-# REG-306 — two CONCURRENT PDU sessions on DIFFERENT DNNs (multi-DNN).
+# Two CONCURRENT PDU sessions on DIFFERENT DNNs (multi-DNN).
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py):
+# Clauses:
 #
 #   TS 24.501 §6.4.1.2 (UE-requested PDU session establishment procedure
 #   initiation): "If the UE requests to establish a new PDU session, the UE
@@ -14,13 +14,13 @@
 #   sharing one would leave the UPF unable to tell them apart (TS 29.281 §5.1 —
 #   the TEID identifies the tunnel endpoint).
 #
-# WHAT SEPARATES THIS ROW FROM pdu_session_two_concurrent_same_dnn (REG-307).
-# That row holds the DNN and the S-NSSAI CONSTANT and varies only the session
+# WHAT SEPARATES THIS FLOW FROM pdu_session_two_concurrent_same_dnn.
+# That flow holds the DNN and the S-NSSAI CONSTANT and varies only the session
 # id, so it asks whether the core can hold two sessions at once. This one varies
 # the DNN, so it asks whether the core can hold two sessions to two DIFFERENT
-# DATA NETWORKS at once — the enterprise case where operations traffic and user
+# DATA NETWORKS at once: the enterprise case where operations traffic and user
 # traffic must not share a data network. A core that supports exactly one DNN
-# passes REG-307 and fails here, which is the whole reason both rows exist.
+# passes that flow and fails here, which is the whole reason both flows exist.
 #
 # WHAT IS ASSERTED, AND WHY EACH CHECK IS NOT VACUOUS
 #   * two PDU SESSION RESOURCE SETUP REQUESTs arrive, naming session ids 1 and 2
@@ -47,34 +47,16 @@
 # or `not_contains` spelling of the same idea would PASS on the absent IE and
 # report multi-DNN support that was never demonstrated.
 #
-# NAMES: "internet" is the DNN the matrix provisions (MATRIX_DNN in
-# matrix/cores/tinycore/versions.env), so session 1 is the ordinary one every
-# other session row establishes and session 2 is the one that asks for more.
-# "mgmt" is a plain second DNN name; nothing about the row depends on which
-# name it is, only that it is a different one.
+# NAMES: "internet" is the usual default DNN, so session 1 is the ordinary one
+# every other session flow establishes and session 2 is the one that asks for
+# more. "mgmt" is a plain second DNN name; nothing about the flow depends on
+# which name it is, only that it is a different one. The subscriber must have
+# both DNNs in its subscription for `two_dnns` to be reachable.
 #
-# MEASURED AGAINST tinycore 2026-08-11 (git-8523d93): terminal
-# `second_dnn_refused`. Session 1 to "internet" established (id 1, UPF TEID
-# non-zero, DNN "internet" echoed in the accept); session 2 to "mgmt" was
-# answered with a PDU SESSION ESTABLISHMENT REJECT carrying 5GSM cause #27
-# "Missing or unknown DNN". 9/9 checks passed — the row is red on its TERMINAL,
-# not on a content assertion.
-#
-# READ THE DIAGNOSIS BEFORE PUBLISHING THIS CELL, because the obvious reading is
-# not quite the true one. The core's log says
-#   "SMF CreateSmContext failed" error="establish: requested DNN not
-#    provisioned for subscriber"
-# and refusing a DNN that is not in the subscription is CONFORMANT (§6.4.1.6).
-# The finding is one level up: tinycore has no way to put a second DNN in a
-# subscription at all. The UDR seed hardcodes DnnConfigurations to a single
-# "internet" entry per S-NSSAI (tinycore/udr/seed.go), and the `udr -import`
-# subscriber schema — which is what matrix/cores/tinycore/subscribers.yaml
-# feeds — carries no DNN field whatsoever. So no provisioning of this core can
-# make this row pass, which is a capability statement about the core and not a
-# gap in the harness. Verified by reading the subscription back out of the core:
-#   GET /nudm-sdm/v2/imsi-001010000000306/sm-data
-#   -> two S-NSSAIs (sd 000001 and 010203), each with exactly one DNN,
-#      "internet".
+# Refusing a DNN that is not in the subscription is CONFORMANT (§6.4.1.6): a
+# PDU SESSION ESTABLISHMENT REJECT with 5GSM cause #27 "Missing or unknown DNN"
+# for session 2 says the second DNN was not provisioned for this subscriber,
+# not that the core misbehaved.
 
 kind: flow
 name: pdu_session_two_concurrent_multi_dnn
@@ -209,40 +191,19 @@ states:
             - NASDownlinkTransport.DLNASTransport.PDUSessionReleaseCommand
         target: failed
 
-      # A core that serves one DNN refuses the second session. Its own FAILURE
-      # terminal, not the generic one, so the trace says WHICH failure this was
-      # — a decision by the core, not a timeout — and so the 5GSM cause is
-      # recorded on the way past. The check below is informational — the
-      # terminal is a failure whatever it says — but it puts the 5GSM cause in
-      # the trace, and the cause is the whole diagnosis: #27 "Missing or unknown
-      # DNN" says the core refused a data network it does not know about, which
-      # is a provisioning statement, while a #26 or #67 would say it knew the
-      # DNN and ran out of something.
-      #
-      # AND IT IS NOW THE ROW'S PREMISE, READ OFF THE WIRE (xp-261). The register
-      # declares `preconditions.config: multi-dnn` and NOTHING IN THE HARNESS
-      # APPLIES THAT DECLARATION, so this row has never once been run against a
-      # core that had a second DNN to serve. Cause #27 is the SMF saying so in
-      # its own bytes; lib/outcome.py DEFENCE 12 reads it out of facts.observed
-      # and classifies the row `disabled-by-config` — ours, out of the
-      # denominator, never a core failure. That is the honest reading: we did
-      # not test multi-DNN, we tested what a core does when asked for a data
-      # network nobody provisioned.
-      #
-      # IT DOES NOT ERASE THE CAPABILITY FINDING, and the distinction matters
-      # because `disabled-by-config` must never excuse a gap. What is recorded
-      # about tinycore is not this cell: it is that the UDR seed hardcodes
-      # DnnConfigurations to a single "internet" entry per S-NSSAI
-      # (tinycore/udr/seed.go) and the `udr -import` subscriber schema carries no
-      # DNN field at all, verified by reading the subscription back out of the
-      # core (see the MEASURED note above). That is CODE-level evidence and it
-      # stands on its own, exactly as xp-257's does.
+      # A core that serves one DNN refuses the second session. Its own
+      # terminal, not the generic `failed`, so the trace says WHICH outcome this
+      # was (a decision by the core, not a timeout) and so the 5GSM cause is
+      # recorded on the way past. The check puts the 5GSM cause in the trace,
+      # and the cause is the whole diagnosis: #27 "Missing or unknown DNN" says
+      # the core refused a data network that is not provisioned for the
+      # subscriber, which is a provisioning statement, while a #26 or #67 would
+      # say it knew the DNN and ran out of something. When the subscription
+      # holds only one DNN, #27 is the expected answer and not a core failure.
       #
       # THE PATH IS THE NESTED ONE. A 5GSM reject rides inside the DL NAS
-      # TRANSPORT's payload container, so `nas.gsm_cause` does not resolve —
-      # and an unresolvable `extract` swallows the actions after it, which is
-      # how the first draft of this row recorded no cause at all while
-      # reporting 8/8 checks passed.
+      # TRANSPORT's payload container, so `nas.gsm_cause` does not resolve;
+      # the cause is read from the N1 SM message inside the container.
       - event:
           or:
             - NASDownlinkTransport.PDUSessionEstablishmentReject
@@ -271,13 +232,13 @@ states:
       # decision by the core is not a timeout. The check is a real assertion on
       # the message that fired the branch: the 5GMM cause IE is what makes this
       # a refusal rather than an unrelated downlink, and `greater_or_equal 1`
-      # rather than `ie_present` because `gmm_cause` is a non-pointer field whose
-      # key is always emitted, so 0 is "no cause IE" and `ie_present` could never
-      # fail on it. It also puts the value in the trace.
+      # rather than `ie_present` because `gmm_cause` is always present and reads
+      # 0 when there is no cause IE, so `ie_present` could never fail on it. It
+      # also puts the value in the trace.
       # PayloadNotForwarded is the event name for the §5.4.5.3.2 refusal (a DL
       # NAS TRANSPORT that ECHOES the container back with a 5GMM cause). The bare
-      # `.DLNASTransport` and the uplink name stay so a decoder that has not grown
-      # the 5GMM-cause branch still matches.
+      # `.DLNASTransport` and the uplink-message name are listed too, so the
+      # refusal matches whichever of these names the message is reported under.
       - event:
           or:
             - NASDownlinkTransport.5GMMStatus
@@ -292,17 +253,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM (xp-341): REG-306 — if the second DNN is in the subscription,
-# two PDUSessionResourceSetupRequest messages arrive with distinct session IDs and
-# TEIDs. The harness does not provision a second DNN; a #91 / unknown-DNN refusal
-# (`second_dnn_refused`) is then the mandated answer, not a failure. Both terminals
-# are pinned via or_metric.
+# WHAT THIS FLOW CLAIMS: if the second DNN is in the subscription, two
+# PDUSessionResourceSetupRequest messages arrive with distinct session IDs and
+# TEIDs. If the subscription holds no second DNN, a #91 / unknown-DNN refusal
+# (`second_dnn_refused`) is the mandated answer, not a failure. Both terminals
+# are accepted via or_metric.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

@@ -1,6 +1,6 @@
-# Paging → SERVICE REQUEST with service type "mobile terminated services" (REG-231).
+# Paging → SERVICE REQUEST with service type "mobile terminated services".
 #
-# Clauses, operative sentences (retrieved with matrix/scripts/spec-clause.py):
+# Clauses, operative sentences:
 #
 #   TS 24.501 §5.6.2.2.1 "The network shall initiate the paging procedure for 5GS services when
 #                        NAS signalling messages or user data is pending to be sent to the UE in
@@ -27,48 +27,36 @@
 #                        the TAI List for Paging IE."
 #
 # ============================================================================================
-# WHAT THIS FLOW CAN AND CANNOT SCORE FOR REG-231
+# WHAT THIS FLOW CAN AND CANNOT SCORE
 # ============================================================================================
-# REG-231's pass_criterion is "PDUSessionResourceSetupRequest or InitialContextSetupRequest
-# received on N2 after the paging response, AND the buffered downlink packet arrives on N3 with
-# the announced TEID", with precondition network_trigger: mt-data.
+# The full claim is "PDUSessionResourceSetupRequest or InitialContextSetupRequest received on N2
+# after the paging response, AND the buffered downlink packet arrives on N3 with the announced
+# TEID", with mobile-terminated data as the paging trigger.
 #
 # The N2 half is asserted below. The N3 half is NOT, and cannot be here:
-#   1. The harness produces no mt-data. matrix/scripts/run.sh already says so and scores the row
-#      `blocked` — "it needs the network to page the UE, which needs downlink data the harness
-#      never generates". The only paging trigger in the repo (tinycore/scripts/e2e-gnb-run.sh
-#      04-mt-paging) is a curl N1N2MessageTransfer carrying DL NAS SIGNALLING, not user data, so
-#      it exercises §5.6.2.2.1's "NAS signalling messages ... pending" limb and never buffers a
-#      downlink packet.
-#   2. tinycore's matrix topology runs the UPF with `-datapath stub`, which carries no user plane
-#      at all (matrix/cores/tinycore/compose.yml says so in as many words), so no N3 packet can
-#      arrive however correct the AMF is.
-# Asserting the N3 half here would therefore red both cores for something neither the trigger nor
-# the datapath can produce. It is left unasserted and REPORTED instead: REG-231 should carry
-# gap: needs-harness until the harness can generate mobile-terminated USER DATA and run against a
-# real datapath, and its pass_criterion should be split so the N2 half is scorable on its own.
+#   1. This flow generates no downlink user data. Paging can equally be triggered by DL NAS
+#      signalling (an N1N2MessageTransfer carrying a NAS message, not user data), which exercises
+#      §5.6.2.2.1's "NAS signalling messages ... pending" limb and never buffers a downlink packet.
+#   2. Without a user-plane datapath behind the UPF, no N3 packet can arrive however correct the
+#      AMF is.
+# Asserting the N3 half here would fail a correct core for something neither the trigger nor the
+# datapath can produce, so it is left unasserted.
 # ============================================================================================
 #
-# WHAT CHANGED (xp-245). The flow had no lenient terminal to remove — every on_timeout already
-# targeted `failed` — but it asserted nothing about content. Added:
+# WHAT IS ASSERTED. Every on_timeout targets `failed`, and the content is checked:
 #   - the PAGING message must carry its Mandatory UE Paging Identity (a 5G-S-TMSI) and a TAI list;
 #     an empty page is not a page;
-#   - the SERVICE REQUEST now names its service type EXPLICITLY as "mobile terminated services"
-#     (§5.6.1.2.1) instead of inheriting the enricher default;
+#   - the SERVICE REQUEST names its service type EXPLICITLY as "mobile terminated services"
+#     (§5.6.1.2.1);
 #   - the answer is asserted to be a SERVICE ACCEPT on a NEW UE-associated logical NG-connection.
 #
-# SERVICE TYPE — ENUM SVC_TYPE_MOBILE_TERMINATED_SERVICES=3, mapped to wire 0010 by
-# svcTypeToWire since 2026-08-10 (xp-253). (TS 24.501
-# Table 9.11.3.50.1). It looks like the enum SVC_TYPE_DATA because proto/nas5g's NAS_ServiceType
-# enum is offset by one from the wire and nas_5gmm.go:encodeServiceRequest writes it raw — see the
-# long note in service_request_signalling.yaml. The enricher default happened to produce this same
-# wire value, so this row was accidentally right; it is now right on purpose. When
-# encodeServiceRequest is fixed this must become 3.
+# SERVICE TYPE: `service_type: 3` is the enum value SVC_TYPE_MOBILE_TERMINATED_SERVICES, which
+# Runik encodes on the wire as 0010, "mobile terminated services" (TS 24.501
+# Table 9.11.3.50.1).
 #
-# STRUCTURE IS LOAD-BEARING — DO NOT RENAME STATES. runik/engine/flows_integration_test.go
-# TestE2E_PagingResponse_Dispatch drives this FSM by state name (wait_release_cmd → wait_paging →
-# wait_service_response → connected) and dispatches the BARE `InitialContextSetupRequest` event,
-# and tinycore/scripts/e2e-gnb-run.sh step 04-mt-paging greps this flow's log for `to=connected`.
+# STRUCTURE IS LOAD-BEARING: DO NOT RENAME STATES. Test drivers step this FSM by state name
+# (wait_release_cmd → wait_paging → wait_service_response → connected), dispatch the BARE
+# `InitialContextSetupRequest` event, and watch this flow's log for `to=connected`.
 
 kind: flow
 name: paging_response
@@ -173,7 +161,7 @@ states:
           - type: send
             message: UEContextReleaseComplete
       # Absorbed, not answered: the AMF is already releasing this connection.
-      # A declared transition takes precedence over the engine's default
+      # A declared transition takes precedence over Runik's default
       # handling, so this state stays silent. In any other state of this flow
       # the same command draws a CONFIGURATION UPDATE COMPLETE from that default
       # when its Configuration update indication asks for an acknowledgement
@@ -183,8 +171,8 @@ states:
 
   wait_paging:
     # Long idle wait: Paging is AMF-driven and requires an external trigger
-    # (a curl N1N2MessageTransfer in the d3x-core 04-mt-paging lab step).
-    # 60s gives the orchestrator room to register → idle → fire the trigger.
+    # (for example an N1N2MessageTransfer towards the AMF for this UE).
+    # 60s gives the test driver room to register → idle → fire the trigger.
     on_timeout:
       duration: 60s
       target: failed
@@ -236,11 +224,10 @@ states:
             op: not_empty
           - type: send
             message: InitialContextSetupResponse
-      # An INITIAL CONTEXT SETUP REQUEST with no NAS payload. Allowed by REG-231's
-      # pass_criterion ("PDUSessionResourceSetupRequest or InitialContextSetupRequest
-      # received on N2 after the paging response") and the event
-      # TestE2E_PagingResponse_Dispatch drives. No nas.* assertion here: this
-      # message carries no NAS PDU, so ue.NGAP.LastNas would still hold the
+      # An INITIAL CONTEXT SETUP REQUEST with no NAS payload. Allowed by this flow's
+      # claim ("PDUSessionResourceSetupRequest or InitialContextSetupRequest
+      # received on N2 after the paging response"). No nas.* assertion here: this
+      # message carries no NAS PDU, so a nas.* field would still hold the
       # previous message's and any nas.* check would silently be about it.
       - event: InitialContextSetupRequest
         target: connected
@@ -278,7 +265,7 @@ states:
           - type: check
             field: amf_ue_ngap_id
             op: not_empty
-      # Refusing a UE that answered the network's own page is a failure of this row.
+      # Refusing a UE that answered the network's own page is a failure of this flow.
       - event: NASDownlinkTransport.ServiceReject
         target: failed
 
@@ -286,15 +273,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-231).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-231 — PDUSessionResourceSetupRequest or InitialContextSetupRequest received on N2
-# after the paging response, and the buffered downlink packet arrives on N3 with the
-# announced TEID
+# The claim: PDUSessionResourceSetupRequest or InitialContextSetupRequest received on N2
+# after the paging response (the N3 half is not asserted; see the header).
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

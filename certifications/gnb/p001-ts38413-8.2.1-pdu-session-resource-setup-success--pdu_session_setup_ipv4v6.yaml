@@ -2,13 +2,13 @@
 # must select IPv4v6 and carry BOTH an IPv4 address and an IPv6 interface
 # identifier in one PDU address IE.
 #
-# REG-302 — IPv4v6 PDU session establishment returning both an IPv4 address and
-# an IPv6 prefix.
+# IPv4v6 PDU session establishment returning both an IPv4 address and an IPv6
+# prefix.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py):
+# Clauses:
 #
 #   TS 24.501 §6.4.1.3 (UE-requested PDU session establishment accepted) —
-#   THE operative sentences for this row:
+#   THE operative sentences for this flow:
 #     "If the selected PDU session type is 'IPv4v6', the SMF shall include the
 #      PDU address IE in the PDU SESSION ESTABLISHMENT ACCEPT message and shall
 #      set the PDU address IE to an IPv4 address and an interface identifier
@@ -35,39 +35,24 @@
 #
 # THE CAUSE IS NOT ASSERTED AS AN OBLIGATION, DELIBERATELY. `5gsm_cause equals 50`
 # would be an INVERTED reading: a fully conformant core that GRANTS IPv4v6 must
-# NOT include #50/#51, so such a check fails the very core the row is looking
-# for. IT WAS WRITTEN THAT WAY UNTIL 2026-08-13 AND MADE THE ROW UNPASSABLE —
-# see the check itself for the measurement. It is now `in [-1, 50, 51]`: the
-# three shapes §6.4.1.3 permits, which records the value without gating on which
-# of them arrived. exposePduSessionAcceptParams always writes
-# ue.Params.pdu_accept_5gsm_cause (-1 == IE absent), so a downgrade shows up in
-# the evidence next to the failing address check and a reader can tell
-# "downgraded and said so (#50)" from "downgraded silently".
+# NOT include #50/#51, so such a check fails the very core this flow is looking
+# for. The check is `in [-1, 50, 51]`: the three shapes §6.4.1.3 permits, which
+# records the value without gating on which of them arrived. Runik always fills
+# ue.Params.pdu_accept_5gsm_cause from the accept (-1 == IE absent), so a
+# downgrade shows up in the evidence next to the failing address check and a
+# reader can tell "downgraded and said so (#50)" from "downgraded silently".
 #
-# AND THE CAUSE IS THIS ROW'S PREMISE (xp-261). `preconditions.config:
-# dual-stack-dnn` is a declaration nothing in the harness applies, so the row has
-# never run against a DNN known to be dual-stack. #50 is the SMF stating that its
-# DNN is IPv4-only — the premise denied, in the core's own bytes — and
-# lib/outcome.py DEFENCE 12 turns that into `disabled-by-config` rather than into
-# a red cell against a core that was never given a dual-stack DNN to serve. A
-# precondition observable in the trace is verified FROM the trace.
+# AND THE CAUSE IS THIS FLOW'S PREMISE. The flow needs a DNN configured for dual
+# stack, and nothing in the flow can configure the core's DNN. #50 is the SMF
+# stating that its DNN is IPv4-only: the premise denied, in the core's own bytes.
+# A precondition observable in the trace is verified FROM the trace.
 #
-# MEASURED ON tinycore (2026-08-11): selected PDU session type 1 (IPv4),
-# PDU address IE carrying only the 4-octet IPv4 half, and NO 5GSM cause IE
-# (pdu_accept_5gsm_cause == -1). Its SMF documents the downgrade deliberately
-# (grantPduSessionType, tinycore/smf/establishment.go: "IPV4V6 → IPV4
-# (spec-legal downgrade)") but never sets the cause the clause pairs with it.
-# So this row FAILS on tinycore — on the criterion (no dual stack) and, in the
-# recorded evidence, on the silence that §6.4.1.3 does not permit alongside a
-# downgrade. The failure is the result; nothing here is relaxed to hide it.
-#
-# HARNESS NOTE — the accept's IEs are read from ue.Params, not `nas.*`: the
-# accept rides on the per-item NAS-PDU IE that extractNasPdu() never sees (see
-# pdu_session_setup.yaml). exposePduSessionAcceptParams
-# (runik/engine/enrichers_pdu_session_accept.go) projects the decoded accept
-# there. The IPv6 half of the PDU address IE is 8 octets — an interface
-# identifier, not a prefix — hence the length assertion below rather than a
-# non-empty one, which a 1-octet stub would satisfy.
+# HARNESS NOTE: the accept's IEs are read from ue.Params, not `nas.*`. The accept
+# rides on the per-item NAS-PDU IE of the PDU SESSION RESOURCE SETUP REQUEST (see
+# pdu_session_setup.yaml), and Runik decodes it and stores its IEs there. The
+# IPv6 half of the PDU address IE is 8 octets, an interface identifier and not a
+# prefix, hence the length assertion below rather than a non-empty one, which a
+# 1-octet stub would satisfy.
 
 kind: flow
 name: pdu_session_setup_ipv4v6
@@ -180,19 +165,19 @@ states:
           - { type: check, field: ue.Params.pdu_accept_5gsm_cause, op: in, expected: [-1, 50, 51] }
           - { type: check, field: ue.Params.pdu_accept_pdu_address_ipv6_iid_len, op: greater_or_equal, expected: 0 }
 
-          # --- THE row: dual-stack was actually granted (§6.4.1.3) ---------
+          # --- THE claim: dual-stack was actually granted (§6.4.1.3) -------
           # NOT `equals 3`: TS 24.501 §6.4.1.3 EXPLICITLY PERMITS the SMF to select IPv4 when
           # 'the subscription, the SMF configuration, or both, are limited to IPv4 only', so
           # demanding IPv4v6 HERE would assert an obligation the clause does not create. What
           # separates a permitted downgrade from a defect is the cause IE above and the address
           # halves below, not this line.
           #
-          # AND `in [1, 2, 3]` IS KEPT RATHER THAN LOOSENED TO `greater_or_equal 1`, which was
-          # checked before it was assumed: the set is not the whole enum. TS 24.501 §9.11.4.11
-          # also defines 4 'Unstructured' and 5 'Ethernet', and an accept answering an IPv4v6
-          # request with either of those is not one of the three outcomes §6.4.1.3 permits. 0
-          # fails too — exposePduSessionAcceptParams projects a non-pointer enum, so 0 is "the
-          # mandatory IE was absent" (TS 24.501 Table 8.3.2.1.1). Both ends are real.
+          # AND `in [1, 2, 3]` IS KEPT RATHER THAN LOOSENED TO `greater_or_equal 1`: the set
+          # is not the whole enum. TS 24.501 §9.11.4.11 also defines 4 'Unstructured' and
+          # 5 'Ethernet', and an accept answering an IPv4v6 request with either of those is
+          # not one of the three outcomes §6.4.1.3 permits. 0 fails too: Runik reports the
+          # field as 0 when the mandatory IE was absent (TS 24.501 Table 8.3.2.1.1). Both
+          # ends are real.
           - { type: check, field: ue.Params.pdu_accept_selected_pdu_session_type, op: in, expected: [1, 2, 3] }
           # …and the PDU address IE carries BOTH halves. The IPv4 half must be
           # a real dotted quad, not the unspecified address; the IPv6 half must
@@ -227,20 +212,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-302 (positive, expected_terminal: established) —
+# WHAT THIS FLOW CLAIMS (positive, expected terminal `established`):
 # PDUSessionEstablishmentAccept received with Selected PDU session type = IPv4v6 and a
-# PDU address IE that decodes to both an IPv4 address and an IPv6 interface identifier
-#
-# REG-302: "PDUSessionEstablishmentAccept received with Selected PDU session type =
-# IPv4v6 and a PDU address IE that decodes to both an IPv4 address and an IPv6 interface
-# identifier" — thirteen per-step checks carry the IE content, and `established` is the
-# terminal they run on. `rejected_ipv4v6` is the core refusing a dual-stack session.
+# PDU address IE that decodes to both an IPv4 address and an IPv6 interface identifier.
+# Thirteen per-step checks carry the IE content, and `established` is the terminal they
+# run on. `rejected_ipv4v6` is the core refusing a dual-stack session.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

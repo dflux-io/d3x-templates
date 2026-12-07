@@ -12,17 +12,16 @@
 # hn_pubkey is the hex of the 32-byte X25519 public key. The id is 1, not
 # the default 0, so a dropped param cannot look like this flow on the wire.
 #
-# The public key is a test vector, not a production home-network key. The
-# matching private key is only in d3x
-# runik/engine/enrichers_suci_registration_flows_test.go, marked as a test
-# vector. This file carries the public key and not the private key.
+# The public key is a test vector, not a production home-network key. This
+# file carries the public key and not the private key.
 #
-# NOT IN A LAB SUITE
-# ------------------
-# Not listed in gnb-compliance, gnb-security, gnb-sms, pentest-n2, or any
-# other suite scripts/e2e-gnb-run.sh runs. The lab UDM is started without
-# -hn-key, so a lab run would reject this SUCI until the core holds the
-# matching private key. Do not add it to those suites without that key.
+# CORE PREREQUISITE
+# -----------------
+# The core under test must hold the home-network private key that matches
+# hn_pubkey under this key id. A core without it cannot deconceal the SUCI
+# and rejects the registration, so this flow is not part of the gnb-compliance,
+# gnb-security, gnb-sms or pentest-n2 suites. Add it to a suite only where the
+# core is provisioned with that key.
 #
 # The procedure is the short successful registration (the same states as
 # registration_accept_t3512.yaml, without that flow's T3512 checks): an
@@ -96,8 +95,8 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — a successful initial registration. Counts are
-# derived from the FSM, not measured against a core.
+# END-OF-FLOW ASSERTIONS: a successful initial registration. Counts are
+# derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's
 # with a floor, because a retransmission the spec permits must not fail a run

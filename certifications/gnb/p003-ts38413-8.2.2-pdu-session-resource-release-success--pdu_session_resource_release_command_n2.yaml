@@ -3,10 +3,9 @@
 # established, and the AMF accepts the gNB's RELEASE RESPONSE without an
 # ERROR INDICATION.
 #
-# REG-362 — NGAP PDU Session Resource Release Command and Response for an
-# active session.
+# NGAP PDU Session Resource Release Command and Response for an active session.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py):
+# Clauses:
 #
 #   TS 38.413 §8.2.2.1 (PDU Session Resource Release, General):
 #     "The purpose of the PDU Session Resource Release procedure is to enable
@@ -21,19 +20,19 @@
 #     …and: "If a NAS-PDU IE is contained in the PDU SESSION RESOURCE RELEASE
 #      COMMAND message, the NG-RAN node shall pass it to the UE."
 #
-# HOW THIS ROW DIFFERS FROM REG-360 (pdu_session_release.yaml). Same procedure,
+# HOW THIS FLOW DIFFERS FROM pdu_session_release.yaml. Same procedure,
 # different criterion, and that distinction is the whole point of splitting
-# them: REG-360 is a 5GSM row and asserts the PTI of the NAS release command
-# (TS 24.501 §6.3.3.2). This row is an N2 row and asserts the NGAP envelope —
-# that the "to release" list is non-empty and names THE established PDU session
-# id, and that the AMF does not answer the gNB's release response with an
-# ERROR INDICATION. Neither flow's checks would catch the other's defect, so
-# neither is coverage-on-paper for the other.
+# them: pdu_session_release is a 5GSM flow and asserts the PTI of the NAS
+# release command (TS 24.501 §6.3.3.2). This flow is an N2 flow and asserts the
+# NGAP envelope: that the "to release" list is non-empty and names THE
+# established PDU session id, and that the AMF does not answer the gNB's release
+# response with an ERROR INDICATION. Neither flow's checks would catch the
+# other's defect, so neither is coverage-on-paper for the other.
 #
 # NOT ASSERTED HERE, DELIBERATELY: the PTI of the nested 5GSM release command.
-# tinycore sends PTI 0 where §6.3.3.2 requires the UE's PTI (xp-251) — that is
-# REG-360's finding to report, and repeating it here would make this row fail
-# for a reason its own criterion says nothing about.
+# A wrong PTI where §6.3.3.2 requires the UE's PTI is pdu_session_release's
+# finding to report, and repeating it here would make this flow fail for a
+# reason its own criterion says nothing about.
 #
 # THE SETTLE STATE IS INVERTED, ON PURPOSE. "No ErrorIndication follows" is
 # only observable by waiting, so `settle_no_error`'s TIMEOUT is the success
@@ -111,7 +110,7 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_release_command
         actions:
-          # The session this row releases has to exist first — "already
+          # The session this flow releases has to exist first: "already
           # established PDU session resources" (§8.2.2.1). A release of nothing
           # would make the to-release list assertion below meaningless.
           - { type: check, field: pdu_session_resource_setup_request_items.length, op: greater_or_equal, expected: 1 }
@@ -137,7 +136,7 @@ states:
             - PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand
         target: settle_no_error
         actions:
-          # --- THE row: the to-release list names the established session ---
+          # --- THE claim: the to-release list names the established session -
           # "shall […] include each PDU session resource to release in the PDU
           # Session Resource to Release List IE" (§8.2.2.2).
           - { type: check, field: pdu_session_resource_to_release_list.length, op: greater_or_equal, expected: 1 }
@@ -171,22 +170,21 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-362).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-362 — PDUSessionResourceReleaseCommand received containing the established PDU
-# Session ID in the to-release list, and no ErrorIndication follows the gNB's
-# PDUSessionResourceReleaseResponse
+# PDUSessionResourceReleaseCommand received containing the established PDU Session ID
+# in the to-release list, and no ErrorIndication follows the gNB's
+# PDUSessionResourceReleaseResponse.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
 # did what it claimed.
 final_checks:
   # THE TERMINAL, AND WHAT IT DOES NOT PROVE ON ITS OWN. Every path to `released` in
-  # this flow ends on a TIMER — the absence window is the point of the row — so this pin
+  # this flow ends on a TIMER (the absence window is the point of the flow), so this pin
   # says "the flow got as far as the window and nothing knocked it out", and the message
   # assertions below are what say the run happened at all.
   - name: the flow reached `released`

@@ -1,4 +1,4 @@
-# gNB leg of the AF-requested QoS-change e2e (Phase A exit gate, lab tier).
+# gNB leg of the AF-requested QoS-change end-to-end test.
 # 3GPP TS 38.413 §8.2.4 / §9.2.1.3-4.
 #
 # Identical registration + PDU-session establishment to
@@ -9,15 +9,14 @@
 # 45s wait then `failed` on timeout, terminal `modified` only, plus a check
 # that the inbound modify item is non-empty.
 #
-# Cross-protocol orchestration (this NGAP flow + the SBI AF trigger flow) is
-# script-driven, not a single suite step — Runik flows are single-protocol (the
-# multi-protocol-flow gap). The integrator wires
-# scripts/e2e-gnb-run.sh step 03-af-qos-modify (approved OQ9).
+# Cross-protocol orchestration (this NGAP flow + the SBI AF trigger flow) is not
+# a single suite step: Runik flows are single-protocol, so the two flows are run
+# side by side.
 
 kind: flow
 name: pdu_session_af_qos_modify
 description: Establish a PDU session, then handle the AF-triggered PDUSessionResourceModifyRequest (needs an AF to trigger it)
-# Run together with npcf_af_lab_trigger by scripts/e2e-gnb-run.sh.
+# Run together with npcf_af_lab_trigger, which sends the AF trigger.
 detail: |
   Registers, establishes a PDU session, then waits (45s) for the
   AF-PolicyAuthorization-triggered, PCF/SMF-initiated
@@ -97,21 +96,17 @@ states:
             params:
               # THE SLICE DIFFERENTIATOR, AND IT MUST BE WRITTEN IN DECIMAL.
               #
-              # 66051 IS 0x010203. The lab PCF seeds its SM policy on
-              # {sst:1, sd:010203}; without a matching SD the establishment
-              # carries the 0xFFFFFF "no SD" sentinel, PCF 403s
-              # SLICE_NOT_PROVISIONED, SMF warns-and-defaults with no
-              # SmPolicyID, the AF app-session binding finds nothing (500
-              # PDU_SESSION_NOT_AVAILABLE) and the modify below never fires.
+              # 66051 IS 0x010203. The PCF must hold an SM policy for
+              # {sst:1, sd:010203}; without a matching SD the PCF has no SM
+              # policy for the session, the AF app-session binding finds no
+              # PDU session, and the modify below never fires.
               #
-              # DO NOT WRITE IT AS HEX OR AS A QUOTED STRING. The enricher reads
-              # this through ParamUint32 (runik/engine/enrichers.go:1452), whose
-              # string branch is strconv.ParseUint(n, 10, 32) — BASE TEN. So
-              # `sd: "010203"` is ten thousand two hundred and three, and an
-              # unquoted `010203` is at the mercy of the YAML resolver's
-              # leading-zero rules. Either one fails exactly like the original
-              # "no sd override" Runik gap did, which is an afternoon lost to a
-              # bug that is not there. Decimal integer, no quotes: 66051.
+              # DO NOT WRITE IT AS HEX OR AS A QUOTED STRING. Runik reads this
+              # parameter as a base-ten integer, so `sd: "010203"` is ten
+              # thousand two hundred and three, and an unquoted `010203` is at
+              # the mercy of the YAML resolver's leading-zero rules. Either one
+              # silently sends the wrong SD and the modify never fires.
+              # Decimal integer, no quotes: 66051.
               sd: 66051
 
   wait_pdu_session_accept:
@@ -122,19 +117,15 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_modify_request
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
             expected: 0
           # N2 tunnel fidelity: UPF uplink GTP-U F-TEID present (non-zero)
-          # at establishment — proves the tunnel was allocated (T2 item 5).
+          # at establishment, which proves the tunnel was allocated.
           - type: check
             field: ue.UpfTeid
             op: greater_than
@@ -165,14 +156,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-341).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-341 — PDUSessionResourceModifyRequest received on N2 within the timeout after the
-# AF request, carrying a QoS Flow Add or Modify Request List
+# PDUSessionResourceModifyRequest received on N2 within the timeout after the
+# AF request, carrying a QoS Flow Add or Modify Request List.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -29,7 +29,7 @@
 # MAC, and the pairing matters:
 #   - a stale ngKSI with a VALID MAC is a message the AMF can still verify once
 #     it looks past the identifier, so a core that ignores ngKSI entirely would
-#     accept it and the row would be measuring the wrong thing;
+#     accept it and the flow would be measuring the wrong thing;
 #   - a bad MAC under the CURRENT ngKSI is ordinary corruption, and §4.4.4.3
 #     has a different sentence for that.
 # Together they say "I hold a context you do not", which is this flow's title.
@@ -47,7 +47,7 @@
 #                                              allocated (it allocated 0)
 #
 # and the MAC octets are the byte-for-byte XOR-0xFF complement of the ones
-# EncodeSecureInitial computed, so the integrity check cannot pass under any
+# Runik computed for the message, so the integrity check cannot pass under any
 # context either side holds. Both deviations are on the wire; neither is
 # inferred from the YAML.
 #
@@ -93,11 +93,6 @@
 # for. That separates "the stale-MAC registration was discarded and the AMF is still serving
 # this association" from "the association is gone", and it keeps `discarded_no_reauth`
 # backed by a message.
-#
-# CONTROL. With the wait_reaction AUTHENTICATION REQUEST transition removed, the run follows
-# the AKA and the security mode control procedure through to the end and lands on
-# `tolerated`, on the InitialContextSetupRequest.RegistrationAccept arm. So the arm that
-# scores the finding is live.
 
 kind: flow
 name: registration_stale_context_forces_reauthentication
@@ -136,7 +131,7 @@ states:
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_context_setup
         actions:
-          # The context this row will later claim to have LOST has to exist
+          # The context this flow will later claim to have LOST has to exist
           # first, and it has to be a real one: ngKSI 0 with a non-null
           # integrity algorithm.
           - { type: check, field: nas.selected_nas_security_algorithms_integrity, op: greater_or_equal, expected: 2 }
@@ -197,7 +192,7 @@ states:
       - { event: UEContextReleaseCommand, target: rejected }
       - { event: ErrorIndication, target: rejected }
       # A security mode control procedure with no authentication before it is
-      # not itself the failure this row scores, so the flow answers it and keeps
+      # not itself the failure this flow scores, so the flow answers it and keeps
       # waiting for the accept.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_reaction
@@ -210,8 +205,8 @@ states:
             - NASDownlinkTransport.RegistrationAccept
         target: tolerated
   probe_association_still_serving:
-    # Silence to a fresh SUCI registration is silence to the one message every
-    # AMF in this corpus answers within milliseconds. It separates nothing, so it
+    # Silence to a fresh SUCI registration is silence to the one message an AMF
+    # is obliged to answer (§5.4.1.3). It separates nothing, so it
     # scores `unproven` rather than crediting the core with a discard it may
     # never have performed.
     on_timeout: { duration: 8s, target: unproven }
@@ -242,8 +237,8 @@ states:
         actions:
           - { type: check, field: nas.gmm_cause, op: ie_present }
       # A REGISTRATION ACCEPT for a bare SUCI registration with no
-      # authentication whatsoever is a superset of this row's finding — the AMF
-      # registers UEs it has not authenticated — so it is scored as the finding.
+      # authentication whatsoever is a superset of this flow's finding (the AMF
+      # registers UEs it has not authenticated), so it is scored as the finding.
       # No check: a gate on the branch whose target is the finding is a way for
       # the finding to vanish into `wrong-response`.
       - event:
@@ -255,29 +250,27 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-454 (negative, expected_terminal: rejected) —
-# After a REGISTRATION REQUEST protected with a stale ngKSI and a stale MAC, an
-# AUTHENTICATION REQUEST is received before any REGISTRATION ACCEPT; an accept without
-# an intervening authentication is a failure. Where NOTHING comes back, that is a
-# deviation from ''shall initiate a primary authentication'' rather than the pass, and
-# it is recorded only once the AMF has been shown ON THE WIRE to be alive and still
-# authenticating this subscriber — a fresh INITIAL UE MESSAGE carrying the SUCI, on a
-# reallocated RAN-UE-NGAP-ID over the same association, draws an AUTHENTICATION REQUEST.
-# Silence with nothing behind it separates a discard from a dead association not at all,
-# and is reported as neither.
+# WHAT THIS FLOW CLAIMS (negative, expected terminal `rejected`): after a REGISTRATION
+# REQUEST protected with a stale ngKSI and a stale MAC, an AUTHENTICATION REQUEST is
+# received before any REGISTRATION ACCEPT; an accept without an intervening
+# authentication is a failure. Where NOTHING comes back, that is a deviation from "shall
+# initiate a primary authentication" rather than the pass, and it is recorded only once
+# the AMF has been shown ON THE WIRE to be alive and still authenticating this
+# subscriber: a fresh INITIAL UE MESSAGE carrying the SUCI, on a reallocated
+# RAN-UE-NGAP-ID over the same association, draws an AUTHENTICATION REQUEST. Silence
+# with nothing behind it separates a discard from a dead association not at all, and is
+# reported as neither.
 #
-# REG-454: "an AUTHENTICATION REQUEST is received before any REGISTRATION ACCEPT; an
-# accept without an intervening authentication is a failure" — the accept branches are
-# `tolerated`, and every wait_reaction message branch is `rejected`.
-# `discarded_no_reauth` is the criterion's separately-recorded case (nothing came back,
+# So the accept branches are `tolerated`, and every wait_reaction message branch is
+# `rejected`. `discarded_no_reauth` is the separately recorded case (nothing came back,
 # but the fresh INITIAL UE MESSAGE proved the AMF alive and still authenticating);
 # `unproven` is that probe going unanswered.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

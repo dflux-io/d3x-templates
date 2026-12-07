@@ -9,7 +9,7 @@
 #
 # The window asks for UDP itself (uplane_start `protocol: udp`), whatever the
 # gNB's configured probe protocol is. The target is gnb.uplane.target_addr6 on
-# port 5001 (the d3x lab's `dn` runs `rk server uspace -protocol udp`).
+# port 5001 (a host on the data network running `rk server uspace -protocol udp`).
 kind: flow
 name: pdu_session_ipv6_udp6
 description: IPv6 PDU session user plane over UDP — after the Router Advertisement configures the UE's address, UDP over IPv6 to the data network is echoed back through the UPF (YAML)

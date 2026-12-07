@@ -1,6 +1,6 @@
-# REG-823 — a RAN CONFIGURATION UPDATE the AMF cannot accept must be REFUSED with a cause.
+# A RAN CONFIGURATION UPDATE the AMF cannot accept must be REFUSED with a cause.
 #
-# Clauses, retrieved with matrix/scripts/spec-clause.py 38.413 <clause>:
+# Clauses (TS 38.413):
 #
 #   §8.7.2.3 (RAN Configuration Update, Unsuccessful Operation) "If the AMF cannot accept the
 #            update it shall respond with a RAN CONFIGURATION UPDATE FAILURE message and
@@ -8,19 +8,14 @@
 #
 #   §9.2.6.6 (RAN CONFIGURATION UPDATE FAILURE) makes Cause mandatory and Time to Wait optional;
 #            Time to Wait is an ENUMERATED (v1s, v2s, v5s, v10s, v20s, v60s), so a present value
-#            decodes into 0..5 and an absent one is modelled as -1
-#            (proto/ngap5g: NGAPRANConfigurationUpdateFailure{TimeToWait: -1}).
+#            decodes into 0..5 and an absent one is reported as -1.
 #
 # WHAT IS ON THE WIRE. A RAN CONFIGURATION UPDATE carrying a Supported TA List that advertises
-# TAC 7 broadcasting PLMN 999/99 — the MCC TS 23.003 §12.1 reserves for test networks, so no
-# core under test can legitimately serve it — with S-NSSAI SST 3. The list is APER-encoded by
-# the flow's own sender (RANConfigurationUpdateAdvertisedTAs,
-# runik/engine/enrichers_ngap_ifmgmt.go) and the encoding is pinned by a round-trip test
-# through ngap5g.DecodeSupportedTAList — the very function the AMF parses this IE with
-# (tinycore/amf/config_update.go) — so "the violation is on the wire" is a measured claim,
-# not a YAML-level intention. The deviation lives in the flow rather than in a gNB config file
-# for the reason REG-804 exists to teach: a probe whose deviation lives elsewhere can silently
-# stop deviating.
+# TAC 7 broadcasting PLMN 999/99 (the MCC TS 23.003 §12.1 reserves for test networks, so no
+# core under test can legitimately serve it) with S-NSSAI SST 3. Runik APER-encodes the list
+# from the send params below, so the violation is on the wire, not only a YAML-level
+# intention. The deviation lives in the flow rather than in a gNB config file because a probe
+# whose deviation lives elsewhere can silently stop deviating.
 #
 # WHAT A CONFORMANT AMF DOES: refuse. §8.7.2.3 gives it no discretion once it "cannot accept the
 # update", and an AMF that serves only PLMN 001/01 cannot accept a configuration whose only
@@ -28,20 +23,13 @@
 # operator it has no relationship with, on a slice it does not run.
 #
 # SUCCESS terminal = `rejected`. `updated` is a FAILURE terminal and is named explicitly so the
-# trace records WHICH failure occurred — an accepted unserviceable configuration, not silence.
+# trace records WHICH failure occurred: an accepted unserviceable configuration, not silence.
 #
-# MEASURED against tinycore 2026-08-11: RAN CONFIGURATION UPDATE ACKNOWLEDGE, terminal
-# `updated`. tinycore's handleRANConfigUpdate applies whatever decodes and answers Failure ONLY
-# when the TA list fails to decode or the association cannot be resolved — there is no
-# acceptance decision about PLMN or slice anywhere in it. This is the same absent-admission-
-# control finding as xp-257 (the AMF accepts NG SETUP from ANY PLMN and constructs
-# NGSetupFailure nowhere), one procedure over. The evidence that it is an ABSENT DECISION rather
-# than a DISAGREEMENT about this particular PLMN: the acceptance run below, which advertises the
-# PLMN and slice the AMF DOES serve, is answered identically — same ACKNOWLEDGE, same 7 bytes.
-#
-# ACCEPTANCE TEST (the row must be able to report the other terminal): re-run with
-# `plmn_mcc: '001' / plmn_mnc: '01' / slice_ssts: "1"` — the served configuration — and the
-# probe stops being a violation. Recorded in the batch report.
+# CONTROL (the flow must be able to report the other terminal): re-run with
+# `plmn_mcc: '001' / plmn_mnc: '01' / slice_ssts: "1"`, the served configuration, and the
+# probe stops being a violation. If the AMF answers the probe and the control identically
+# with an ACKNOWLEDGE, it makes no acceptance decision about PLMN or slice at all, rather
+# than disagreeing about this particular PLMN.
 
 kind: flow
 name: ran_config_update_unserved_plmn_refused
@@ -77,7 +65,7 @@ states:
         target: wait_ng_setup_response
         actions:
           # An ordinary NG Setup first: §8.7.2 updates the configuration of an
-          # association that has one, and the row's sendables name it. This
+          # association that has one, and this flow's claim depends on it. This
           # request is the gNB's real configuration — only the UPDATE deviates.
           - type: send
             message: NGSetupRequest
@@ -99,13 +87,13 @@ states:
               plmn_mnc: '99'
               tacs: "7"
               slice_ssts: "3"
-      # The AMF refused the ordinary NG Setup — this row cannot say anything
+      # The AMF refused the ordinary NG Setup, so this flow cannot say anything
       # about the update procedure on an association that was not set up.
       - event: NGSetupFailure
         target: failed
 
   wait_config_update_answer:
-    # Row budget is 15s. Silence is a failure: §8.7.2.2 and §8.7.2.3 give the
+    # Silence is a failure: §8.7.2.2 and §8.7.2.3 give the
     # AMF exactly two answers to this message and neither of them is nothing.
     on_timeout:
       duration: 8s
@@ -117,7 +105,7 @@ states:
           # Cause is mandatory (§9.2.6.6).
           - { type: check, field: cause, op: not_empty }
           # "a Time to Wait IE, if present, decodes to an enumerated value":
-          # -1 is the model's ABSENT, 0..5 are the six enumerated values
+          # -1 means ABSENT, 0..5 are the six enumerated values
           # (v1s..v60s). Anything outside that range is a decode that did not
           # land on the enumeration.
           - { type: check, field: time_to_wait, op: greater_or_equal, expected: -1 }
@@ -131,20 +119,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-823 (negative, expected_terminal: rejected) —
+# WHAT THIS FLOW CLAIMS (negative, expected terminal: rejected):
 # RANConfigurationUpdateFailure received with a non-empty Cause IE when the update
 # advertises a PLMN or slice the AMF does not serve; a Time to Wait IE, if present,
-# decodes to an enumerated value
-#
-# REG-823: "RANConfigurationUpdateFailure received with a non-empty Cause IE when the
-# update advertises a PLMN or slice the AMF does not serve." `updated` is the AMF
-# acknowledging a configuration it should have refused.
+# decodes to an enumerated value. `updated` is the AMF acknowledging a configuration it
+# should have refused.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

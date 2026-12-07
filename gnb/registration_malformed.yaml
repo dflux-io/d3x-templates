@@ -91,15 +91,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-123).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-123 — Either a RegistrationReject arrives, or nothing arrives and a subsequent
-# well-formed registration on a new RAN-UE-NGAP-ID still succeeds — proving the AMF
-# survived
+# The claim: either a RegistrationReject arrives, or nothing arrives and a subsequent
+# well-formed registration on a new RAN-UE-NGAP-ID still succeeds, proving the AMF
+# survived.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

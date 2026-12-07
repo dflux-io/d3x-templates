@@ -1,17 +1,14 @@
 # PDU Session Modification Request for a PSI the AMF has no routing context for.
 #
-# tinycore/amf/ul_nas_sm_test.go
-# TestULNASTransport_ModificationRequestUnknownPsi_NotForwarded: the request
-# is sent back with 5GMM cause #90 (TS 24.501 §5.4.5.3.2 case e) and does not
-# create a session. The AMF keys that decision on the nested 5GSM message
-# not being an establishment request (handleULNASTransport), so the request
-# type IE is not what this row has to set. PDUSessionModificationRequest is
-# the message the enricher can send; it leaves request type unset, and that
-# still takes the no-routing path.
+# The conformant answer: the request is sent back with 5GMM cause #90
+# (TS 24.501 §5.4.5.3.2 case e) and no session is created. The nested 5GSM
+# message is not an establishment request, so the request type IE is not what
+# this flow has to set. Runik sends PDUSessionModificationRequest with request
+# type unset.
 #
-# THE EVENT NAME is the one the resolver emits when a DL NAS TRANSPORT carries
-# a non-zero 5GMM cause: NASDownlinkTransport.DLNASTransport.PayloadNotForwarded
-# (runik/engine/event_resolver.go). The cause itself is nas.gmm_cause.
+# THE EVENT NAME is the one Runik reports when a DL NAS TRANSPORT carries
+# a non-zero 5GMM cause: NASDownlinkTransport.DLNASTransport.PayloadNotForwarded.
+# The cause itself is nas.gmm_cause.
 # Silence is `failed` — the timeout is not a pass. A core that instead sets
 # up a session ends in `session_created`, which is not a pass either.
 kind: flow
@@ -73,8 +70,8 @@ states:
           - { type: check, field: ue.AmfUeNgapId, op: not_empty }
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
-          # PSI 5 matches the unit test and is not a session this flow
-          # established. The enricher publishes it as pdu_modify_session_id.
+          # PSI 5 is not a session this flow established. Runik publishes it
+          # as pdu_modify_session_id.
           - { type: send, message: PDUSessionModificationRequest, params: { pdu_session_id: 5 } }
 
   wait_not_forwarded:
@@ -86,7 +83,7 @@ states:
         actions:
           - { type: check, field: nas.gmm_cause, op: equals, expected: 90 }
           - { type: check, field: nas.pdu_session_id, op: equals, expected: "{{ue.Params.pdu_modify_session_id}}" }
-      # The bug this row exists for: the AMF created a session instead of
+      # The defect this flow exists for: the AMF created a session instead of
       # sending the request back. Not a pass.
       - event: PDUSessionResourceSetupRequest
         target: session_created

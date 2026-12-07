@@ -1,7 +1,6 @@
-# Registration immediately after a completed de-registration succeeds cleanly
-# (register row REG-185).
+# Registration immediately after a completed de-registration succeeds cleanly.
 #
-# CLAUSES (retrieved with matrix/scripts/spec-clause.py, not recalled).
+# CLAUSES.
 #
 #   TS 24.501 §5.3.3 — "The AMF shall assign a new 5G-GUTI for a particular UE:
 #   a) during a successful initial registration procedure; …" and "The purpose
@@ -14,21 +13,19 @@
 #   update procedure, the AMF shall include in the REGISTRATION ACCEPT message
 #   the new assigned 5G-GUTI together with the assigned TAI list."
 #
-# WHAT THIS ROW IS FOR, AS DISTINCT FROM `deregistration`.
-# `deregistration` (REG-174) ends when the context is released and asserts
-# nothing about what the AMF is able to do NEXT. The interesting failure this
-# row catches is state left behind by the de-registration: an AUSF or AMF that
-# purged something it should have kept, or kept something it should have purged,
-# shows up as the immediately following registration being rejected, hanging, or
-# — most quietly of all — being answered with the SAME 5G-GUTI the de-registered
-# session had. That last one is a linkability defect: the whole point of the
-# temporary identity is that an observer cannot tie two sessions of one
-# subscriber together, and re-issuing the value across a de-registration
-# boundary hands them exactly that link.
-#
-# xp-208 is why this row is P0 rather than a nicety: a detached SUPI-keyed AUSF
-# purge that deleted the NEXT registration's auth context cost four agents
-# across three waves to find, and it lives precisely in this seam.
+# WHAT THIS FLOW IS FOR, AS DISTINCT FROM `deregistration`.
+# `deregistration` ends when the context is released and asserts nothing about
+# what the AMF is able to do NEXT. The interesting failure this flow catches is
+# state left behind by the de-registration: an AUSF or AMF that purged something
+# it should have kept, or kept something it should have purged, shows up as the
+# immediately following registration being rejected, hanging, or, most quietly
+# of all, being answered with the SAME 5G-GUTI the de-registered session had.
+# That last one is a linkability defect: the whole point of the temporary
+# identity is that an observer cannot tie two sessions of one subscriber
+# together, and re-issuing the value across a de-registration boundary hands
+# them exactly that link. A purge keyed on the SUPI that runs after the
+# de-registration can also delete the NEXT registration's authentication
+# context, and that failure lives precisely in this seam.
 #
 # WHAT THE CHECKS ASSERT.
 #   * "succeeds cleanly" is asserted as the SHAPE of phase 2 — the flow only
@@ -41,16 +38,10 @@
 #     from the phase-1 accept.
 #
 # THE TRAP IN THAT LAST CHECK: `not_contains` PASSES ON A MISSING FIELD
-# (evaluateCheck in runik/engine/action_executor.go treats absence as vacuously
-# satisfied). An accept with no 5G-GUTI IE at all would slip through it. That is
-# why the inequality is preceded by `nas.guti ie_present`, `identity_type equals
-# 2` and `nas.guti.tmsi_5g ie_present`, every one of which fails on absence.
-#
-# MEASURED AGAINST tinycore 2026-08-11: PASS, terminal `re_registered`. The two
-# 5G-TMSIs were different in every run. ACCEPTANCE TEST for the inequality:
-# flipping it to `contains` (scratchpad only, not committed) FAILED with
-# `nas.guti.tmsi_5g contains Ujl5yw== (actual=h6XRtg==)`, so the check reads two
-# genuinely different live values and can report the other verdict.
+# (Runik treats absence as vacuously satisfied). An accept with no 5G-GUTI IE at
+# all would slip through it. That is why the inequality is preceded by
+# `nas.guti ie_present`, `identity_type equals 2` and `nas.guti.tmsi_5g
+# ie_present`, every one of which fails on absence.
 kind: flow
 name: registration_after_deregistration
 description: Register, de-register, then register again; assert the second registration completes and is assigned a different 5G-GUTI (YAML)
@@ -114,7 +105,7 @@ states:
           - { type: send, message: DeregistrationRequest }
 
   # The de-registration must actually COMPLETE before phase 2 starts, or this
-  # row is testing a re-registration racing a teardown rather than one that
+  # flow is testing a re-registration racing a teardown rather than one that
   # follows it. Both orderings the spec permits are handled: some AMFs send
   # DEREGISTRATION ACCEPT then the release, some go straight to the release.
   wait_dereg_reaction:
@@ -153,7 +144,7 @@ states:
         actions:
           - { type: check, field: amf_ue_ngap_id, op: not_empty }
           - { type: send, message: AuthResponse }
-      # A refusal right after de-registration is the defect this row hunts.
+      # A refusal right after de-registration is the defect this flow hunts.
       - { event: NASDownlinkTransport.RegistrationReject, target: re_registration_rejected }
 
   wait_reg2_security_mode:
@@ -173,7 +164,7 @@ states:
         target: re_registered
         actions:
           - { type: check, field: security_key, op: not_empty }
-          # THE row assertions — the presence trio guards the inequality from
+          # THE claim's assertions: the presence trio guards the inequality from
           # passing vacuously on an omitted 5G-GUTI IE. See the header.
           - { type: check, field: nas.guti, op: ie_present }
           - { type: check, field: nas.guti.identity_type, op: equals, expected: 2 }
@@ -187,20 +178,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-185 (positive, expected_terminal: re_registered) —
-# The second registration reaches RegistrationAccept and its nas.guti differs from the
-# one assigned before de-registration
-#
-# REG-185: "The second registration reaches RegistrationAccept and its nas.guti differs
-# from the one assigned before de-registration." The accept is the only route into
+# WHAT THIS FLOW CLAIMS (positive, expected terminal: re_registered): the second
+# registration reaches RegistrationAccept and its nas.guti differs from the one
+# assigned before de-registration. The accept is the only route into
 # `re_registered` and the "differs" half is a per-step check. `re_registration_rejected`
 # is a REGISTRATION REJECT for a subscriber that had just de-registered cleanly.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

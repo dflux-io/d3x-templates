@@ -1,7 +1,7 @@
-# REG-350 — the UE asks for a different PDU session, and the answer comes back
-# under the transaction the UE opened.
+# The UE asks for a different PDU session, and the answer comes back under the
+# transaction the UE opened.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES.
 #
 #   TS 24.501 §6.4.2.2 — "The UE shall allocate a PTI value currently not used
 #   and shall set the PTI IE of the PDU SESSION MODIFICATION REQUEST message to
@@ -12,7 +12,7 @@
 #   shall perform the network-requested PDU session modification procedure as
 #   specified in subclause 6.3.2."
 #
-#   TS 24.501 §6.3.2.2 — the sentence this row exists for, verbatim: "If the
+#   TS 24.501 §6.3.2.2, the sentence this flow exists for, verbatim: "If the
 #   network-requested PDU session modification procedure is triggered by a
 #   UE-requested PDU session modification procedure, the SMF shall set the PTI
 #   IE of the PDU SESSION MODIFICATION COMMAND message to the PTI of the PDU
@@ -25,23 +25,16 @@
 #   responds with 5GSM STATUS #47 "PTI mismatch" instead of completing.
 #
 #   TS 24.501 §9.6 — the PTI is the third octet of every 5GSM message, which is
-#   how stashInner5GSMHeader can read it out of the payload container without a
-#   per-message type switch.
+#   how Runik reads it out of the payload container without a per-message type
+#   switch.
 #
 # THE ASSERTION IS FIELD-TO-FIELD AND BOTH ENDS ARE REAL. The left-hand side is
-# ue.Params.sm_pti — the third octet of the 5GSM message the CORE sent, read off
-# the wire by stashInner5GSMHeader. The right-hand side is
-# ue.Params.pdu_modify_pti — the value THIS UE allocated, published by
-# EnrichPDUSessionModificationRequest at the moment it built the request. Neither
-# is a constant written twice in this file, which is the failure mode a
-# `equals 3` would have: it passes just as happily when the enricher and the
-# template are both wrong.
-#
-# WHY THE ROW COULD NOT BE WRITTEN BEFORE #248. Two independent gaps.
-# PDUSessionModificationRequest / Complete existed in the codec with no
-# sendable, so nothing could open the transaction or close it; and the `nas.`
-# namespace resolves the OUTER DL NAS TRANSPORT, whose payload container is an
-# opaque byte string, so the PTI of the inner COMMAND was invisible to any check.
+# ue.Params.sm_pti, the third octet of the 5GSM message the CORE sent, read off
+# the wire by Runik. The right-hand side is ue.Params.pdu_modify_pti, the value
+# THIS UE allocated, which Runik records at the moment it builds the request.
+# Neither is a constant written twice in this file, which is the failure mode a
+# `equals 3` would have: it passes just as happily when the request Runik built
+# and the template are both wrong.
 #
 # ---------------------------------------------------------------------------
 # THE ONE THING THIS FLOW CANNOT SEE, STATED UP FRONT.
@@ -52,19 +45,16 @@
 # conformant roads to the UE: a DOWNLINK NAS TRANSPORT, or the per-item NAS-PDU
 # IE of a PDU SESSION RESOURCE MODIFY REQUEST (TS 38.413 §9.3.3.4).
 #
-# Runik decodes only the first. extractNasPdu() names six NGAP message
-# types and NGAPPduSessionResourceModifyRequest is not among them, and unlike
-# the SETUP request there is no per-item NAS decode for the MODIFY request — so
-# on that road ue.Params.sm_pti is never written, the COMMAND's PTI is not
-# readable, and EnrichPDUSessionModificationComplete has no transaction to
-# answer and refuses (correctly — an answer under an invented PTI is §7.3.1's
-# "does not match any PTI in use").
+# Runik decodes only the first. It does not decode the per-item NAS-PDU of a
+# PDU SESSION RESOURCE MODIFY REQUEST, so on that road ue.Params.sm_pti is never
+# written, the COMMAND's PTI is not readable, and Runik has no transaction to
+# answer with a COMPLETE and refuses to send one (correctly: an answer under an
+# invented PTI is §7.3.1's "does not match any PTI in use").
 #
 # This flow therefore gives that road its OWN terminal, `command_carried_on_n2`,
 # rather than letting it look like a timeout or a core defect. Reaching it means
-# THE HARNESS could not read the answer, not that the core failed to send one,
-# and the terminal name says so. Closing it is a codec change and has not been
-# done.
+# RUNIK could not read the answer, not that the core failed to send one, and the
+# terminal name says so.
 #
 # The DL NAS TRANSPORT road is the expected one HERE specifically because this
 # probe asks for no resource change: the request carries a PTI and nothing else,
@@ -82,24 +72,23 @@
 #     arrived, precisely because PTI 0 means "no procedure transaction identity
 #     assigned" and PDU session identity 0 means "none assigned" — both real
 #     values a core can send. A check on them before one arrives MISSES.
-#   * `not_empty` on a raw ue.Params path — not used. ue.Params.* resolves the
-#     raw Go value, so `not_empty` there degrades to `exists` on a zero. Every
-#     numeric assertion below is `equals` or `greater_than`.
-#   * pkt_tx — no user-plane leg in this row.
+#   * `not_empty` on a raw ue.Params path: not used. ue.Params.* resolves to a
+#     raw number, so `not_empty` there does not fail on a zero. Every numeric
+#     assertion below is `equals` or `greater_than`.
+#   * pkt_tx: no user-plane leg in this flow.
 #   * zero checks evaluated — impossible: all three non-`failed` terminals are
 #     reached through transitions carrying checks (6, 4 and 2 respectively).
 #
 # NOT A BARE TIMER: every non-`failed` terminal is reached by a message
 # arriving. Every on_timeout targets `failed`.
 #
-# TINYCORE'S ANSWER IS THE REJECT. Its SMF answers this UE-requested PDU SESSION
+# THE REJECT IS ALSO A PASS. An SMF may answer this UE-requested PDU SESSION
 # MODIFICATION REQUEST with a PDU SESSION MODIFICATION REJECT, 5GSM cause #32
-# "service option not supported", under the UE's PTI
-# (tinycore/e2e TestSplitModificationRequestAnsweredBySmf).
+# "service option not supported", under the UE's PTI.
 # `modification_rejected` is a pass when that cause is #32 and the PTI matches.
 # A reject with any other cause fails the cause check. Silence times out to
-# `failed`. REG-350's claim — a MODIFICATION COMMAND whose PTI is the one the UE
-# allocated — stays true of the `modified` path, which is still a pass.
+# `failed`. The flow's claim, a MODIFICATION COMMAND whose PTI is the one the UE
+# allocated, stays true of the `modified` path, which is still a pass.
 
 kind: flow
 name: pdu_session_ue_requested_modify
@@ -140,8 +129,8 @@ states:
         actions:
           # Uplink NAS is pending after registration — the establishment request
           # AND the modification request below — so the FOR bit must say so
-          # (TS 24.501 §9.11.3.7). PreparseFSM enforces this for
-          # PDUSessionModificationRequest.
+          # (TS 24.501 §9.11.3.7). Runik checks this for
+          # PDUSessionModificationRequest when it loads the flow.
           - { type: send, message: InitialUEMessage, params: { follow_on_request: true } }
 
   wait_auth_request:
@@ -181,8 +170,8 @@ states:
         target: wait_modification_command
         actions:
           # There is a session to modify, and it is the one the request will
-          # name. `greater_than 0`, never `not_empty`: these resolve to raw Go
-          # values and `any(uint32(0)) != any(float64(0.0))`.
+          # name. `greater_than 0`, never `not_empty`: these are numbers, and
+          # the check must fail on 0.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - type: send
@@ -190,8 +179,8 @@ states:
             message_body: |
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
           # THE PROBE. §6.4.2.2: the UE allocates a PTI currently not used. 3 is
-          # the enricher's default and is deliberately not 1 or 2, which the
-          # establishment and release enrichers already spend — two live
+          # Runik's default and is deliberately not 1 or 2, which Runik's
+          # establishment and release requests already use. Two live
           # transactions under one PTI would make the COMMAND ambiguous, which
           # is the thing §7.3.1 exists to prevent. The allocated value is
           # published as ue.Params.pdu_modify_pti.
@@ -218,21 +207,20 @@ states:
           - { type: check, field: ue.Params.sm_message_type, op: equals, expected: 203 }
           # ...about the session the UE asked about.
           - { type: check, field: ue.Params.sm_pdu_session_id, op: equals, expected: "{{ue.Params.pdu_modify_session_id}}" }
-          # ---- THE ROW. TS 24.501 §6.3.2.2: the COMMAND carries the PTI of the
+          # ---- THE CLAIM. TS 24.501 §6.3.2.2: the COMMAND carries the PTI of the
           # REQUEST that triggered it. Both operands are real observations —
           # one off the wire, one the UE's own allocation. ----
           - { type: check, field: ue.Params.sm_pti, op: equals, expected: "{{ue.Params.pdu_modify_pti}}" }
           # And the transaction is CLOSED, which is what lets the SMF commit the
-          # new rules (§6.4.2.3 -> §6.3.2.3). The enricher reads the PTI back
-          # from the command rather than assuming one.
+          # new rules (§6.4.2.3 -> §6.3.2.3). Runik reads the PTI back from the
+          # command rather than assuming one.
           - { type: send, message: PDUSessionModificationComplete }
 
-      # TinyCore's answer. Cause #32 and the UE's PTI are a pass. Any other
+      # The reject answer. Cause #32 and the UE's PTI are a pass. Any other
       # 5GSM cause fails the check below; silence is the timeout, `failed`.
-      # gsm_cause is the field on the inner reject. The check path is the one
-      # the other 5GSM reject rows use — stashInner5GSMHeader stores the
-      # header (sm_pti / sm_message_type / sm_pdu_session_id) and does not
-      # store a cause.
+      # gsm_cause is the field on the inner reject, the same path the other
+      # 5GSM reject flows use: Runik keeps only the 5GSM header (sm_pti /
+      # sm_message_type / sm_pdu_session_id) in ue.Params, not the cause.
       - event: NASDownlinkTransport.DLNASTransport.PDUSessionModificationReject
         target: modification_rejected
         actions:
@@ -263,16 +251,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# REG-350's claim stays the `modified` path: a PDUSessionModificationCommand whose
-# PTI equals the PTI the UE used in its PDUSessionModificationRequest. TinyCore does
-# not take that path. Its answer is the reject (cause #32, same PTI), and
-# `modification_rejected` is a pass for that answer. `command_carried_on_n2` is the
-# command inside a PDU Session Resource Modify Request — a delivery this FSM cannot
-# read the PTI on — and it is not a pass. A reject with any other cause fails the
-# cause check (checks_failed), and silence is `failed`.
+# WHAT THIS FLOW CLAIMS: the `modified` path, a PDUSessionModificationCommand whose
+# PTI equals the PTI the UE used in its PDUSessionModificationRequest. The reject
+# (cause #32, same PTI) is also a pass, as `modification_rejected`.
+# `command_carried_on_n2` is the command inside a PDU Session Resource Modify Request,
+# a delivery this FSM cannot read the PTI on, and it is not a pass. A reject with any
+# other cause fails the cause check (checks_failed), and silence is `failed`.
 #
 # Both pass paths are pinned via or_metric, so requiring `modified` equals 1 does
 # not fail the reject path. checks_total is a FLOOR: the reject path runs 9 checks

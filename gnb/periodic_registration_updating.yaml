@@ -4,7 +4,7 @@
 # 5G-GUTI), goes CM-IDLE via gNB-initiated release, then drives a second
 # RegistrationRequest with 5GS registration type = periodic updating,
 # identified by the stored 5G-GUTI and integrity-protected over the NAS context
-# (RegistrationUpdate enricher, registration_type=3).
+# (the RegistrationUpdate send with registration_type=3).
 #
 # Event-level assertion only (decoded-NAS IE assertion is not supported): the AMF
 # must engage deterministically. Terminals: `updated` (RegistrationAccept),
@@ -89,23 +89,20 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-156 (positive, expected_terminal: updated) — A
-# RegistrationAccept is received in response to the periodic update, or the AMF re-
-# verifies the identity and then accepts
-#
-# REG-156: "A RegistrationAccept is received in response to the periodic update, or the
-# AMF re-verifies the identity and then accepts." The accept is the only route into
+# WHAT THIS FLOW CLAIMS (positive, expected terminal: updated): a RegistrationAccept
+# is received in response to the periodic update, or the AMF re-verifies the identity
+# and then accepts. The accept is the only route into
 # `updated`. NOTE ON `reaction`: it collects the re-verification messages
 # (AUTHENTICATION REQUEST, SECURITY MODE COMMAND, IDENTITY REQUEST) AND a REGISTRATION
-# REJECT, and it TERMINATES on them — so it can neither satisfy the criterion's second
+# REJECT, and it TERMINATES on them, so it can neither satisfy the claim's second
 # leg (which requires the accept that follows) nor separate it from the reject the
-# criterion forbids. Pinning it would be pinning a mixture.
+# claim forbids. Pinning it would be pinning a mixture.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

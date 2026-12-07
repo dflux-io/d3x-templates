@@ -1,7 +1,7 @@
 # After SECURITY MODE COMPLETE, all subsequent NAS is integrity
 # protected AND ciphered.
 #
-# TS 24.501 §5.4.2.4 (retrieved, operative sentence verbatim):
+# TS 24.501 §5.4.2.4 (operative sentence verbatim):
 #
 #   "The AMF shall, upon receipt of the SECURITY MODE COMPLETE message, stop
 #    timer T3560. From this time onward the AMF shall integrity protect and
@@ -22,15 +22,15 @@
 #
 # WHY nas.security.* AND NOT nas.header.security_header_type
 # ----------------------------------------------------------
-# DecodeSecure strips the outer header before the inner message is decoded, so
-# nas.header.security_header_type is ALWAYS the inner plaintext value. A flow
+# Runik strips the outer security header before the inner message is decoded,
+# so nas.header.security_header_type is ALWAYS the inner plaintext value. A flow
 # that asserted on it would pass against an AMF that sent the REGISTRATION
-# ACCEPT in the clear — which is the whole failure mode this row exists to
+# ACCEPT in the clear, which is the whole failure mode this flow exists to
 # detect. nas.security.* is the outer header read straight off the wire.
 #
 # "DECRYPTS AND VERIFIES UNDER THE NEWLY ACTIVATED CONTEXT" is asserted as three
 # independent facts, not one:
-#   - mac_verified: DecodeSecure recomputed the MAC under KNASint of the context
+#   - mac_verified: Runik recomputed the MAC under KNASint of the context
 #     activated by the SMC and it matched in constant time;
 #   - the inner message_type is 0x42 (REGISTRATION ACCEPT): the deciphered bytes
 #     parse as the expected 5GMM message, so the decipher produced plaintext and
@@ -95,7 +95,7 @@ states:
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_context_setup
         actions:
-          # The context this row measures must actually exist before
+          # The context this flow measures must actually exist before
           # SECURITY MODE COMPLETE is sent; §5.4.2.4 is anchored on the AMF
           # RECEIVING that message.
           - type: check
@@ -159,15 +159,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-433).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-433 — The REGISTRATION ACCEPT following SECURITY MODE COMPLETE has security header
+# The REGISTRATION ACCEPT following SECURITY MODE COMPLETE has security header
 # type 'integrity protected and ciphered' and decrypts and verifies under the newly
 # activated context.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
