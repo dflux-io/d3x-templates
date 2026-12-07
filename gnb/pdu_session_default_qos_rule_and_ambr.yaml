@@ -2,10 +2,10 @@
 # must carry for the session to have any QoS at all: an authorized default QoS
 # rule on N1, and a PDU Session Aggregate Maximum Bit Rate on N2.
 #
-# REG-316 — Establishment Accept carries an authorized default QoS rule and a
+# Establishment Accept carries an authorized default QoS rule and a
 # Session-AMBR.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py):
+# Clauses:
 #
 #   TS 24.501 §6.4.1.3 (UE-requested PDU session establishment accepted):
 #     "The SMF shall set the Authorized QoS rules IE of the PDU SESSION
@@ -26,22 +26,19 @@
 #
 # THE N2 HALF. The criterion also requires the PDU Session Resource Setup
 # Request Transfer IE to carry a PDU Session Aggregate Maximum Bit Rate
-# (TS 38.413 §9.3.1.20, protocol IE id 130 — what the ngap5g decoder projects
-# as pdu_session.max_bit_rate_DL / _UL). MEASURED on tinycore: DL 5000000000,
-# UL 1000000000. Asserted as `greater_than 0` on both directions, because a
-# rate of zero is an AMBR the gNB cannot schedule with — it is the IE being
-# there in name only.
+# (TS 38.413 §9.3.1.20, protocol IE id 130, which Runik exposes as
+# pdu_session.max_bit_rate_DL / _UL). Asserted as `greater_than 0` on both
+# directions, because a rate of zero is an AMBR the gNB cannot schedule with:
+# it is the IE being there in name only.
 #
-# NOTE — the two AMBRs are NOT the same number and are not asserted to be.
-# The Session-AMBR in the N1 accept (MEASURED on tinycore: unit 6 = Mbps,
-# DL 400 / UL 200) is the UE-facing limit; the N2 PDU Session AMBR is what the
-# gNB enforces. This row asserts each is present and usable on its own side,
-# which is what its criterion says.
+# NOTE: the two AMBRs are NOT the same number and are not asserted to be.
+# The Session-AMBR in the N1 accept is the UE-facing limit; the N2 PDU Session
+# AMBR is what the gNB enforces. This flow asserts each is present and usable
+# on its own side, which is what its criterion says.
 #
-# HARNESS NOTE — the accept's IEs are read from ue.Params, not `nas.*`: the
-# accept rides on the per-item NAS-PDU IE that extractNasPdu() never sees (see
-# pdu_session_setup.yaml). exposePduSessionAcceptParams
-# (runik/engine/enrichers_pdu_session_accept.go) projects the decoded accept
+# HARNESS NOTE: the accept's IEs are read from ue.Params, not `nas.*`. The
+# accept rides on the per-item NAS-PDU IE of the PDU SESSION RESOURCE SETUP
+# REQUEST (see pdu_session_setup.yaml), and Runik decodes it and stores its IEs
 # there, writing -1 for an ABSENT optional IE so "absent" and "zero" stay
 # distinguishable.
 
@@ -150,16 +147,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-316).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-316 — PDUSessionEstablishmentAccept decodes with a non-empty Authorized QoS rules
-# IE containing a rule marked as the default QoS rule, and the
+# PDUSessionEstablishmentAccept decodes with a non-empty Authorized QoS rules IE
+# containing a rule marked as the default QoS rule, and the
 # PDUSessionResourceSetupRequest transfer IE contains a PDU Session Aggregate Maximum
-# Bit Rate
+# Bit Rate.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

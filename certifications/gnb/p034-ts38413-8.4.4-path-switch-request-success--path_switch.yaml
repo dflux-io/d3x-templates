@@ -13,13 +13,13 @@
 # below pins that terminal and only that one. `path_switch_rejected` and
 # `path_switch_error_indicated` are named as transitions so a declining answer
 # is recorded as the AMF's own words instead of falling off the bus into a bare
-# timeout, but they are the two ways the core DECLINES what this positive row
+# timeout, but they are the two ways the core DECLINES what this positive flow
 # requires, not passes.
 #
-# An earlier version of this flow sent the request on the UE's own
-# association, where there was nothing to switch and a refusal (for example
-# an ErrorIndication) was the conformant answer. Sending it on the target
-# association is what lets this flow require the acknowledgement.
+# Sent on the UE's own association, the request would have nothing to switch
+# and a refusal (for example an ErrorIndication) would be the conformant answer.
+# Sending it on the target association is what lets this flow require the
+# acknowledgement.
 
 kind: flow
 name: path_switch
@@ -130,13 +130,9 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_path_switch_response
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -154,22 +150,15 @@ states:
               {
                 "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}"
               }
-          # THE REQUEST LEAVES ON THE TARGET ASSOCIATION, WHICH IS WHAT THIS ROW
+          # THE REQUEST LEAVES ON THE TARGET ASSOCIATION, WHICH IS WHAT THIS FLOW
           # IS ABOUT. An Xn path switch is by definition sent by the TARGET
           # NG-RAN node after the UE has already moved to it over the air
           # (TS 38.413 §8.4.4, TS 23.502 §4.9.1.2) — the 5GC hears nothing until
           # the request arrives on the target's own association.
           #
-          # Without `xn_move` this send went out on the association the UE was
-          # ALREADY on, and a conformant AMF answers that by refusing to switch a
-          # path to where the UE already is. The refusal landed on
-          # `path_switch_rejected`, the `final_checks` pin on
-          # `path_switch_acknowledged` failed, and the row reported `fail` — a
-          # harness defect wearing a core gap's clothes. Six sibling templates
-          # (xn_path_switch_*) were authored with the fix; this one, the oldest,
-          # was left behind. EnrichPathSwitchRequest's own doc comment in
-          # runik/engine/enrichers_ngap_mobility.go names this row's predecessor
-          # as the reason the param exists.
+          # Sent on the association the UE is ALREADY on, the request would
+          # be refused by a conformant AMF, which does not switch a path to
+          # where the UE already is. That refusal is not what this flow tests.
           #
           # `xn_move: true` relocates the UE's RAN leg to the peer gNB with NO
           # NG-C signalling at all — a fresh RAN-UE-NGAP-ID allocated there, the
@@ -185,9 +174,9 @@ states:
           # on the target association asking to switch the path to the gNB it
           # came from.
           #
-          # NEEDS TWO gNBs. REG-560 declares preconditions.gnbs: 2, so the matrix
-          # runs this row with gnb-2gnb.yaml; with one gNB the send fails outright
-          # ("no peer gNB to move to") rather than measuring anything.
+          # NEEDS TWO gNBs. Run this flow with a configuration that defines two
+          # gNBs; with one gNB the send fails outright ("no peer gNB to move to")
+          # rather than measuring anything.
           - type: send
             message: PathSwitchRequest
             params:
@@ -204,10 +193,10 @@ states:
         target: path_switch_rejected
       # An NGAP ErrorIndication (TS 38.413 §8.7.5) says the AMF decoded the
       # message and cannot process it. NAMED, so it is recorded as the core's own
-      # answer instead of falling off the bus and leaving this state to time out
-      # — but NOT a success: the request now arrives on the target association
-      # after a real Xn move, so there is a path to switch and REG-560 requires
-      # the switch. `final_checks` pins `path_switch_acknowledged` alone.
+      # answer instead of falling off the bus and leaving this state to time out,
+      # but NOT a success: the request arrives on the target association after a
+      # real Xn move, so there is a path to switch and this flow requires the
+      # switch. `final_checks` pins `path_switch_acknowledged` alone.
       - event: ErrorIndication
         target: path_switch_error_indicated
 
@@ -215,21 +204,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-560 (positive, expected_terminal:
-# path_switch_acknowledged) — PathSwitchRequestAcknowledge is received on the target
-# gNB's association carrying a PDU Session Resource Switched List with the UE's PDU
-# Session ID.
-#
-# REG-560: "PathSwitchRequestAcknowledge is received on the target gNB's association
-# carrying a PDU Session Resource Switched List with the UE's PDU Session ID."
+# WHAT THIS FLOW CLAIMS (positive, expected terminal: path_switch_acknowledged):
+# PathSwitchRequestAcknowledge is received on the target gNB's association carrying a
+# PDU Session Resource Switched List with the UE's PDU Session ID.
 # `path_switch_rejected` and `path_switch_error_indicated` are the two ways the AMF
-# declines a switch this positive row requires it to complete.
+# declines a switch this positive flow requires it to complete.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

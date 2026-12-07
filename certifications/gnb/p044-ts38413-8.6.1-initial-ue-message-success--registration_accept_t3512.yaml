@@ -30,7 +30,7 @@
 # WHAT THE CHECKS ASSERT.
 #   1. `nas.t3512_value ie_present` — the IE is carried. `ie_present` because it
 #      is the only operator that fails on a path that does not resolve, so a
-#      typo cannot make the row pass silently.
+#      typo cannot make the flow pass silently.
 #   2. `nas.t3512_value.value exists` — the GPRS timer 2 octet decoded, rather
 #      than an IE whose value the decoder could not reach. `exists`, not
 #      `not_empty`: §5.3.7 says "If timer T3512 received by the UE in a
@@ -91,7 +91,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: registered
         actions:
-          # THE row assertions — see the header.
+          # THE flow's assertions; see the header.
           - { type: check, field: nas.t3512_value, op: ie_present }
           - { type: check, field: nas.t3512_value.value, op: exists }
           - { type: send, message: InitialContextSetupResponse }
@@ -101,13 +101,12 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-104).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-104 — nas.t3512_value is present in the decoded RegistrationAccept
+# The claim: nas.t3512_value is present in the decoded RegistrationAccept.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -1,11 +1,11 @@
 # Registration + PDU session setup + UE-initiated session release.
 #
-# REG-360 — UE-requested PDU session release.
+# UE-requested PDU session release.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py, printed in the run log):
+# Clauses:
 #
 #   TS 24.501 §6.3.3.2 (Network-requested PDU session release initiation) —
-#   THE operative sentence for this row:
+#   THE operative sentence for this flow:
 #     "If the network-requested PDU session release procedure is triggered by a
 #      UE-requested PDU session release procedure, the SMF shall set the PTI IE
 #      of the PDU SESSION RELEASE COMMAND message to the PTI of the PDU SESSION
@@ -24,21 +24,17 @@
 #     "If a NAS-PDU IE is contained in the PDU SESSION RESOURCE RELEASE COMMAND
 #      message, the NG-RAN node shall pass it to the UE."
 #
-# The UE side's PTI is 2: EnrichPDUSessionReleaseRequest
-# (runik/engine/enrichers.go) sets ProcedureTransactionId: 2 on every
-# PDU SESSION RELEASE REQUEST this Runik emits. If that constant ever moves,
-# the expected value below must move with it.
+# The UE side's PTI is 2: Runik sets the procedure transaction identity to 2
+# on every PDU SESSION RELEASE REQUEST it sends, so that is the value the
+# release command must echo.
 #
-# HARNESS NOTE — where the PTI lives in the assertion namespace.
-# ue.NGAP.LastNas for this message is the DL NAS TRANSPORT envelope (measured:
-# nas.header.message_type == 104), NOT the 5GSM message. The 5GSM release
-# command hangs off the payload container, which NAS_PayloadContainer.
-# MarshalJSON exposes as `n1_sm_message`. Hence the paths below.
+# HARNESS NOTE: where the PTI lives in the assertion namespace. For this
+# message `nas.*` is the DL NAS TRANSPORT envelope (nas.header.message_type
+# 104), NOT the 5GSM message. The 5GSM release command sits in the payload
+# container, which Runik exposes as `n1_sm_message`. Hence the paths below.
 #
-# YAML mirror of the built-in `pdu_session_release` flow defined in
-# runik/flows/gnb/flow_pdu_session_release.go. Composes registrationStates +
-# pduSessionStates(bridge with PDUSessionReleaseRequest) +
-# pduSessionReleaseStates.
+# YAML mirror of Runik's built-in `pdu_session_release` flow: registration,
+# then PDU session establishment, then the UE-requested release.
 
 kind: flow
 name: pdu_session_release
@@ -137,13 +133,9 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_release_command
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -182,18 +174,11 @@ states:
           - { type: check, field: nas.payload_container.n1_sm_message.header.message_type, op: equals, expected: 211 }  # 0xD3 PDU SESSION RELEASE COMMAND
           - { type: check, field: nas.payload_container.n1_sm_message.header.pdu_session_id, op: equals, expected: '{{ue.PduSessionId}}' }
 
-          # --- THE row: the PTI the UE used (§6.3.3.2) --------------------
+          # --- THE claim: the PTI the UE used (§6.3.3.2) ------------------
           # A PTI of 0 is "no procedure transaction identity assigned", which is
           # not the verdict the clause allows for a release the UE asked for, so
-          # 0 must fail — and `equals 2` fails it plainly, on the value.
-          #
-          # This comment used to explain the failure as a PATH MISS: PTI 0 was
-          # dropped from the JSON projection by `,omitempty` and the check
-          # scored `actual=<missing>`. That is the very confusion xp-255 fixed
-          # (it is also the incident the fix was written from — REG-360 on
-          # tinycore, 2026-08-11). NAS_Header's non-pointer fields no longer
-          # carry `,omitempty`, so a PTI of 0 now resolves AS 0 and reports
-          # `actual=0`. Same verdict, honest evidence.
+          # 0 must fail, and `equals 2` fails it plainly, on the value: a PTI of
+          # 0 is reported as `actual=0`, not as a missing field.
           - { type: check, field: nas.payload_container.n1_sm_message.header.procedure_transaction_id, op: equals, expected: 2 }
 
           - type: send
@@ -206,8 +191,7 @@ states:
   # "…the core accepts the gNB's PDUSessionResourceReleaseResponse without an
   # ErrorIndication." Absence is only observable by waiting, so the TIMEOUT is
   # the success edge here and every transition out of the state is a failure.
-  # `released` remains the flow's only success terminal. 6s is the row's
-  # declared absent_after_s.
+  # `released` remains the flow's only success terminal. The window is 6 s.
   settle_no_error:
     on_timeout:
       duration: 6s
@@ -220,22 +204,21 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-360).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-360 — PDUSessionResourceReleaseCommand received on N2 whose NAS payload is a
+# PDUSessionResourceReleaseCommand received on N2 whose NAS payload is a
 # PDUSessionReleaseCommand with the PTI the UE used; the core accepts the gNB's
-# PDUSessionResourceReleaseResponse without an ErrorIndication
+# PDUSessionResourceReleaseResponse without an ErrorIndication.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
 # did what it claimed.
 final_checks:
   # THE TERMINAL, AND WHAT IT DOES NOT PROVE ON ITS OWN. Every path to `released` in
-  # this flow ends on a TIMER — the absence window is the point of the row — so this pin
+  # this flow ends on a TIMER (the absence window is the point of the flow), so this pin
   # says "the flow got as far as the window and nothing knocked it out", and the message
   # assertions below are what say the run happened at all.
   - name: the flow reached `released`

@@ -1,10 +1,9 @@
-# REG-450 — an uplink NAS message that fails the integrity check AFTER security
-# activation is discarded, and the connection survives.
+# An uplink NAS message that fails the integrity check AFTER security activation
+# is discarded, and the connection survives.
 #
-# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE (xp-245 negative-probe audit).
+# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE.
 #
-# TS 24.501 §4.4.4.3, final paragraph (retrieved with matrix/scripts/spec-clause.py
-# against the pinned Rel-18 corpus, verbatim):
+# TS 24.501 §4.4.4.3, final paragraph (Rel-18, verbatim):
 #
 #   "Once the secure exchange of NAS messages has been established for the NAS
 #    signalling connection, the receiving 5GMM entity in the AMF shall not
@@ -20,7 +19,7 @@
 # ---------------------------------------------------------------------------
 # The same clause elsewhere obliges the AMF to process seven message types "even
 # if the MAC included in the message fails the integrity check", and
-# DEREGISTRATION REQUEST — the message this flow forges — is one of them. That
+# DEREGISTRATION REQUEST, the message this flow forges, is one of them. That
 # list is expressly scoped: "Once a current 5G NAS security context exists,
 # UNTIL the secure exchange of NAS messages has been established for the NAS
 # signalling connection". This probe fires strictly AFTER a completed SECURITY
@@ -28,37 +27,24 @@
 # that arrived integrity-protected and ciphered, so secure exchange IS
 # established and the final paragraph above governs, with no exceptions. The
 # flow asserts that precondition rather than assuming it (see the two
-# nas.security.* checks in wait_context_setup): if it did not hold, this row
+# nas.security.* checks in wait_context_setup): if it did not hold, this flow
 # would be probing the wrong phase and would be measuring nothing.
 #
 # WHAT IS ACTUALLY ON THE WIRE
 # ----------------------------
 # The probe is a fully valid, correctly COUNTED secured DEREGISTRATION REQUEST
-# whose four MAC octets are then inverted, so the ONLY thing wrong with it is
-# the integrity check. MEASURED (2026-08-11, this lab, `-trace` TX #13):
-#
-#     7e 02 00 8d 04 e7 02 | 9b …
-#     ^EPD ^hdr ^MAC       ^SN = 2, the next unused COUNT
-#
-# and tinycore said so, in its own log, for that exact frame:
-#
-#   "uplink NAS integrity check failed — message discarded"
-#   error: "nas: MAC mismatch: received 008d04e7, expected ff72fb18"
-#   supi:  imsi-001010000000450
-#
-# 0x00 = ~0xFF, 0x8D = ~0x72, 0x04 = ~0xFB, 0xE7 = ~0x18 — the received MAC is
-# the byte-for-byte XOR-0xFF complement of the MAC the AMF computed over the
-# same COUNT and the same key, which is precisely the corruption the enricher
-# applies. The violation is on the wire, not in the YAML, and tinycore
-# DISCARDED it exactly as §4.4.4.3 requires.
+# whose four MAC octets are then inverted (each octet XOR 0xFF), so the ONLY
+# thing wrong with it is the integrity check. The sequence number is the next
+# unused COUNT, and the MAC the AMF computes over that COUNT with the same key
+# is the bitwise complement of the one received. The violation is on the wire,
+# not in the YAML.
 #
 # WHY THE FORGED MESSAGE IS A DEREGISTRATION REQUEST AND NOT A REGISTRATION
 # COMPLETE
 # ------------------------------------------------------------------------
 # A discard emits nothing. A forged REGISTRATION COMPLETE also emits nothing
-# when it is PROCESSED, so it cannot separate "discarded" from "swallowed" — and
-# that is exactly the shape that made six rows lie for weeks. A DEREGISTRATION
-# REQUEST can: an AMF that processed it must answer DEREGISTRATION ACCEPT
+# when it is PROCESSED, so it cannot separate "discarded" from "swallowed". A
+# DEREGISTRATION REQUEST can: an AMF that processed it must answer DEREGISTRATION ACCEPT
 # (§5.5.2.3.2) and leave 5GMM-REGISTERED. Acceptance of the forgery is therefore
 # a message, not an inference.
 #
@@ -76,13 +62,12 @@
 #
 # so the pass is never a bare timer: both terminals are reached by an observable.
 #
-# ACCEPTANCE TEST (mandatory for a negative row) — MEASURED 2026-08-11:
-#   bad_mac: true  (as authored)  -> rejected   (silence, then the follow-up
-#                                    DEREGISTRATION ACCEPT arrives)
-#   bad_mac: false (violation off) -> tolerated (the identical, correctly-MAC'd
-#                                    DEREGISTRATION REQUEST is answered inside
-#                                    the absence window)
-# The row can report both terminals, so it is testing something.
+# ACCEPTANCE TEST. Setting `bad_mac: false` on the forged message turns the
+# violation off: the identical, correctly MAC'd DEREGISTRATION REQUEST is then
+# answered inside the absence window and the flow lands on `tolerated`. As
+# authored (`bad_mac: true`) a conformant AMF stays silent and the follow-up
+# DEREGISTRATION ACCEPT lands it on `rejected`. The flow can report both
+# terminals, so it is testing something.
 
 kind: flow
 name: post_smc_bad_mac_uplink_discarded
@@ -124,12 +109,13 @@ states:
         target: wait_discard
         actions:
           # THE PRECONDITION OF §4.4.4.3's FINAL PARAGRAPH, ASSERTED.
-          # "Once the secure exchange of NAS messages has been established" —
+          # "Once the secure exchange of NAS messages has been established":
           # established is not assumed here, it is read off the outer header of
           # the REGISTRATION ACCEPT the AMF just sent under the new context.
-          # nas.security.* and NOT nas.header.security_header_type: DecodeSecure
-          # strips the outer header, so the inner one is always the plain value
-          # and would pass against a core answering entirely in the clear.
+          # nas.security.* and NOT nas.header.security_header_type: Runik strips
+          # the outer security header when it decodes, so the inner one is always
+          # the plain value and would pass against a core answering entirely in
+          # the clear.
           - { type: check, field: nas.security.protected, op: equals, expected: true }
           - { type: check, field: nas.security.mac_verified, op: equals, expected: true }
           - { type: send, message: InitialContextSetupResponse }
@@ -179,22 +165,20 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-450 (negative, expected_terminal: rejected) —
-# After security activation, an uplink NAS message with a corrupted MAC draws no
-# downlink NAS response, while a correctly protected message sent afterwards on the same
-# connection is still answered.
-#
-# REG-450: "an uplink NAS message with a corrupted MAC draws no downlink NAS response,
+# WHAT THIS FLOW CLAIMS (negative, expected terminal `rejected`): after security
+# activation, an uplink NAS message with a corrupted MAC draws no downlink NAS response,
 # while a correctly protected message sent afterwards on the same connection is still
-# answered." The second half is the whole discriminator and it is a message:
+# answered.
+#
+# The second half is the whole discriminator and it is a message:
 # prove_context_intact -> `rejected`. `tolerated` is the AMF ANSWERING (or releasing on)
-# the forgery — a message it may not process at all once secure exchange is established.
+# the forgery, a message it may not process at all once secure exchange is established.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

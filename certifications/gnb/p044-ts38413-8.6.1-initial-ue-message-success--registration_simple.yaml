@@ -1,20 +1,18 @@
 # Simple registration wiring check (gNB side).
 #
 # Client counterpart of amf/registration_amf.yaml: sends an
-# InitialUEMessage (carrying the NAS Registration Request built by
-# EnrichInitialUEMessage from subscriber state), then waits for the
-# stub AMF's UEContextReleaseCommand and confirms with
-# UEContextReleaseComplete. No auth / security mode / registration
-# accept — the AMF-side NAS TX enrichers for those don't exist yet
-# (see the follow-ups note in amf/registration_amf.yaml).
+# InitialUEMessage (carrying the NAS Registration Request Runik builds
+# from subscriber state), then waits for the stub AMF's
+# UEContextReleaseCommand and confirms with UEContextReleaseComplete.
+# No auth / security mode / registration accept: the stub AMF does not
+# send those.
 #
 # NGSetup is NOT part of this flow: the NGAP client transport performs
 # auto-NGSetup at connect time, and the server-mode AMF auto-admits —
 # both exchanges still appear on the wire (useful for pcap inspection).
 #
-# Intended for runik-vs-runik runs (e.g. the docker/ SCTP-over-Docker lab
-# in rk): one container runs registration_amf, this flow
-# dials it.
+# Intended for Runik-vs-Runik runs: one instance runs registration_amf,
+# this flow dials it.
 
 kind: flow
 name: registration_simple
@@ -40,7 +38,7 @@ states:
       - event: Start
         target: wait_release
         actions:
-          # Pre-populated fields survive the enricher (it zero-gates);
+          # Fields set here are kept as given (Runik only fills empty ones);
           # RanUeNgapId, UserLocationInformation and the NAS PDU are
           # filled from UE state. Cause 3 = mo-Signalling — what a real
           # registration carries (0 decodes as "emergency" in Wireshark).
@@ -71,11 +69,10 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

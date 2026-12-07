@@ -33,12 +33,12 @@
 #     DownlinkNASTransport (the normal one once the UE context exists) or a
 #     second InitialContextSetupRequest — has an EXPLICIT transition to
 #     `failed`. Without that transition the message would merely be
-#     unconsumed and the row would pass by ignoring the very thing it tests.
+#     unconsumed and the flow would pass by ignoring the very thing it tests.
 #     THAT explicit transition is what makes the timeout below meaningful.
 #
 #   * only then does `on_timeout -> registered` (a SUCCESS terminal) mean
 #     what it says: "the observation window closed with the retransmission
-#     never having arrived". This is the one place in this batch where an
+#     never having arrived". This is the one place in this flow where an
 #     on_timeout legitimately targets something other than `failed`; it is the
 #     positive outcome of an absence assertion, not a lenient escape hatch.
 #     Every other on_timeout in this flow still targets `failed`.
@@ -123,10 +123,9 @@ states:
           - { type: check, field: nas.guti.identity_type, op: equals, expected: 2 }
           - { type: check, field: nas.guti.tmsi_5g, op: ie_present }
           # NOT asserted here: the "together with the assigned TAI list" half
-          # of the same sentence. tinycore omits the TAI list IE (measured
-          # 2026-08-10) — that is register row REG-103's subject, and folding
-          # it in here would make REG-102 red for a defect that is not the one
-          # REG-102 names.
+          # of the same sentence. The TAI list IE is the subject of
+          # registration_accept_tai_list, and folding it in here would fail
+          # this flow for a defect that is not the one it names.
           - { type: send, message: InitialContextSetupResponse }
           # REGISTRATION COMPLETE acknowledges the reallocated 5G-GUTI and is
           # what must stop T3550.
@@ -149,21 +148,20 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-102).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-102 — nas.guti is present in the decoded RegistrationAccept; after REGISTRATION
-# COMPLETE is sent no retransmitted RegistrationAccept arrives within absent_after_s
+# nas.guti is present in the decoded RegistrationAccept; after REGISTRATION COMPLETE is
+# sent no retransmitted RegistrationAccept arrives within the absence window.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
 # did what it claimed.
 final_checks:
   # THE TERMINAL, AND WHAT IT DOES NOT PROVE ON ITS OWN. Every path to `registered` in
-  # this flow ends on a TIMER — the absence window is the point of the row — so this pin
+  # this flow ends on a TIMER (the absence window is the point of the flow), so this pin
   # says "the flow got as far as the window and nothing knocked it out", and the message
   # assertions below are what say the run happened at all.
   - name: the flow reached `registered`
@@ -197,8 +195,8 @@ final_checks:
     op: greater_or_equal
     value: 1
   # "…after REGISTRATION COMPLETE is sent no retransmitted
-  # RegistrationAccept arrives within absent_after_s" (REG-102). This is
-  # the one row in this set whose accept count is EXACTLY one rather than a
+  # RegistrationAccept arrives within the absence window". This is why
+  # the accept count here is EXACTLY one rather than a
   # floor: a second accept is the T3550 retransmission of TS 24.501
   # §5.5.1.2.7, and its arrival means the AMF did not treat our
   # REGISTRATION COMPLETE as the acknowledgement of the new 5G-GUTI.

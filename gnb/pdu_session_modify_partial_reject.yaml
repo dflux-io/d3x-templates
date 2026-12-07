@@ -99,19 +99,15 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_modify_request
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
             expected: 0
           # N2 tunnel fidelity: UPF uplink GTP-U F-TEID present (non-zero)
-          # at establishment — proves the tunnel was allocated (T2 item 5).
+          # at establishment, which proves the tunnel was allocated.
           - type: check
             field: ue.UpfTeid
             op: greater_than
@@ -144,22 +140,22 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-342 (abnormal, expected_terminal: null) — After a
+# WHAT THIS FLOW CLAIMS (abnormal, no expected terminal): after a
 # PDUSessionResourceModifyResponse carrying a failed-to-modify item, the NG association
 # stays up, no ErrorIndication is received, and a subsequent PDUSessionReleaseRequest
-# for the session is still answered
+# for the session is still answered.
 #
-# `not_triggered` is the 20 s timer — the AMF never sent a PDU Session Resource Modify
-# Request, so the failed-to-modify item this row is about was never sent. NOT ASSERTED:
-# REG-342's claim continues past this FSM's last state ("a subsequent
+# `not_triggered` is the 20 s timer: the AMF never sent a PDU Session Resource Modify
+# Request, so the failed-to-modify item this flow is about was never sent. NOT ASSERTED:
+# the claim continues past this FSM's last state ("a subsequent
 # PDUSessionReleaseRequest for the session is still answered"), so what is pinned is
-# that the row ran, not that its full criterion held.
+# that the flow ran, not that its full claim held.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

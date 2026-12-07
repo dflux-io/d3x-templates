@@ -1,13 +1,10 @@
 # PDU session establishment with NO SSC mode IE in the request — the network
 # must pick the subscribed/configured default and say which.
 #
-# REG-311 — SSC mode IE omitted; network selects the subscribed or configured
-# default.
+# Clause:
 #
-# Clause (retrieved with matrix/scripts/spec-clause.py):
-#
-#   TS 24.501 §6.4.1.3 (UE-requested PDU session establishment accepted) —
-#   THE operative sentence for this row:
+#   TS 24.501 §6.4.1.3 (UE-requested PDU session establishment accepted),
+#   THE operative sentence for this flow:
 #     "The SMF shall set the selected SSC mode IE of the PDU SESSION
 #      ESTABLISHMENT ACCEPT message to:
 #        […]
@@ -24,32 +21,28 @@
 #      'IPv4v6' PDU session type, the SMF shall set the selected SSC mode IE to
 #      'SSC mode 1', 'SSC mode 2', or 'SSC mode 3'."
 #
-# THE OMISSION IS ON THE WIRE, not just in the YAML. `ssc_mode: 0` maps to
-# NAS_SSCMode_SSC_MODE_NONE, and the 5GSM encoder writes the SSC mode IE only
-# when the value is not NONE (proto/nas5g/nas_5gsm.go,
-# encodePDUSessionEstablishmentRequest: `if m.SscMode != …_NONE { buf =
-# append(buf, writeOptionalTV1(0xA0, byte(m.SscMode))…) }`). The IE is a
-# TYPE-1 TV — one octet, 0xA0|mode (TS 24.501 §9.11.4.16) — so dropping it
-# makes the encoded 5GSM message exactly one octet shorter.
-# MEASURED against tinycore: the UL NAS TRANSPORT carrying this request is
-# 80 bytes with `ssc_mode: 0` and 81 bytes with `ssc_mode: 1`
-# (pdu_session_ssc_mode1_selected.yaml, same subscriber shape, same path) — the
-# one-octet difference is the missing IE, and it is visible in the trace's
-# per-message byte counts even though the NAS payload itself is ciphered.
+# THE OMISSION IS ON THE WIRE, not just in the YAML. With `ssc_mode: 0` Runik
+# leaves the SSC mode IE out of the 5GSM request entirely. The IE is a TYPE-1
+# TV, one octet, 0xA0|mode (TS 24.501 §9.11.4.16), so dropping it makes the
+# encoded 5GSM message exactly one octet shorter than the same request with
+# `ssc_mode: 1` (pdu_session_ssc_mode1_selected.yaml). The difference is
+# visible in the trace's per-message byte counts even though the NAS payload
+# itself is ciphered.
 #
-# WHY THIS IS NOT REG-308 AGAIN. REG-308 asserts bullet a) — the network echoes
-# the mode the UE ASKED for. This row asserts bullet b) — with nothing asked
-# for, the network still has to CHOOSE one and put it in the accept. A core
-# that only ever mirrors the request would pass REG-308 and could fail here by
-# leaving the IE at 0; a core that ignores the request entirely and always
-# answers "1" passes here and fails REG-308 for any other requested mode.
+# WHY THIS IS NOT pdu_session_ssc_mode1_selected AGAIN. That flow asserts
+# bullet a): the network echoes the mode the UE ASKED for. This flow asserts
+# bullet b): with nothing asked for, the network still has to CHOOSE one and
+# put it in the accept. A core that only ever mirrors the request would pass
+# that flow and could fail here by leaving the IE at 0; a core that ignores the
+# request entirely and always answers "1" passes here and fails that flow for
+# any other requested mode.
 #
-# HARNESS NOTE — the accept's IEs are read from ue.Params, not `nas.*`: the
-# accept rides on the per-item NAS-PDU IE that extractNasPdu() never sees (see
-# pdu_session_setup.yaml). exposePduSessionAcceptParams
-# (runik/engine/enrichers_pdu_session_accept.go) projects the decoded accept.
-# The selected SSC mode is MANDATORY in the accept (§8.3.2.1), so 0 — "no SSC
-# mode" — fails the membership check below on the value.
+# HARNESS NOTE: the accept's IEs are read from ue.Params, not `nas.*`. The
+# accept rides on the per-item NAS-PDU IE of the PDU SESSION RESOURCE SETUP
+# REQUEST, which `nas.*` does not read (see pdu_session_setup.yaml); Runik
+# decodes the accept and exposes its IEs as ue.Params.pdu_accept_*.
+# The selected SSC mode is MANDATORY in the accept (§8.3.2.1), so 0 ("no SSC
+# mode") fails the membership check below on the value.
 
 kind: flow
 name: pdu_session_ssc_mode_default_selected
@@ -114,7 +107,7 @@ states:
           - type: send
             message: PDUSessionEstablishmentRequest
             params:
-              # 0 == NAS_SSCMode_SSC_MODE_NONE == "leave the IE out entirely".
+              # 0 means "leave the IE out entirely".
               # Not "SSC mode 0": TS 24.501 §9.11.4.16 assigns no such value.
               ssc_mode: 0
 
@@ -126,7 +119,7 @@ states:
         actions:
           - { type: check, field: pdu_session_resource_setup_request_items.0.nas_pdu, op: ie_present }
 
-          # --- THE row: the network chose a mode and carried it (§6.4.1.3 b) -
+          # --- THE claim: the network chose a mode and carried it (§6.4.1.3 b)
           # A mandatory IE left at 0 (no mode) fails here, and so does the
           # projection's -1 ("IE absent") if the accept ever omits it.
           - { type: check, field: ue.Params.pdu_accept_selected_ssc_mode, op: in, expected: [1, 2, 3] }
@@ -148,15 +141,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-311).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-311 — PDUSessionEstablishmentAccept received with a Selected SSC mode IE present
+# The claim: PDUSessionEstablishmentAccept received with a Selected SSC mode IE present
 # and set to one of SSC mode 1/2/3, after an establishment request that omitted the SSC
-# mode IE
+# mode IE.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -1,7 +1,6 @@
-# Successive registrations by the same subscriber receive distinct 5G-GUTIs
-# (register row REG-193).
+# Successive registrations by the same subscriber receive distinct 5G-GUTIs.
 #
-# CLAUSES (retrieved with matrix/scripts/spec-clause.py, not recalled).
+# CLAUSES.
 #
 #   TS 24.501 §5.3.3 — "The purpose of the 5G-GUTI and 5G-S-TMSI is to provide
 #   identity confidentiality, i.e., to protect a user from being identified and
@@ -24,13 +23,13 @@
 # every check about registration succeeding passes, and only a comparison ACROSS
 # registrations can see it.
 #
-# WHY THIS IS NOT `registration_after_deregistration` (REG-185).
+# WHY THIS IS NOT `registration_after_deregistration`.
 # That flow is register / de-register / register: its subject is that the
 # registration IMMEDIATELY AFTER a de-registration is served cleanly, and the
-# GUTI comparison is one of the things it checks along the way. This row's
-# subject is the sequence itself — TWO COMPLETE cycles, each ending with a
+# GUTI comparison is one of the things it checks along the way. This flow's
+# subject is the sequence itself (TWO COMPLETE cycles, each ending with a
 # de-registration that the AMF acknowledges and a UE context release that
-# completes — and the distinctness of the identities those completed cycles were
+# completes) and the distinctness of the identities those completed cycles were
 # given. The second de-registration is the difference on the wire, and it
 # matters: an AMF that recycles identities is most likely to do so when the
 # previous context was fully torn down and its 5G-TMSI returned to a pool.
@@ -40,11 +39,10 @@
 # and cycle 2's is asserted `not_contains` that value. Both sides are the base64
 # form of the same 4-octet field, so containment is equality here.
 #
-# THE TRAP: `not_contains` PASSES ON A MISSING FIELD. evaluateCheck
-# (runik/engine/action_executor.go) treats absence as "nothing to match
-# against, so vacuously satisfied", so an accept that omitted the 5G-GUTI IE
-# altogether — the more serious violation of §5.5.1.2.4 — would sail through a
-# bare `not_contains`. The inequality is therefore preceded by `nas.guti
+# THE TRAP: `not_contains` PASSES ON A MISSING FIELD. Runik treats absence as
+# "nothing to match against, so vacuously satisfied", so an accept that omitted
+# the 5G-GUTI IE altogether (the more serious violation of §5.5.1.2.4) would
+# sail through a bare `not_contains`. The inequality is therefore preceded by `nas.guti
 # ie_present`, `identity_type equals 2` and `nas.guti.tmsi_5g ie_present`, all of
 # which FAIL on absence. Do not remove them.
 #
@@ -53,17 +51,6 @@
 # identified by the GUAMI". One AMF, one GUAMI — so the TMSI is the only part
 # that can change, and demanding a whole-GUTI difference would ask for a GUAMI
 # change this single-AMF test bed cannot produce.
-#
-# MEASURED AGAINST tinycore 2026-08-11: terminal `distinct_gutis`. Both cycles
-# ran end to end — register, DEREGISTRATION ACCEPT, UE CONTEXT RELEASE COMMAND,
-# twice — and the two 5G-TMSIs were `fTy6Aw==` and `SLmLZw==`. Conformant.
-#
-# ACCEPTANCE TEST for the check itself: re-running with the inequality flipped to
-# `contains` (scratchpad only, not committed) FAILED with
-# `nas.guti.tmsi_5g contains z/b/eQ== (actual=4d+pSA==)`. So the check is reading
-# two genuinely different live values across two completed cycles and is capable
-# of reporting the other verdict — it is not passing because the field is
-# missing or because both sides resolve to the same empty string.
 kind: flow
 name: registration_successive_distinct_guti
 description: Two complete register / de-register cycles for one subscriber; assert the two REGISTRATION ACCEPTs carry different 5G-GUTIs (YAML)
@@ -123,8 +110,8 @@ states:
           - { type: send, message: RegistrationComplete }
           - { type: send, message: DeregistrationRequest }
 
-  # The cycle must COMPLETE, not merely be started — that is what distinguishes
-  # this row from REG-185. Both orderings the spec permits are handled: some
+  # The cycle must COMPLETE, not merely be started: that is what distinguishes
+  # this flow from registration_after_deregistration. Both orderings the spec permits are handled: some
   # AMFs send DEREGISTRATION ACCEPT then the release, some go straight to the
   # release.
   wait_dereg_1:
@@ -178,7 +165,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: wait_dereg_2
         actions:
-          # THE row assertion. The presence trio is what stops `not_contains`
+          # THE flow's assertion. The presence trio is what stops `not_contains`
           # from passing vacuously on an omitted 5G-GUTI IE — see the header.
           - { type: check, field: nas.guti, op: ie_present }
           - { type: check, field: nas.guti.identity_type, op: equals, expected: 2 }
@@ -187,7 +174,7 @@ states:
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
           # Cycle 2 is completed too, so the flow leaves the core in the same
-          # state it found it and the row's "two consecutive register /
+          # state it found it and the claimed "two consecutive register /
           # de-register cycles" is literally what ran.
           - { type: send, message: DeregistrationRequest }
 
@@ -215,14 +202,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-193).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-193 — Two consecutive register/de-register cycles for the same subscriber yield
-# two different nas.guti values in their RegistrationAccept messages
+# The claim: two consecutive register/de-register cycles for the same subscriber yield
+# two different nas.guti values in their RegistrationAccept messages.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

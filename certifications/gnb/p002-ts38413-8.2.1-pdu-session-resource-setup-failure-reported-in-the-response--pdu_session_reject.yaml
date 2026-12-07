@@ -1,7 +1,6 @@
 # Registration + PDU session request with invalid DNN — expect rejection.
 #
-# YAML mirror of the built-in `pdu_session_reject` flow defined in
-# runik/flows/gnb/flow_pdu_session_reject.go.
+# YAML mirror of Runik's built-in `pdu_session_reject` flow.
 
 kind: flow
 name: pdu_session_reject
@@ -123,14 +122,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-320).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-320 — PDUSessionEstablishmentReject received on N1 with 5GSM cause #27, and no
-# PDUSessionResourceSetupRequest is sent for that PDU session ID
+# The claim: PDUSessionEstablishmentReject received on N1 with 5GSM cause #27, and no
+# PDUSessionResourceSetupRequest is sent for that PDU session ID.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -171,7 +169,7 @@ final_checks:
     op: greater_or_equal
     value: 1
   # "…and no PDUSessionResourceSetupRequest is sent for that PDU session
-  # ID" (REG-320). This flow establishes no other session, so the count
+  # ID". This flow establishes no other session, so the count
   # is the whole claim: a core that rejected on N1 and set the session up
   # on N2 anyway fails here and nowhere else.
   - name: and no PDU SESSION RESOURCE SETUP REQUEST was sent for it

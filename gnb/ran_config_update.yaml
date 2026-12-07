@@ -1,10 +1,9 @@
 # RAN Configuration Update procedure (3GPP TS 38.413 §8.7.3).
 #
-# YAML mirror of the built-in `ran_config_update` flow defined in
-# runik/flows/gnb/flow_ran_config_update.go. Run with:
+# YAML mirror of Runik's built-in `ran_config_update` flow. Run with:
 #
-#   ./bin/rk run -flow template/gnb/ran_config_update.yaml \
-#       -c config/lab.yaml -s config/subscribers.yaml -trace
+#   rk run -flow gnb/ran_config_update.yaml \
+#       -c <config>.yaml -s <subscribers>.yaml -trace
 #
 # Non-UE-associated procedure. Performs NG Setup first, then sends a
 # gNB-initiated RANConfigurationUpdate.
@@ -56,9 +55,9 @@ states:
       - event: NGSetupResponse
         target: wait_config_ack
         actions:
-          # REG-820 wants the ACKNOWLEDGE "after a SUCCESSFUL NG Setup", and
-          # nothing here looked at the response at all: one that decoded to an
-          # empty struct drove the flow onward exactly like a conformant one.
+          # The flow wants the ACKNOWLEDGE "after a SUCCESSFUL NG Setup", so the
+          # response is checked: without these checks a response that decoded
+          # empty would drive the flow onward exactly like a conformant one.
           # TS 38.413 §9.2.6.2 marks AMF Name, Served GUAMI List and PLMN
           # Support List mandatory, so a response missing any of them did not
           # set up the NG-C interface this procedure goes on to update.
@@ -81,11 +80,11 @@ states:
           # TS 38.413 §9.2.6.5: the ACKNOWLEDGE carries Message Type and,
           # optionally, Criticality Diagnostics. Criticality Diagnostics on a
           # SUCCESSFUL outcome is the AMF reporting IEs of the update it could
-          # not comprehend and ignored — acknowledged, but not wholly taken
-          # into use, which is not REG-820's expected_outcome ("the AMF takes
-          # the updated configuration into use"). `equals null` is the
-          # Runik's absent-field form: the IE carries `omitempty`, so an
-          # omitted one misses the path and the check passes on absence.
+          # not comprehend and ignored: acknowledged, but not wholly taken
+          # into use, which is not this flow's expected outcome ("the AMF takes
+          # the updated configuration into use"). `equals null` is Runik's
+          # absent-field form: an omitted IE misses the path and the check
+          # passes on absence.
           - { type: check, field: criticality_diagnostics, op: equals, expected: null }
       - event: RANConfigurationUpdateFailure
         target: failed
@@ -94,13 +93,12 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-820).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-820 — RANConfigurationUpdateAcknowledge received on N2 after a successful NG Setup
+# RANConfigurationUpdateAcknowledge received on N2 after a successful NG Setup.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -132,14 +130,13 @@ final_checks:
     metric: rx_events.RANConfigurationUpdateAcknowledge
     op: greater_or_equal
     value: 1
-  # THE CHECK FLOOR. `checks_total` counts `check` ACTIONS the FSM executed — it is
-  # incremented in exactly one place (execCheck, runik/engine/action_executor.go) — and a
-  # flow's own `final_checks` never touch it: they are evaluated after the run by
-  # Metrics.EvaluateFinalChecks and reported separately. So while this flow declared no
-  # `check` action anywhere, it reported `checks_total: 0` on every path, `checks_failed: 0`
-  # could only ever be true, and REG-820 passed on all three cores having asserted nothing
-  # about the CONTENT of either message it received. The four checks in the FSM above are
-  # that content; this is the floor that stops them being quietly deleted again.
+  # THE CHECK FLOOR. `checks_total` counts the `check` ACTIONS the FSM executed, and a
+  # flow's own `final_checks` never touch it: they are evaluated after the run and
+  # reported separately. A flow with no `check` action anywhere would report
+  # `checks_total: 0` on every path, `checks_failed: 0` could only ever be true, and the
+  # flow would pass having asserted nothing about the CONTENT of either message it
+  # received. The four checks in the FSM above are that content; this is the floor that
+  # stops them being quietly deleted.
   - name: all four declared checks ran
     metric: checks_total
     op: equals

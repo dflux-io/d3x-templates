@@ -60,9 +60,9 @@ states:
       # Either is the success terminal.
       #
       # THE TWO REACTIONS ARE SEPARATE TRANSITIONS BECAUSE THEY ASSERT
-      # DIFFERENT THINGS. Written as one `or:` they shared one (empty) action
-      # list, so the row reached `guti_recovered` having read nothing off
-      # either message — "the AMF does not crash" was concluded from the
+      # DIFFERENT THINGS. Written as one `or:` they would share one action
+      # list, and the flow could reach `guti_recovered` having read nothing off
+      # either message: "the AMF does not crash" would be concluded from the
       # arrival of a message whose content was never looked at.
       - event: NASDownlinkTransport.IdentityRequest
         target: guti_recovered
@@ -73,8 +73,8 @@ states:
           # REQUEST (Table 8.2.21.1), so a request that solicits anything else
           # — a 5G-GUTI (2), an IMEI (3), a 5G-S-TMSI (4) — asks the UE for an
           # identity that cannot resolve the context the AMF has just failed
-          # to find, and does not recover the identity this row is named for.
-          # Without this the row scored every one of those the same.
+          # to find, and does not recover the identity this flow is named for.
+          # Without this check the flow would score every one of those the same.
           - { type: check, field: nas.identity_type, op: equals, expected: 1 }
       - event: NASDownlinkTransport.RegistrationReject
         target: guti_recovered
@@ -89,14 +89,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-150).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-150 — An IdentityRequest or a RegistrationReject is received within
-# absent_after_s; the AMF neither hangs nor drops the association
+# An IdentityRequest or a RegistrationReject is received within the 10 s wait; the
+# AMF neither hangs nor drops the association.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -113,14 +112,13 @@ final_checks:
     metric: msg_types.tx.ngap.NGAP_INITIAL_UE_MESSAGE
     op: equals
     value: 1
-  # THE CHECK FLOOR. `checks_total` counts `check` ACTIONS the FSM executed — it is
-  # incremented in exactly one place (execCheck, runik/engine/action_executor.go) — and a
-  # flow's own `final_checks` never touch it: they are evaluated after the run by
-  # Metrics.EvaluateFinalChecks and reported separately. So while this flow declared no
-  # `check` action anywhere it reported `checks_total: 0` on every path, and the two
-  # counters are indistinguishable in a report that names only one of them. Exactly one
-  # check runs on either route to `guti_recovered` — whichever reaction arrived — and
-  # this is the floor that stops it being quietly deleted again.
+  # THE CHECK FLOOR. `checks_total` counts the `check` ACTIONS the FSM executed, and a
+  # flow's own `final_checks` never touch it: they are evaluated after the run and
+  # reported separately. A flow with no `check` action anywhere would report
+  # `checks_total: 0` on every path, and the two counters are indistinguishable in a
+  # report that names only one of them. Exactly one check runs on either route to
+  # `guti_recovered`, whichever reaction arrived, and this is the floor that stops it
+  # being quietly deleted.
   - name: the one check on the reaction that arrived ran
     metric: checks_total
     op: equals

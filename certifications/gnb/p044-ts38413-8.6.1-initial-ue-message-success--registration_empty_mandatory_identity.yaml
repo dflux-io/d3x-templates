@@ -36,7 +36,7 @@
 # pass or a crash, because §7.5.1 option 1's "implementation dependent" is real
 # latitude and this harness should not pretend otherwise.
 #
-# WHY A NEW ENRICHER MODE AND NOT `registration_malformed`.
+# WHY A SEPARATE MALFORMATION MODE AND NOT `registration_malformed`.
 # `registration_malformed` (mode truncate / flip / garbage-tail) damages the
 # octet stream so the message no longer decodes at all. That answers "does the
 # AMF survive garbage" — robustness — and its pass terminal accordingly accepts
@@ -62,7 +62,7 @@
 # send FAILS; it never falls back to the intact PDU, because a negative probe
 # that quietly sends a valid message would pass without testing anything.
 #
-# SILENCE MUST BE TOLD APART FROM DEATH, and the row's criterion says so: "the
+# SILENCE MUST BE TOLD APART FROM DEATH, and this flow's claim says so: "the
 # AMF stays up and answers a later well-formed registration". Every path out of
 # the probe window therefore runs a LIVENESS PROBE — fresh RAN UE NGAP ID, an
 # ordinary well-formed SUCI registration — so no terminal is reached on a bare
@@ -83,9 +83,9 @@
 #                             the AMF hung or died. The event log's `state=`
 #                             says which window expired.
 #
-# CAUSE VALUE — WHY NOT EXACTLY #96. The register row's criterion named #96.
+# CAUSE VALUE: WHY NOT EXACTLY #96. §7.5.1 names #96 for the status message, but
 # §5.5.1.2.8 b) enumerates FOUR causes for the same trigger without binding a
-# particular error to a particular one, so `equals 96` would score a core red
+# particular error to a particular one, so `equals 96` would fail a core
 # for a choice the clause explicitly permits. The check still rules out every
 # unrelated cause (#3 illegal UE, #22 congestion, …) — a real assertion, not a
 # shrug.
@@ -200,19 +200,18 @@ states:
           - { type: send, message: UEContextReleaseComplete }
           - { type: ngap_realloc }
           - { type: send, message: InitialUEMessage }
-      # Same shape and same reason as the UEContextReleaseCommand branch above,
-      # spelled out because xp-310 read this branch as a construction defect on
-      # the grounds that its terminal cannot satisfy the final_checks. IT IS NOT
-      # ONE, AND THE ROUTING IS DELIBERATE. An NGAP ERROR INDICATION is not a NAS
-      # message and carries no 5GMM cause, so it is neither of the two things
-      # this row's criterion names ("a NAS RegistrationReject ... or 5GMMStatus
-      # ... whose nas.gmm_cause is one of 95, 96, 99, 100, 111"). Routing it to
+      # Same shape and same reason as the UEContextReleaseCommand branch above.
+      # Its terminal cannot satisfy the final_checks, and the routing is
+      # deliberate. An NGAP ERROR INDICATION is not a NAS message and carries no
+      # 5GMM cause, so it is neither of the two things this flow's claim names
+      # ("a NAS RegistrationReject ... or 5GMMStatus ... whose nas.gmm_cause is
+      # one of 95, 96, 99, 100, 111"). Routing it to
       # `prove_amf_alive_after_report` would credit the core with a NAS error
       # report it never sent; loosening the final_check to accept
-      # `no_report_but_alive` would delete the row's claim and turn tinycore's
-      # measured silence green. `no_report_but_alive` cannot yield a pass BY
-      # DESIGN — that is true of the on_timeout silence path too, and it is the
-      # whole point of the terminal.
+      # `no_report_but_alive` would delete the flow's claim and turn silence into
+      # a pass. `no_report_but_alive` cannot yield a pass by design. That is true
+      # of the on_timeout silence path too, and it is the whole point of the
+      # terminal.
       - event: ErrorIndication
         target: prove_amf_alive_after_silence
         actions:
@@ -248,22 +247,22 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-120 (negative, expected_terminal:
-# error_reported_and_alive) — A NAS RegistrationReject (TS 24.501 §5.5.1.2.8 b) or
-# 5GMMStatus (§7.5.1) is received whose nas.gmm_cause is one of 95, 96, 99, 100, 111;
-# the AMF stays up and answers a later well-formed registration
+# WHAT THIS FLOW CLAIMS (negative, expected terminal: error_reported_and_alive): a NAS
+# RegistrationReject (TS 24.501 §5.5.1.2.8 b) or 5GMMStatus (§7.5.1) is received whose
+# nas.gmm_cause is one of 95, 96, 99, 100, 111, and the AMF stays up and answers a
+# later well-formed registration.
 #
-# REG-120 needs both halves: an error report carrying a 5GMM cause from the invalid-
+# The claim needs both halves: an error report carrying a 5GMM cause from the invalid-
 # message family, AND the AMF still answering a later well-formed registration.
 # `error_reported_and_alive` is the only terminal with both. `no_report_but_alive` has
 # the liveness and not the report; `accepted_invalid` is the AMF carrying on with a
 # registration whose mandatory identity IE was empty.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
