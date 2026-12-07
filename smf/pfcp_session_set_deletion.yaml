@@ -10,7 +10,7 @@
 # Node message: no SEID. FQ-CSID node_id_type 1 is "IPv4 address".
 #
 # Pair: upf_pfcp_responder. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_session_set_deletion

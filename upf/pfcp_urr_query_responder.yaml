@@ -6,7 +6,7 @@
 # the response: trigger IMMER, 250 kB so far (100 kB up, 150 kB down).
 #
 # Pair: smf_pfcp_urr_query. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml). This flow is the listener: in a suite it goes
+# (set in `<config>.yaml`). This flow is the listener: in a suite it goes
 # under `background_flows:`.
 #
 kind: flow

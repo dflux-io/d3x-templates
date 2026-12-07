@@ -6,7 +6,7 @@
 # (0xDEADBEEF) that the UPF has never allocated. A spec-correct UPF must REJECT
 # with Cause "Session context not found" (TS 29.244 §8.2.1, value 65) and stay
 # up. We supply a full header in message_body (seid_flag + bogus seid + a fixed
-# sequence number) so the enricher does not overwrite it.
+# sequence number) so Runik does not overwrite it.
 #
 # Spec-correct success = a SessionModificationResponse whose Cause is
 # "Session context not found".

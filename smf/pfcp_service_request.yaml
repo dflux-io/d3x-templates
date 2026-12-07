@@ -7,7 +7,7 @@
 # flushes what it buffered into it.
 #
 # Pair: upf_pfcp_session_establish_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_service_request

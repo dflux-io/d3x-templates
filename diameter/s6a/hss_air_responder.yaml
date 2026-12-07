@@ -2,9 +2,9 @@
 # Authentication-Information-Request/Answer (3GPP TS 29.272 §7.2.5).
 #
 # The far end for diameter_s6a_mme_air: an MME (Runik or real) sends AIR, this
-# flow answers AIA with Result-Code 2001 (EnrichAIA copies Session-Id,
+# flow answers AIA with Result-Code 2001 (Runik copies Session-Id,
 # Hop-by-Hop and End-to-End from the request). No authentication vectors are
-# returned — the AIA is the S6a exchange, not 4G AKA.
+# returned: the AIA is the S6a exchange, not 4G AKA.
 #
 # Ambient responder: one server UE answers every inbound AIR, re-entering
 # `waiting` each time, and completes once the MME has been quiet for 5s (each
@@ -13,9 +13,9 @@
 # first; it waits for the MME's CER (responder.timeout in the env):
 #
 #   rk run-flow -flow diameter_s6a_hss_air_responder -templates . \
-#       -c <d3x>/runik/config/lab-diameter-hss.yaml -timeout 60s
+#       -c <hss-config>.yaml -timeout 60s
 #   rk run-flow -flow diameter_s6a_mme_air -templates . \
-#       -c <d3x>/runik/config/lab-diameter-mme-hss.yaml -subscriber-seed 1
+#       -c <mme-config>.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_s6a_hss_air_responder
@@ -33,8 +33,8 @@ states:
       duration: 5s
       target: completed
     transitions:
-      # The RX event is the dictionary short name + R/A ("AIR"), whatever
-      # enricher built it on the far side.
+      # The received event is the dictionary short name + R/A ("AIR"),
+      # whatever built the message on the far side.
       - event: AIR
         target: waiting
         actions:

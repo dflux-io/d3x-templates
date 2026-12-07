@@ -1,9 +1,9 @@
-# Signature demo Act 4 — SBI flood against an allowed path (not path-denied).
+# SBI flood against an allowed path (not path-denied).
 #
-# block-forged only denies POST /nsmf-pdusession/v1/sm-contexts. This GET
-# probe is deliberately outside that matcher so the global flood-limit
-# rate-limit filter can return 429 (policy runs before rate-limit; a
-# denied path would short-circuit at 403).
+# The SCP policy used with smf_nsmf_create_smcontext_scp_403 denies only POST
+# /nsmf-pdusession/v1/sm-contexts. This GET probe is deliberately outside that
+# rule so the SCP's global rate-limit filter can return 429 (policy runs before
+# rate-limit; a denied path would short-circuit at 403).
 #
 # Suite step: repetitions: 20, rate: 50. Each request ends in `answered`,
 # whatever the status: the requests inside the limit's burst are let through

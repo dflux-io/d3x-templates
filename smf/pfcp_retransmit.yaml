@@ -7,12 +7,12 @@
 # F-SEID, not a second session.
 #
 # Runik is the SMF. It sends the establishment with a fixed sequence number
-# (4242; the header is given in the body, so the engine does not assign one),
+# (4242; the header is given in the body, so Runik does not assign one),
 # remembers the UP F-SEID, sends the identical request again 200 ms later, and
 # checks the UP F-SEID in the second answer is the first one.
 #
 # Pair: upf_pfcp_responder. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_retransmit

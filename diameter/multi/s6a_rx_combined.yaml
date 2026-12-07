@@ -1,14 +1,13 @@
 # Multi-application S6a + Rx flow on a single SCTP association.
 #
-# Mirrors dsr-sim's s6a_rx_combined.json: the peer config advertises both
-# 16777251 (S6a) and 16777236 (Rx) in CER, and the FSM alternates message
-# types — an S6a ULR/ULA exchange followed by an Rx AAR/AAA exchange, all
-# on the same connection. The bus's diameter pipeline is application-id
-# agnostic: each enricher sets the right AppID on the message header, the
-# RX demux routes by Session-Id (which our UE keeps stable across the
-# whole flow), and SCP echoes both directions.
+# The peer config advertises both 16777251 (S6a) and 16777236 (Rx) in CER,
+# and the flow alternates message types: an S6a ULR/ULA exchange followed by
+# an Rx AAR/AAA exchange, all on the same connection. Runik sets the right
+# Application-Id on each message header, routes each received message to the
+# UE by Session-Id (which the UE keeps stable across the whole flow), and the
+# SCP echoes both directions.
 #
-# Run with config/lab-diameter-multiapp.yaml which declares
+# Run with a `<config>.yaml` that declares
 # application_ids: [16777251, 16777236] on the SCP peer.
 
 kind: flow

@@ -12,7 +12,7 @@
 # the Downlink Data Report names PDR 2 — the downlink PDR of this session.
 #
 # Pair: upf_pfcp_report_downlink_data is the UPF. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_report_downlink_data_responder

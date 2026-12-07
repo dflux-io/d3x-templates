@@ -1,6 +1,6 @@
 # Rx AAR/AAA 4-step echo flow.
 # AA-Request/Answer (3GPP TS 29.214 §5.6.1).
-# AF-initiated authorization request to the PCRF; mirrors dsr-sim's aar_success.
+# AF-initiated authorization request to the PCRF.
 
 kind: flow
 name: diameter_rx_aar_aaa_success

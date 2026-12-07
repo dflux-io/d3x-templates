@@ -8,7 +8,7 @@
 # final state) and runs until the suite step that started it ends.
 #
 # Pair: upf_pfcp_association_setup_rejected. Env: the UPF dials, the SMF
-# listens (runik/config/lab-pfcp-upf-dials.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_reject_association_responder

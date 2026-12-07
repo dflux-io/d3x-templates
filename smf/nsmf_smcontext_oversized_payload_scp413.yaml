@@ -1,10 +1,11 @@
-# Signature demo Act 4 — oversized CreateSMContext trips SCP body limit.
+# Oversized CreateSMContext trips the SCP's request body limit.
 #
-# Topology scp-demo-allow.yaml sets server.max_request_body_size: 4096.
-# This flow posts ~8 KiB of padding so MaxBytesReader yields 413 before
-# policy/rate-limit filters run.
+# Run it against an SCP whose server.max_request_body_size is 4096. This flow
+# posts ~8 KiB of padding, so the SCP answers 413 before its policy and
+# rate-limit filters run.
 #
-# Reuses generic SBI_Request + {{$padding N}} (see runik/template.go).
+# Uses the generic SBI_Request message and the {{$padding N}} template
+# function.
 kind: flow
 name: smf_nsmf_smcontext_oversized_payload_scp413
 description: CreateSMContext with oversized body — expect SCP 413 Payload Too Large

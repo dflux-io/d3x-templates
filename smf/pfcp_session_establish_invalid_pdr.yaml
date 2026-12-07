@@ -12,8 +12,8 @@
 # The request DOES carry a Create FAR. Create FAR is "M" in Table 7.5.2.1-1,
 # so a request with no Create FAR at all is a different defect with a
 # different answer — "Mandatory IE missing" with Create FAR as the Offending
-# IE (§7.6.6) — and an earlier version of this flow, which sent none, was
-# asking a spec-correct UPF for the wrong cause.
+# IE (§7.6.6). That is why this flow sends a Create FAR: without one it would
+# be asking a spec-correct UPF for the wrong cause.
 #
 # Spec-correct success = a SessionEstablishmentResponse whose Cause indicates
 # rule-creation failure.

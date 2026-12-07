@@ -39,23 +39,23 @@ no answer. The client flows' `final_checks` are count-free (`failed equals 0`,
 
 ## Runik vs Runik
 
-Diameter is one stack per rk env, so the two ends are two rk processes. The env
-files are in the d3x repo, `runik/config/`. Start the responder first — it waits
-for the peer's CER (`responder.timeout`):
+Diameter is one stack per rk env, so the two ends are two rk processes, each
+with its own env file. Start the responder first; it waits for the peer's CER
+(`responder.timeout`):
 
 ```bash
 # HSS (pick the responder for the exchange), then the MME
 rk run-flow -flow diameter_s6a_hss_air_responder -templates . \
-    -c <d3x>/runik/config/lab-diameter-hss.yaml -timeout 60s &
+    -c <hss-config>.yaml -timeout 60s &
 rk run-flow -flow diameter_s6a_mme_air -templates . \
-    -c <d3x>/runik/config/lab-diameter-mme-hss.yaml \
+    -c <mme-config>.yaml \
     -subscriber-seed 1 -repetitions 1000 -rate 200
 
 # PCRF, then the PGW
 rk run-flow -flow diameter_gx_pcrf_ccr_responder -templates . \
-    -c <d3x>/runik/config/lab-diameter-pcrf.yaml -timeout 60s &
+    -c <pcrf-config>.yaml -timeout 60s &
 rk run-flow -flow diameter_gx_pgw_ccr_session -templates . \
-    -c <d3x>/runik/config/lab-diameter-pgw-pcrf.yaml \
+    -c <pgw-config>.yaml \
     -subscriber-seed 1 -repetitions 1000 -rate 200
 ```
 

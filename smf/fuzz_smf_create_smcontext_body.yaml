@@ -1,13 +1,12 @@
-# SBI wire-fuzz driver — W2-F3.
+# SBI wire-fuzz driver.
 #
 # smf/nsmf_create_smcontext_happy.yaml with a `fuzz:` block and relaxed
 # assertions. Fuzzes the JSON request body of
 # POST /nsmf-pdusession/v1/sm-contexts against a live SMF.
 #
-# For SBI the mutate stage does not touch the internal envelope
-# (method/path/headers). It mutates the envelope's BODY and re-marshals around
-# it, so a well-formed HTTP POST carries a corrupt SmContextCreateData — the
-# real request that crosses the network.
+# For SBI, Runik does not touch the method, path or headers. It mutates only
+# the BODY, so a well-formed HTTP POST carries a corrupt SmContextCreateData:
+# the real request that crosses the network.
 #
 # ORACLE
 #   survived  the SMF answered with anything at all — parser and handler held
@@ -67,8 +66,8 @@ states:
               }
 
   wait_response:
-    # A hang is the finding. Any answer — 201, 400, 403, 500 — means the NF
-    # parsed, decided and replied, which is what F3 asserts.
+    # A hang is the finding. Any answer (201, 400, 403, 500) means the NF
+    # parsed, decided and replied, which is what this flow asserts.
     on_timeout:
       duration: 10s
       target: failed

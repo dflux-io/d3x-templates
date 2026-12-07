@@ -14,7 +14,7 @@
 # final state) and runs until the suite step that started it ends.
 #
 # Pair: smf_pfcp_association_setup_no_node_id. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 kind: flow
 name: upf_pfcp_reject_missing_node_id_responder
 description: UPF answers an Association Setup with Mandatory IE missing

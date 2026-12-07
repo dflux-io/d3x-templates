@@ -6,7 +6,7 @@
 # Response carrying the SMF's Recovery Time Stamp.
 #
 # Pair: smf_pfcp_responder. Env: the UPF dials, the SMF listens
-# (runik/config/lab-pfcp-upf-dials.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: upf_pfcp_heartbeat

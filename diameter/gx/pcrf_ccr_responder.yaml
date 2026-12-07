@@ -4,7 +4,7 @@
 # The far end for diameter_gx_pgw_ccr_session: the PGW sends CCR INITIAL,
 # UPDATE and TERMINATION on one Gx session, and this flow answers each with a
 # CCA (Result-Code 2001) that mirrors the request's CC-Request-Type and
-# CC-Request-Number (EnrichCCA) — the answer half of the SCP-echo flows
+# CC-Request-Number, like the answer half of the SCP-echo flows
 # diameter_gx_ccr_cca_init / _terminate. No Charging-Rule-Install is returned.
 #
 # Every CCR arrives as the event `CCR`, whatever its type: the request type is
@@ -22,9 +22,9 @@
 # PGW has been quiet for 5s. Start it first, in its own rk process:
 #
 #   rk run-flow -flow diameter_gx_pcrf_ccr_responder -templates . \
-#       -c <d3x>/runik/config/lab-diameter-pcrf.yaml -timeout 60s
+#       -c <pcrf-config>.yaml -timeout 60s
 #   rk run-flow -flow diameter_gx_pgw_ccr_session -templates . \
-#       -c <d3x>/runik/config/lab-diameter-pgw-pcrf.yaml -subscriber-seed 1
+#       -c <pgw-config>.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_gx_pcrf_ccr_responder

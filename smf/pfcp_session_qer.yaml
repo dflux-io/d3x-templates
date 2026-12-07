@@ -1,14 +1,13 @@
-# PFCP Session with QER (F-08) — install + modify a QoS Enforcement Rule.
+# PFCP Session with QER: install + modify a QoS Enforcement Rule.
 #
 # Runik (SMF) establishes a session whose uplink PDR is bound to a Create QER
 # carrying a Maximum Bitrate (MBR) and open gates, then sends a Session
-# Modification that updates the QER's MBR, then deletes. The standalone UPF
-# installs the QER into its datapath (upf/n4/session_handlers.go:228) and
-# accepts each step.
+# Modification that updates the QER's MBR, then deletes. The UPF installs the
+# QER and accepts each step.
 #
-# Sanity scope: the QER is accepted and survives the lifecycle (Cause
-# "Request accepted" at establish / modify / delete). Actual rate
-# ENFORCEMENT is a datapath concern (Class B / load plan), not asserted here.
+# Scope: the QER is accepted and survives the lifecycle (Cause "Request
+# accepted" at establish / modify / delete). Actual rate ENFORCEMENT is a
+# datapath concern that needs user-plane traffic, and is not asserted here.
 
 kind: flow
 name: smf_pfcp_session_qer

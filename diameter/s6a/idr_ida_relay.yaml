@@ -1,7 +1,6 @@
 # S6a IDR/IDA 4-step echo flow (relay scenario).
 # Insert-Subscriber-Data-Request/Answer (3GPP TS 29.272 §7.2.9).
-# Mirrors dsr-sim's idr_ida_relay test — exercises SCP's relay handling
-# of HSS-originated push messages.
+# Exercises the SCP's relay handling of HSS-originated push messages.
 
 kind: flow
 name: diameter_s6a_idr_ida_relay
