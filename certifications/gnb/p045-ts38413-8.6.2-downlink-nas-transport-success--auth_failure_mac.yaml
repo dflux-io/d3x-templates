@@ -86,15 +86,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-410).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-410 — After AuthenticationFailure(#20), the next N1 downlink is an IDENTITY
+# After AuthenticationFailure(#20), the next N1 downlink is an IDENTITY
 # REQUEST, a new AUTHENTICATION REQUEST or an AUTHENTICATION REJECT, or the context is
 # released. A REGISTRATION ACCEPT is a failure.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

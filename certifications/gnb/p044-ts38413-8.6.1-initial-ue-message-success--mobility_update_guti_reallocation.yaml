@@ -1,6 +1,6 @@
-# Mobility registration update reallocates a NEW 5G-GUTI (register row REG-157).
+# Mobility registration update reallocates a NEW 5G-GUTI.
 #
-# CLAUSES (retrieved with matrix/scripts/spec-clause.py, not recalled).
+# CLAUSES.
 #
 #   TS 24.501 §5.5.1.3.4 — "The 5G-GUTI reallocation shall be part of the
 #   registration procedure for mobility registration update. The 5G-GUTI
@@ -18,11 +18,11 @@
 #   identified and located by an intruder."
 #
 # WHY THIS IS NOT `mobility_registration_updating`.
-# That flow (owned by REG-155) asserts the update is ACCEPTED. Acceptance says
-# nothing about whether the accept carried a new temporary identity, and
-# re-issuing the SAME 5G-GUTI on every update satisfies "accepted" perfectly
-# while defeating the identity confidentiality the value exists for. REG-157 is
-# only about the reallocation, so it needs the comparison this flow makes.
+# That flow asserts the update is ACCEPTED. Acceptance says nothing about
+# whether the accept carried a new temporary identity, and re-issuing the SAME
+# 5G-GUTI on every update satisfies "accepted" perfectly while defeating the
+# identity confidentiality the value exists for. This flow is only about the
+# reallocation, so it needs the comparison it makes.
 #
 # HOW THE COMPARISON IS MADE, AND THE TRAP IN IT.
 # The 5G-TMSI assigned by the phase-1 REGISTRATION ACCEPT is snapshotted with
@@ -30,14 +30,13 @@
 # asserted `not_contains` that value. Both sides are the base64 form of the same
 # 4-octet field, so containment is equality here — no partial-match ambiguity.
 #
-# THE TRAP: `not_contains` PASSES ON A MISSING FIELD. evaluateCheck
-# (runik/engine/action_executor.go) treats absence as "nothing to match
-# against, so vacuously satisfied". An AMF that omitted the 5G-GUTI IE from the
+# THE TRAP: `not_contains` PASSES ON A MISSING FIELD. Runik treats absence as
+# "nothing to match against, so vacuously satisfied". An AMF that omitted the 5G-GUTI IE from the
 # update accept entirely — the more serious violation of the same clause —
 # would sail through a bare `not_contains`. So the inequality is preceded by
 # `nas.guti ie_present`, `identity_type equals 2` and `nas.guti.tmsi_5g
 # ie_present`, all of which FAIL on absence. Do not remove them: they are not
-# decoration, they are what stops the row's only real check from being vacuous.
+# decoration, they are what stops the flow's only real check from being vacuous.
 #
 # Why the 5G-TMSI and not the whole 5G-GUTI: §5.3.3 says the 5G-TMSI is the
 # component that "provides an unambiguous identity of the UE within the AMF(s)
@@ -45,18 +44,11 @@
 # that CAN change here, and requiring the whole GUTI to differ would be
 # satisfied by a GUAMI change that the single-AMF test bed cannot produce.
 #
-# MEASURED AGAINST tinycore 2026-08-11: PASS, terminal `guti_reallocated`.
-# Phase-1 5G-TMSI and phase-2 5G-TMSI were different values in every run.
-# ACCEPTANCE TEST for the check itself: re-running with the inequality flipped
-# to `contains` (scratchpad only, not committed) FAILED with
-# `nas.guti.tmsi_5g contains bt7LTA== (actual=o8veXQ==)` — so the check is
-# reading two genuinely different live values and is capable of reporting the
-# other verdict.
-#
-# tinycore re-runs authentication and the security mode procedure before it
+# An AMF may re-run authentication and the security mode procedure before it
 # accepts an update, which §5.5.1.3.4 permits; `wait_update_reaction` answers
-# each of those as a self-transition and keeps waiting for the accept, exactly
-# as mobility_registration_updating learned to.
+# each of those as a self-transition and keeps waiting for the accept, as
+# mobility_registration_updating does.
+
 kind: flow
 name: mobility_update_guti_reallocation
 description: Mobility registration update; assert the REGISTRATION ACCEPT reallocates a 5G-GUTI different from the one initial registration assigned (YAML)
@@ -135,7 +127,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: guti_reallocated
         actions:
-          # THE row assertions. Order matters — see the header: the three
+          # THE flow's assertions. Order matters — see the header: the three
           # presence checks are what stop `not_contains` from passing on an
           # omitted 5G-GUTI IE.
           - { type: check, field: nas.guti, op: ie_present }
@@ -178,22 +170,21 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-157 (positive, expected_terminal:
-# guti_reallocated) — nas.guti in the update's RegistrationAccept differs from the
-# 5G-GUTI assigned at initial registration
+# THE CLAIM (positive, expected terminal `guti_reallocated`): nas.guti in the update's
+# RegistrationAccept differs from the 5G-GUTI assigned at initial registration.
 #
-# REG-157: the update's REGISTRATION ACCEPT carries a 5G-GUTI different from the one
+# The update's REGISTRATION ACCEPT carries a 5G-GUTI different from the one
 # assigned at initial registration. The accept is the only route into
 # `guti_reallocated`, and the "differs" half is a per-step check, so `checks_failed
 # equals 0` is what carries it. `rejected` is a REGISTRATION REJECT to a mobility update
 # the AMF should have accepted.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `guti_reallocated` — the terminal this row claims
     metric: final_state_counts.guti_reallocated

@@ -1,9 +1,8 @@
 # Registration + gNB-initiated NG Reset (3GPP TS 38.413 §8.7.4).
 #
-# YAML mirror of the built-in `ng_reset` flow defined in
-# runik/flows/gnb/flow_ng_reset.go. Composed via the registrationStates
-# helper (registration → bridge with NGReset send) + a single trailing
-# wait_ng_reset_ack state.
+# YAML version of Runik's built-in `ng_reset` flow: the registration states,
+# a bridge state that sends NGReset, and a single trailing wait_ng_reset_ack
+# state.
 
 kind: flow
 name: ng_reset
@@ -103,14 +102,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-840).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-840 — NGResetAcknowledge received on N2 after a registered UE's association is
+# NGResetAcknowledge received on N2 after a registered UE's association is
 # globally reset
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

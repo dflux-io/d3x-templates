@@ -212,8 +212,8 @@ states:
       actions:
         - { type: send, message: DeregistrationRequest }
     transitions:
-      # THE ROW — §5.5.1.3.8 b). The cause must come from the enumerated set; see
-      # the header on why #95 is a live risk against this and what to do about it.
+      # THE CLAIM — §5.5.1.3.8 b). The cause must come from the enumerated set; see
+      # the header on why #95 is admitted alongside the four it enumerates.
       - event: NASDownlinkTransport.RegistrationReject
         target: rejected
         actions:
@@ -224,7 +224,7 @@ states:
         actions:
           - { type: check, field: nas.gmm_cause, op: ie_present }
           - { type: check, field: nas.gmm_cause, op: oneof, expected: [95, 96, 99, 100, 111] }
-      # §7.5.1 option 2 — an error report, but not the message this row's criterion
+      # §7.5.1 option 2 — an error report, but not the message this flow's criterion
       # names. Its own terminal, and the cause is still asserted so a 5GMM STATUS
       # carrying an unrelated cause cannot land here silently.
       - event: NASDownlinkTransport.5GMMStatus
@@ -236,8 +236,7 @@ states:
       - { event: NASDownlinkTransport.RegistrationAccept, target: accepted_malformed }
       - { event: InitialContextSetupRequest.RegistrationAccept, target: accepted_malformed }
       # Re-verification after a message it could authenticate but not parse. Not an
-      # outcome either way, so it is answered and the flow keeps waiting — the
-      # mistake mobility_registration_updating had to be rewritten to stop making.
+      # outcome either way, so it is answered and the flow keeps waiting.
       - event: NASDownlinkTransport.AuthenticationRequest
         target: wait_reaction
         actions:
@@ -286,22 +285,20 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-164 (negative, expected_terminal: rejected) — A
-# NAS RegistrationReject is received whose nas.gmm_cause is one of 95, 96, 99, 100 or 111
-#
-# REG-164: "A NAS RegistrationReject is received whose nas.gmm_cause is one of 95, 96,
-# 99, 100 or 111" (TS 24.501 §5.5.1.3.8 case b, plus §7.8/A.4 for #95 — see THE CAUSE
-# VALUE in the header). `accepted_malformed` is the finding — the
+# THE CLAIM (negative, expected terminal `rejected`): A NAS RegistrationReject is
+# received whose nas.gmm_cause is one of 95, 96, 99, 100 or 111 (TS 24.501 §5.5.1.3.8
+# case b, plus §7.8/A.4 for #95 — see THE CAUSE VALUE in the header).
+# `accepted_malformed` is the finding — the
 # AMF accepted an update with a protocol error in it; `status_reported` is a 5GMM STATUS
 # instead of a reject, which case b) does not offer as an alternative;
 # `no_report_context_alive` is no report at all with the context proved alive.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an equality
+# can.
 final_checks:
   - name: the flow reached `rejected` — the terminal this row claims
     metric: final_state_counts.rejected

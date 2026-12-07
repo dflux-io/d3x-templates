@@ -8,8 +8,9 @@
 #
 # TRIGGER DEPENDENCY: like identity_request, the AMF only sends IDENTITY REQUEST
 # when it cannot resolve the SUCI; a provisioned subscriber does not trigger it,
-# so this flow is NOT in a suite and reaches `not_triggered` in the bare lab. Run
-# standalone against an AMF that will issue an IDENTITY REQUEST.
+# so this flow is NOT in a suite and reaches `not_triggered` against a core where
+# the subscriber is provisioned. Run it standalone against an AMF that will issue
+# an IDENTITY REQUEST.
 kind: flow
 name: identity_response_wrong_type
 description: Answer an AMF IDENTITY REQUEST with a wrong (5G-S-TMSI) identity type (YAML)

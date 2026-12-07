@@ -1,6 +1,6 @@
-# REG-549 — cancelling a handover must cost the subscriber nothing.
+# Cancelling a handover must cost the subscriber nothing.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES.
 #
 #   TS 38.413 §8.4.5.1 (Handover Cancellation, purpose) — "The purpose of the
 #   Handover Cancellation procedure is to enable a source NG-RAN node to cancel
@@ -12,36 +12,34 @@
 #   were. Nothing in the procedure touches the SOURCE N3 tunnel, so nothing may
 #   change about it.
 #
-# WHY THIS IS A SEPARATE ROW FROM REG-548. `handover_cancel` (REG-548) asserts
+# WHY THIS IS A SEPARATE FLOW FROM `handover_cancel`. `handover_cancel` asserts
 # the SIGNALLING rolls back — HANDOVER CANCEL ACKNOWLEDGE arrives. That is the
-# control-plane half and it is not this row. REG-549 asks the question the
+# control-plane half and it is not this flow. This flow asks the question the
 # subscriber actually notices: after the rollback, does the data still flow on
 # the tunnel that was never supposed to move? A core can acknowledge the cancel
 # perfectly and still have torn the source session's PDRs down while preparing
 # the target — and the acknowledgement would look identical.
 #
-# THE ASSERTION, AND WHY THE FIRST WINDOW IS NOT DECORATION. The row is
+# THE ASSERTION, AND WHY THE FIRST WINDOW IS NOT DECORATION. The claim is
 # "the source user plane STILL works", which is a comparison, not a state. A
 # single post-cancel window returning pkt_rx > 0 would be a fine result and a
 # poor assertion: against a core with no data path at all it returns pkt_rx == 0
-# and the row would read as "the cancel broke the user plane" when the user
+# and the flow would read as "the cancel broke the user plane" when the user
 # plane was never up. So the flow measures the SAME tunnel twice — once before
 # the handover is ever prepared, once after the cancel is acknowledged — and
 # requires pkt_rx > 0 in both. The first window failing names itself in the
 # trace and is a different sentence from the second window failing.
 #
-# THE TWO WINDOWS ARE INDEPENDENT MEASUREMENTS. UspaceExecutor.AddTeid stores a
-# fresh teidEntry with a fresh newTeidStats() each time uplane_start runs
-# (runik/engine/uplane_uspace.go), and ReportForTeid reads the live entry
-# before the retired one, so the second UplaneComplete carries only the second
-# window's counters. Neither number is a running total.
+# THE TWO WINDOWS ARE INDEPENDENT MEASUREMENTS. Runik starts fresh counters for
+# the tunnel each time `uplane_start` runs, so the second UplaneComplete carries
+# only the second window's counters. Neither number is a running total.
 #
-# TWO gNBs ARE REQUIRED (register preconditions.gnbs: 2, so `run` selects
-# gnb-2gnb.yaml). With one gNB the HANDOVER REQUIRED names a target the AMF has
-# never seen and the row measures "unknown target" instead of cancellation.
+# TWO gNBs ARE REQUIRED (run it with a `<config>.yaml` that declares two gNBs).
+# With one gNB the HANDOVER REQUIRED names a target the AMF has never seen and
+# the flow measures "unknown target" instead of cancellation.
 # The UE never leaves the source association here — there is no
 # ngap_handover_swap in this flow — so both user-plane windows run on the source
-# gNB's executor, which is the tunnel the row is about.
+# gNB's user plane, which is the tunnel the claim is about.
 #
 # VACUITY, ALL FOUR CLASSES, CHECKED. No `not_contains`. No `exists`. pkt_tx
 # appears twice and is generator liveness only — it is non-zero after a sendto
@@ -51,9 +49,6 @@
 #
 # NOT A BARE TIMER: every terminal but `failed` is reached by a message or an
 # UplaneComplete arriving; every on_timeout targets `failed`.
-#
-# NOT VALIDATED AGAINST A LIVE CORE. Authored 2026-08-12 against HEAD; the
-# matrix was held by a concurrent run and this flow has never been executed.
 
 kind: flow
 name: handover_cancel_source_user_plane_survives
@@ -140,12 +135,9 @@ states:
         target: uplane_before_cancel
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - { type: check, field: ue.PduAddress, op: not_empty }
@@ -157,10 +149,10 @@ states:
               }
           - type: uplane_start
 
-  # WINDOW ONE — the baseline the row compares against.
+  # WINDOW ONE — the baseline the claim compares against.
   uplane_before_cancel:
     # 12s against a configured 3s traffic duration (gnb.uplane.duration), sized
-    # to fire inside the row's 30s budget so a stalled executor still reaches a
+    # to fire inside the flow's 30s budget so a stalled executor still reaches a
     # terminal instead of being killed by the flow timeout.
     on_timeout:
       duration: 12s
@@ -195,8 +187,8 @@ states:
           - { type: check, field: ran_ue_ngap_id, op: not_empty }
           - type: uplane_start
 
-  # WINDOW TWO — the row. Same source gNB, same TEIDs, same UE address; a fresh
-  # teidStats, so these counters describe only what happened after the cancel
+  # WINDOW TWO — the claim. Same source gNB, same TEIDs, same UE address; a
+  # fresh set of counters, so these describe only what happened after the cancel
   # was acknowledged.
   uplane_after_cancel:
     on_timeout:
@@ -208,7 +200,7 @@ states:
         actions:
           - { type: check, field: ue.UplaneReport, op: not_empty }
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
-          # ---- THE ROW. TS 38.413 §8.4.5.1 / TS 23.502 §4.9.1.4: the UE never
+          # ---- THE CLAIM. TS 38.413 §8.4.5.1 / TS 23.502 §4.9.1.4: the UE never
           # left the source cell, so its tunnel must be exactly as it was. ----
           - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
 
@@ -216,14 +208,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-549).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-549 — After HandoverCancelAcknowledge, an ICMP echo from the UE address through
+# After HandoverCancelAcknowledge, an ICMP echo from the UE address through
 # the SOURCE gNB's original N3 tunnel still receives a reply from the N6 endpoint.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

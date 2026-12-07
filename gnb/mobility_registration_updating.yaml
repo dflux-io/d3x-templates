@@ -4,21 +4,18 @@
 # 5G-GUTI), goes CM-IDLE via gNB-initiated release, then drives a second
 # RegistrationRequest with 5GS registration type = mobility updating,
 # identified by the stored 5G-GUTI and integrity-protected over the NAS context
-# (RegistrationUpdate enricher, registration_type=2).
+# (the RegistrationUpdate message, registration_type=2).
 #
 # THE UPDATE MUST BE ACCEPTED, NOT MERELY ANSWERED.
 #
 # TS 24.501 §5.5.1.3.4 lets the AMF re-verify the UE before it accepts — primary
 # authentication, a security mode procedure, an identification procedure are all
 # permitted first. What it does NOT do is make the re-verification the outcome.
-# This flow used to stop at the first AuthenticationRequest / SecurityModeCommand
-# / IdentityRequest and call the row done on a `reaction` terminal, which asserted
-# only that the AMF said something. tinycore re-authenticates every update
-# ("Registration Request claims a SUPI held by an authenticated context —
-# authenticating before any handover of the identity"), so the row could never
-# reach `updated`, and the terminal it did reach proved nothing about whether the
-# core accepts a mobility update at all. The flow now ANSWERS each re-verification
-# and waits for the REGISTRATION ACCEPT that ends the procedure.
+# Stopping at the first AuthenticationRequest / SecurityModeCommand /
+# IdentityRequest would assert only that the AMF said something, and an AMF that
+# re-authenticates every update would never be seen to accept one. So the flow
+# ANSWERS each re-verification and waits for the REGISTRATION ACCEPT that ends
+# the procedure.
 #
 # Terminals: `updated` (RegistrationAccept — the procedure completed), `reaction`
 # (the AMF engaged and then REFUSED: RegistrationReject), `failed` on silence.
@@ -107,8 +104,8 @@ states:
         target: wait_update_reaction
         actions:
           - { type: send, message: IdentityResponse }
-      # The AMF answered and REFUSED. Not silence, and not an acceptance — the
-      # register's expected terminal for this row is `updated`, so this lands red
+      # The AMF answered and REFUSED. Not silence, and not an acceptance. The
+      # claimed terminal for this flow is `updated`, so this fails the run
       # while still telling the trace reader which of the two happened.
       - event: NASDownlinkTransport.RegistrationReject
         target: reaction
@@ -117,22 +114,22 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-155 (positive, expected_terminal: updated) — A
+# THE CLAIM (positive, expected terminal `updated`): A
 # RegistrationAccept is received in response to the update, or the AMF re-verifies the
 # identity first (AuthenticationRequest / SecurityModeCommand / IdentityRequest) and
 # then accepts
 #
-# REG-155: "A RegistrationAccept is received in response to the update, or the AMF re-
-# verifies the identity first ... and then accepts" — either way the accept is the
+# "A RegistrationAccept is received in response to the update, or the AMF re-verifies
+# the identity first ... and then accepts": either way the accept is the
 # observation, and the accept is the only route into `updated`. `reaction` is reached by
 # a REGISTRATION REJECT alone, which the criterion does not permit.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `updated` — the terminal this row claims
     metric: final_state_counts.updated

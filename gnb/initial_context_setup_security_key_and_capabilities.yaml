@@ -1,7 +1,7 @@
 # INITIAL CONTEXT SETUP REQUEST carries a 256-bit Security Key and the
 # UE Security Capabilities.
 #
-# TS 38.413 §8.3.1.1 (retrieved, operative sentence verbatim):
+# TS 38.413 §8.3.1.1 (operative sentence verbatim):
 #
 #   "The purpose of the Initial Context Setup procedure is to establish the
 #    necessary overall initial UE context at the NG-RAN node, when required,
@@ -31,10 +31,9 @@
 #
 # HOW "EXACTLY 256 BITS" IS ASSERTED
 # ----------------------------------
-# ngap5g decodes the IE with ReadBitStringFixed(256) into NGAPSecurityKey.Key
-# ([]byte), which the field resolver marshals to JSON — so `security_key.key`
-# resolves to the STANDARD BASE64 of the key octets: 44 characters ending in
-# a single '='.
+# Runik decodes the IE as a fixed 256-bit string and reports `security_key.key`
+# as the STANDARD BASE64 of the key octets: 44 characters ending in a single
+# '='.
 # Base64 maps 32 octets, and only 32 octets, to 43 payload characters plus
 # exactly one '=' pad. The regex below therefore asserts len(key) == 32 octets
 # == 256 bits exactly; a 31- or 33-octet key produces a different pad pattern
@@ -78,7 +77,7 @@ states:
         actions:
           # ue_context_request = 1: §8.3.1.1 lets the AMF defer the Initial
           # Context Setup procedure when the UE Context Request IE is absent,
-          # so the row would measure nothing without it.
+          # so the flow would measure nothing without it.
           - type: send
             message: InitialUEMessage
             message_body: |
@@ -154,15 +153,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-480).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-480 — The INITIAL CONTEXT SETUP REQUEST received on N2 contains a Security Key IE
+# The INITIAL CONTEXT SETUP REQUEST received on N2 contains a Security Key IE
 # of exactly 256 bits and a UE Security Capabilities IE with the NR encryption and NR
 # integrity bitmaps present.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

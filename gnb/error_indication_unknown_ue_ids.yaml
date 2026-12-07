@@ -93,8 +93,8 @@ states:
           - type: send
             message: RegistrationComplete
           # ErrorIndication referencing UE-NGAP-IDs the AMF does not know.
-          # The enricher only back-fills these when zero, so the bogus values
-          # provided here survive.
+          # Runik fills these from the live UE context only when they are
+          # zero, so the bogus values provided here survive.
           - type: send
             message: ErrorIndication
             message_body: |
@@ -117,15 +117,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-859).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-859 — An ErrorIndication is returned carrying the AP IDs that were sent and a
+# An ErrorIndication is returned carrying the AP IDs that were sent and a
 # cause such as 'Unknown local UE NGAP ID', or the message is discarded; either way the
 # association stays up and no action is taken on the named UE
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

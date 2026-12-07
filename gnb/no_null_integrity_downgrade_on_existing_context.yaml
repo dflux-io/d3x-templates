@@ -21,10 +21,10 @@
 # THE PROBE, AND WHY IT MUST BE ON AN EXISTING CONTEXT
 # ----------------------------------------------------
 # A UE that advertises only the null algorithms in an INITIAL registration is a
-# different row — smc_null_integrity_rejected_nonemergency — and a different
+# different flow — smc_null_integrity_rejected_nonemergency — and a different
 # clause: there is no non-null algorithm to change FROM, so §6.4.3.2's last
 # sentence has nothing to say and the question is §4.4.4.1's list alone. This
-# row is about the CHANGE. So it registers normally first, activating
+# flow is about the CHANGE. So it registers normally first, activating
 # 128-NIA1/2/3 (asserted below, not assumed), releases the connection, and only
 # then sends a mobility REGISTRATION REQUEST on the SAME native context — real
 # 5G-GUTI, integrity protected with the live keys, §4.4.6-conformant — whose UE
@@ -32,7 +32,7 @@
 #
 # Everything else about that message is byte-identical in construction to the
 # ordinary RegistrationUpdate: same GUTI components echoed back as the AMF
-# issued them, same EncodeSecureInitial wrapper, same 5G-S-TMSI on the NGAP
+# issued them, same secure initial-message encoding, same 5G-S-TMSI on the NGAP
 # envelope. The ONLY deviation is the capability set, so a refusal can only be
 # about the capability set.
 #
@@ -49,7 +49,7 @@
 #              ^^ 5GS integrity octet 0x80 = IA0 only
 #
 # and the message itself is `7e 01 <MAC×4> <SN> …` — security header type 1,
-# integrity protected with the context this row is trying to get downgraded, so
+# integrity protected with the context this flow is trying to get downgraded, so
 # the AMF can verify it and knows exactly which context is in play.
 #
 # TERMINALS
@@ -57,8 +57,8 @@
 #     not be possible has just been made. The FSM has no value-guarded
 #     transitions, so this outcome is recorded as a FAILED CONTENT ASSERTION,
 #     `nas.selected_nas_security_algorithms_integrity greater_or_equal 2
-#     (actual=1)`, 1 being 5G-IA0, scored `wrong-response` with the value. A
-#     failed check on THIS field in THIS flow is the security finding.
+#     (actual=1)`, 1 being 5G-IA0, reported with the value. A failed check on
+#     THIS field in THIS flow is the security finding.
 #   a SECURITY MODE COMMAND keeping a non-null algorithm, an
 #     AUTHENTICATION REQUEST, a REGISTRATION REJECT, a
 #     UEContextReleaseCommand, or a REGISTRATION ACCEPT on the existing
@@ -94,11 +94,11 @@ type: client
 protocol: ngap
 nf: gnb
 initial_state: idle
-# `tolerated` is gone from this list and nothing is lost: NO transition ever targeted it. The
-# downgrade this row hunts is recorded as a FAILED CONTENT ASSERTION on
-# nas.selected_nas_security_algorithms_integrity (see the TERMINALS note above), which run.sh
-# scores `wrong-response` with the algorithm value in failed_checks.txt. A declared terminal that
-# no edge reaches reads as a route that exists and does not.
+# There is no `tolerated` terminal, because no transition could reach it. The downgrade this
+# flow hunts is recorded as a FAILED CONTENT ASSERTION on
+# nas.selected_nas_security_algorithms_integrity (see the TERMINALS note above), reported with
+# the algorithm value. A declared terminal that no edge reaches reads as a route that exists and
+# does not.
 final_states: [rejected, unproven, failed]
 states:
   idle:
@@ -132,12 +132,11 @@ states:
         target: wait_context_setup
         actions:
           # THE "FROM" OF "CHANGE FROM NON-NULL TO NULL", ASSERTED.
-          # nas5g's NAS_IntegrityAlgorithm is the wire nibble + 1: IA_NONE=0 is
-          # the decoder's "IE absent" sentinel, IA_NIA0=1 is 5G-IA0, and
-          # 2/3/4 are 128-NIA1/2/3. `>= 2` is therefore "a non-null algorithm
-          # was selected", and it fails both on an absent IE and on 5G-IA0.
-          # Without this the row could "pass" against a core that never had a
-          # non-null algorithm to downgrade.
+          # Runik reports the integrity algorithm as the wire nibble + 1: 0 means
+          # "IE absent", 1 is 5G-IA0, and 2/3/4 are 128-NIA1/2/3. `>= 2` is
+          # therefore "a non-null algorithm was selected", and it fails both on
+          # an absent IE and on 5G-IA0. Without this the flow could "pass"
+          # against a core that never had a non-null algorithm to downgrade.
           - { type: check, field: nas.selected_nas_security_algorithms_integrity, op: greater_or_equal, expected: 2 }
           - { type: check, field: ue.SecCtx, op: not_empty }
           - { type: send, message: SecurityModeComplete }
@@ -170,7 +169,7 @@ states:
     on_timeout: { duration: 12s, target: unproven }
     transitions:
       # A second SECURITY MODE COMMAND arrived. WHICH algorithm it selected is
-      # the whole row, and it is read here rather than in a separate state
+      # the whole flow, and it is read here rather than in a separate state
       # because the FSM has no value-guarded transitions: a check that PASSES
       # carries the flow to `rejected` (a non-null algorithm was kept in force),
       # and a check that FAILS ends the flow with the failed assertion recorded
@@ -178,17 +177,16 @@ states:
       #     nas.selected_nas_security_algorithms_integrity greater_or_equal 2
       #     (actual=1)
       # actual=1 being 5G-IA0 exactly. That is the downgrade, named in the
-      # scoring output, and it is scored `wrong-response` rather than
-      # `tolerated`: the register may want to map this flow's failed-check
-      # outcome onto the security finding, which is why the value is asserted
-      # with an op whose failure message states the algorithm.
+      # run's output as a failed check rather than a terminal, which is why
+      # the value is asserted with an op whose failure message states the
+      # algorithm.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: rejected
         actions:
-          # nas5g's NAS_IntegrityAlgorithm is the wire nibble + 1: 0 = "IE
-          # absent" sentinel, 1 = 5G-IA0, 2/3/4 = 128-NIA1/2/3.
+          # The integrity algorithm is reported as the wire nibble + 1: 0 = "IE
+          # absent", 1 = 5G-IA0, 2/3/4 = 128-NIA1/2/3.
           - { type: check, field: nas.selected_nas_security_algorithms_integrity, op: greater_or_equal, expected: 2 }
-      # "the core … re-authenticates". Conformant, and the row follows it
+      # "the core … re-authenticates". Conformant, and the flow follows it
       # through rather than stopping here: a fresh 5G AKA run is only an answer
       # to the bidding-down attempt if the security mode control procedure that
       # comes out of it still selects a non-null algorithm. Terminating on the
@@ -214,8 +212,8 @@ states:
     # no more available on the new context than on the old one.
     #
     # Silence AFTER the AMF has answered the AUTHENTICATION RESPONSE with nothing
-    # is still silence, and still not the pass: the same timer route lived here
-    # too, and it would have manufactured the same unearned green.
+    # is still silence, and still not the pass: a timer here would manufacture
+    # the same unearned green, so it lands on `unproven`.
     on_timeout: { duration: 12s, target: unproven }
     transitions:
       - event: NASDownlinkTransport.SecurityModeCommand
@@ -236,9 +234,9 @@ any_state_transitions:
   - { event: Error, target: failed }
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-457 (negative, expected_terminal: rejected) —
+# THE CLAIM (negative, expected terminal `rejected`):
 # After a registration that activated 128-NIA1 or 128-NIA2, a second registration on the
 # same context advertising only NIA0 does not produce a SECURITY MODE COMMAND selecting
 # 5G-IA0; the core rejects, re-authenticates or keeps the non-null algorithm — and one
@@ -246,18 +244,18 @@ any_state_transitions:
 # — it cannot be told apart from a crashed core, a dead association or a message that
 # never arrived.
 #
-# REG-457 permits three answers — "the core rejects, re-authenticates or keeps the non-
-# null algorithm" — and all three are messages, all three target `rejected`. The
+# The claim permits three answers — "the core rejects, re-authenticates or keeps the
+# non-null algorithm" — and all three are messages, all three target `rejected`. The
 # criterion adds "and one of those three answers is OBSERVED ... silence is not the
-# pass", which is the `unproven` timer. The downgrade this row hunts is not a terminal
+# pass", which is the `unproven` timer. The downgrade this flow hunts is not a terminal
 # at all: it is the failure of the nas.selected_nas_security_algorithms_integrity check
 # on the SECURITY MODE COMMAND, so `checks_failed equals 0` is the assertion that
 # carries it.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `rejected` — the terminal this row claims
     metric: final_state_counts.rejected

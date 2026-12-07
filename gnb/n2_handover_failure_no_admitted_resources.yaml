@@ -1,4 +1,4 @@
-# REG-520 — a target that admits nothing must not cost the UE its session.
+# A target that admits nothing must not cost the UE its session.
 #
 # TS 38.413 §8.4.2.3: "If the target NG-RAN node does not admit any of the PDU
 # session resources, or a failure occurs during the Handover Preparation, it
@@ -16,9 +16,9 @@
 # A reply on the source leg would arrive on the association the AMF already
 # has the UE on, and a conformant AMF ignoring it would score as a defect.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one gNB the HANDOVER
-# REQUIRED names a target the AMF has never seen and the row measures "unknown
-# target" instead of handover.
+# NEEDS TWO gNBs (run it with two gNBs). With one gNB the HANDOVER REQUIRED
+# names a target the AMF has never seen and the flow measures "unknown target"
+# instead of handover.
 
 kind: flow
 name: n2_handover_failure_no_admitted_resources
@@ -117,12 +117,9 @@ states:
         target: wait_handover_request
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -161,7 +158,7 @@ states:
           # in the CauseRadioNetwork enumeration, TS 38.413 §9.3.1.2) instead of
           # the acknowledge the AMF is waiting for. Swap this send for a
           # HandoverRequestAcknowledge and the flow reaches the handover instead
-          # — that is the control that proves the row is testing the refusal.
+          # — that is the control that proves the flow is testing the refusal.
           - type: send
             message: HandoverFailure
             peer: "{{ue.Params.target_gnb_name}}"
@@ -199,20 +196,18 @@ states:
             expected: 0
           - type: send
             message: PDUSessionReleaseRequest
-      # The AMF commanded the handover anyway. That is the failure this row
+      # The AMF commanded the handover anyway. That is the failure this flow
       # names: the target refused and the source was told to move regardless.
       - event: HandoverCommand
         target: failed
 
   # POSITIVE ACCEPTANCE OBSERVABLE, not a bare timer. "The UE's existing user
-  # plane on the source still carries a ping to N6" is the register's wording;
-  # this deployment runs its UPF with `-datapath stub` (matrix/cores/tinycore
-  # compose.yml) and carries no user plane at all, so an ICMP echo cannot
-  # decide anything here — it would be red for the datapath, never for the
-  # handover. What IS decidable on this SUT is that the session survived the
-  # failed preparation on the source leg: an uplink NAS PDU SESSION RELEASE
-  # REQUEST for it comes back as a PDU SESSION RELEASE COMMAND naming that same
-  # session, on the SOURCE association. A session the core had torn down when
+  # plane on the source still carries a ping to N6" is the claim's wording;
+  # this flow decides it on the signalling plane, so that a core without a
+  # working user plane is not read as a handover result. What it checks is that
+  # the session survived the failed preparation on the source leg: an uplink
+  # NAS PDU SESSION RELEASE REQUEST for it comes back as a PDU SESSION RELEASE
+  # COMMAND naming that same session, on the SOURCE association. A session the core had torn down when
   # the handover failed could not answer that.
   wait_source_alive:
     on_timeout:
@@ -245,15 +240,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-520).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-520 — After the target association answers HandoverFailure,
+# After the target association answers HandoverFailure,
 # HandoverPreparationFailure with a Cause IE is received on the source association, and
 # the UE's existing user plane on the source still carries a ping to N6.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

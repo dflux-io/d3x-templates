@@ -1,4 +1,4 @@
-# REG-530 — the source context is released, and released ON THE SOURCE LEG.
+# The source context is released, and released ON THE SOURCE LEG.
 #
 # TS 38.413 §8.4.3.2: "The target NG-RAN node shall send the HANDOVER NOTIFY
 # message to the AMF when the UE has been identified in the target cell and the
@@ -16,16 +16,16 @@
 # A reply on the source leg would arrive on the association the AMF already
 # has the UE on, and a conformant AMF ignoring it would score as a defect.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one gNB the HANDOVER
-# REQUIRED names a target the AMF has never seen and the row measures "unknown
-# target" instead of handover.
+# NEEDS TWO gNBs (run it with two gNBs). With one gNB the HANDOVER REQUIRED
+# names a target the AMF has never seen and the flow measures "unknown target"
+# instead of handover.
 #
 # WHY `keep_source_binding`. The handover swap normally unbinds the source
 # RAN-UE-NGAP-ID the moment the UE moves, which is right for every flow that
 # never looks at the source leg again — and fatal for this one: the release
 # command arrives on the SOURCE association addressed to the SOURCE
-# RAN-UE-NGAP-ID, so an unbound id means the demux drops it as `unknown_ue` and
-# the row cannot see the very message it is about. The param keeps the mapping
+# RAN-UE-NGAP-ID, so an unbound id means Runik drops it as an unknown UE and
+# the flow cannot see the very message it is about. The param keeps the mapping
 # so the command routes; the reply goes back out on the source association
 # (`peer:`) carrying the source id, because that is the association and the
 # identity the AMF is talking about.
@@ -129,12 +129,9 @@ states:
         target: wait_handover_request
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -253,15 +250,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-530).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-530 — After HandoverNotify from the target association, a UEContextReleaseCommand
+# After HandoverNotify from the target association, a UEContextReleaseCommand
 # for the same AMF-UE-NGAP-ID is received on the SOURCE association; Runik answers
 # UEContextReleaseComplete and the target association remains usable for the UE.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

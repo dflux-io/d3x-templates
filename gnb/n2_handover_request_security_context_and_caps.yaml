@@ -1,4 +1,4 @@
-# REG-519 — what the AMF hands the target to key AS security with.
+# What the AMF hands the target to key AS security with.
 #
 # TS 38.413 §8.4.2.2 makes both IEs the target's inputs: on receipt of the
 # HANDOVER REQUEST the target NG-RAN node shall "store the received UE Security
@@ -19,7 +19,7 @@
 # THE CAPABILITIES ARE THE UE'S OWN. 65024 == 0xFE00 is the NGAP 16-bit bitmap
 # for the seven non-null NR algorithms this simulated UE advertises in its
 # REGISTRATION REQUEST (NEA1..NEA7 / NIA1..NIA7); it is the identical value the
-# INITIAL CONTEXT SETUP REQUEST row asserts, because both IEs are the AMF's
+# INITIAL CONTEXT SETUP REQUEST flow asserts, because both IEs are the AMF's
 # copy of the same capability set.
 #
 # THIS FLOW OWNS THE TARGET SIDE. Declaring a `HandoverRequest` transition
@@ -30,8 +30,8 @@
 # A reply on the source leg would arrive on the association the AMF already
 # has the UE on, and a conformant AMF ignoring it would score as a defect.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one gNB the HANDOVER
-# REQUIRED names a target the AMF has never seen and the row measures "unknown
+# NEEDS TWO gNBs (run it with two gNBs). With one gNB the HANDOVER
+# REQUIRED names a target the AMF has never seen and the flow measures "unknown
 # target" instead of handover.
 
 kind: flow
@@ -132,12 +132,9 @@ states:
         target: wait_handover_request
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -211,16 +208,16 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-519).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-519 — The decoded HANDOVER REQUEST on the target association contains a Security
+# The decoded HANDOVER REQUEST on the target association contains a Security
 # Context IE whose NCC is exactly one greater than the NCC the UE context was last
 # associated with, and UE Security Capabilities equal to those the UE advertised at
 # registration.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -3,16 +3,17 @@
 # session, release the session, deregister.
 #
 #   ./bin/rk run-flow -flow e2e_cycle_signalling -templates . \
-#       -c gnb.yaml -s subscribers.yaml -repetitions 10 -rate 2 -timeout 90s
+#       -c <config>.yaml -s <subscribers>.yaml -repetitions 10 -rate 2 -timeout 90s
 #
 # WHAT THIS IS FOR. The control-plane twin of e2e_cycle.yaml. That flow passes
 # user-plane traffic through the session and so needs a UPF (or a GTP-U
 # reflector) answering on N3; this one carries no user-plane leg and adds the
 # idle/connected round trip e2e_cycle does not do. It is the gNB half of
 # amf/e2e_cycle_amf.yaml — Runik playing the core for Runik — and runs against
-# any core as a fleet exercise in the same sense as e2e_cycle: bound to no
-# REG-id, a failure here says "something in the cycle broke", and the register
-# rows say which thing.
+# any core as a fleet exercise in the same sense as e2e_cycle: it proves no
+# single clause, a failure here says "something in the cycle broke", and the
+# single-procedure flows say which thing.
+
 #
 # THE SESSION COMES BACK ONE OF TWO WAYS, both conformant (TS 23.502 §4.2.3.2
 # step 12). Either the INITIAL CONTEXT SETUP REQUEST that carries the SERVICE

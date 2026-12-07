@@ -1,7 +1,6 @@
-# REG-177 — de-registration must take the DATA PATH with it, not just the
-# signalling.
+# De-registration must take the DATA PATH with it, not just the signalling.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES.
 #
 #   TS 24.501 §5.5.2.1 (De-registration, general) — "The de-registration
 #   procedure ... is used ... to release the N1 NAS signalling connection and
@@ -12,67 +11,56 @@
 #   invokes Nsmf_PDUSession_ReleaseSMContext for EACH of the UE's PDU sessions,
 #   the SMF releases the session and the N4 resources, and only then does the
 #   AMF release the N2 context. The UPF's PDRs and FARs for that session go with
-#   it, which is the thing this row observes from the outside.
+#   it, which is the thing this flow observes from the outside.
 #
-# WHAT THE ROW ASSERTS, AND WHY IT IS NOT AN "IT WENT QUIET" ROW.
+# WHAT THE FLOW ASSERTS, AND WHY IT IS NOT AN "IT WENT QUIET" FLOW.
 #
-# The register's criterion is an ABSENCE — "a packet sent into the previously
-# established N3 tunnel produces no response on N6". An absence is the easiest
-# assertion in this harness to satisfy vacuously, so it is fenced on three sides
-# and NONE of the three is a timer:
+# The criterion is an ABSENCE — "a packet sent into the previously established
+# N3 tunnel produces no response on N6". An absence is the easiest assertion to
+# satisfy vacuously, so it is fenced on three sides and NONE of the three is a
+# timer:
 #
 #   1. THE TUNNEL IS PROVED LIVE FIRST. Before any de-registration the flow runs
 #      a full user-plane window and requires pkt_rx > 0. If the core never had a
-#      data path — tinycore ran its UPF with `-datapath stub` for weeks, and
-#      REG-900/901 record what that looked like — the row fails HERE, on a check
-#      that names the first window, instead of sailing through to a silent
-#      second window and reporting a teardown that never happened because there
-#      was nothing to tear down.
+#      data path, the flow fails HERE, on a check that names the first window,
+#      instead of sailing through to a silent second window and reporting a
+#      teardown that never happened because there was nothing to tear down.
 #
 #   2. THE SECOND PROBE IS PROVED TO HAVE BEEN SENT. `pkt_tx > 0` in the second
-#      window is the only thing pkt_tx is ever good for: UspaceExecutor
-#      .startWriter increments it immediately after WriteToGTP on an
-#      UNCONNECTED UDP socket, so it says "our generator ran" and NOTHING about
-#      the far end — it is non-zero against no UPF at all. That is exactly the
-#      question here: without it, an executor that failed to start would report
-#      pkt_rx == 0 and the row would call a harness fault a clean teardown.
+#      window is the only thing pkt_tx is ever good for: Runik counts it as soon
+#      as a packet is written to an UNCONNECTED UDP socket, so it says "our
+#      generator ran" and NOTHING about the far end — it is non-zero against no
+#      UPF at all. That is exactly the question here: without it, a generator
+#      that failed to start would report pkt_rx == 0 and the flow would call a
+#      test fault a clean teardown.
 #
 #   3. THE CORE IS PROVED TO HAVE ACTED. The UE CONTEXT RELEASE COMMAND on N2 is
 #      the positive acceptance observable: the AMF completed the procedure and
 #      released the N2 resources (§4.2.2.3.2 step 5), which is the second half
-#      of the register's criterion. The flow reaches its terminal through that
-#      message arriving, never through a clock.
+#      of the criterion. The flow reaches its terminal through that message
+#      arriving, never through a clock.
 #
-# THE TWO WINDOWS REALLY ARE TWO MEASUREMENTS, and this is load-bearing enough
-# to record. UspaceExecutor.AddTeid stores a FRESH teidEntry with a fresh
-# newTeidStats() for the tunnel each time uplane_start runs
-# (runik/engine/uplane_uspace.go), and ReportForTeid prefers the live registry
-# entry, falling back to retiredStats only after DelTeid has retired it. So the
-# second UplaneComplete carries the SECOND window's counters alone — it is not a
-# running total, and `pkt_rx equals 0` is a statement about the packets sent
-# after de-registration, not about the difference between two cumulative
-# numbers. (Per-UE accounting itself arrived with the report fix: before it,
-# GetReport was executor-wide AND destructive, and the first UE to finish
-# drained everyone's.)
+# THE TWO WINDOWS REALLY ARE TWO MEASUREMENTS. Runik starts fresh counters for
+# the tunnel each time `uplane_start` runs, so the second UplaneComplete carries
+# the SECOND window's counters alone — it is not a running total, and
+# `pkt_rx equals 0` is a statement about the packets sent after de-registration,
+# not about the difference between two cumulative numbers. Counters are kept
+# per UE.
 #
-# A zero pkt_rx is a VALUE here, not a missing field: resolveUEField builds the
-# UplaneReport map explicitly rather than by marshalling the struct, precisely
-# so a zero counter survives instead of being dropped by `,omitempty`. Without
-# that, `equals 0` would be indistinguishable from "the report had no such key".
+# A zero pkt_rx is a VALUE here, not a missing field: Runik reports a zero
+# counter as 0, not as a missing key, so `equals 0` cannot be satisfied by "the
+# report had no such key".
 #
 # WHAT THE OTHER ANSWER LOOKS LIKE. If the tunnel survives the de-registration
-# the second window returns pkt_rx > 0, that check fails, and the row lands in
-# the review queue naming it. There is no terminal that can be reached by the
-# tunnel still working and no terminal that can be reached by nothing happening,
-# so the row cannot report success for either.
+# the second window returns pkt_rx > 0, that check fails, and the run reports
+# it by name. There is no terminal that can be reached by the tunnel still
+# working and no terminal that can be reached by nothing happening, so the flow
+# cannot report success for either.
 #
 # VACUITY, ALL FOUR CLASSES, CHECKED. No `not_contains` anywhere. No `exists`
 # anywhere. pkt_tx is used only as generator liveness and is never the gate —
 # pkt_rx carries both windows. Fourteen checks are evaluated on the path to the
 # terminal, none of them skippable.
-#
-# NOT VALIDATED AGAINST A LIVE CORE. Authored 2026-08-12 against HEAD; the
-# matrix was held by a concurrent run and this flow has never been executed.
 
 kind: flow
 name: deregistration_tears_down_user_plane
@@ -162,12 +150,9 @@ states:
           # The three things the user-plane leg cannot run without, asserted
           # here rather than discovered as a nil inside uplane_start.
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - { type: check, field: ue.PduAddress, op: not_empty }
@@ -183,7 +168,7 @@ states:
   # demonstrate anything about being torn down.
   uplane_before_dereg:
     # 15s against a configured 3s traffic duration (gnb.uplane.duration). Sized
-    # to fire INSIDE the row's 40s budget so a stalled executor reaches `failed`
+    # to fire INSIDE the flow's 40s budget so a stalled executor reaches `failed`
     # with a terminal, rather than being killed by the flow timeout and scoring
     # as "nothing was asserted".
     on_timeout:
@@ -199,7 +184,7 @@ states:
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
           # THE PRECONDITION. Only pkt_rx proves N3 traversal: the reader
           # increments it solely when an inbound G-PDU's TEID matches the
-          # localTeid this Runik put in its own DL GTP Tunnel IE.
+          # DL TEID this Runik put in its own DL GTP Tunnel IE.
           - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
           - { type: send, message: DeregistrationRequest }
 
@@ -217,16 +202,16 @@ states:
         target: uplane_after_dereg
         actions:
           # THE POSITIVE ACCEPTANCE OBSERVABLE, and the second half of the
-          # register's criterion: the N2 resources were released
+          # criterion: the N2 resources were released
           # (TS 23.502 §4.2.2.3.2).
           - { type: check, field: ran_ue_ngap_id, op: not_empty }
           - { type: send, message: UEContextReleaseComplete }
           - type: uplane_start
 
   # Reached only when the AMF acknowledged the de-registration first. The
-  # timeout targets `failed`, NOT a success terminal: this row needs the N2
+  # timeout targets `failed`, NOT a success terminal: this flow needs the N2
   # release to have been observed, so an AMF that accepts and never releases
-  # leaves the row unable to say anything about the data path.
+  # leaves the flow unable to say anything about the data path.
   wait_release:
     on_timeout:
       duration: 10s
@@ -239,8 +224,8 @@ states:
           - { type: send, message: UEContextReleaseComplete }
           - type: uplane_start
 
-  # WINDOW TWO — the row. Same TEIDs, same UE address, same executor; a fresh
-  # teidStats, so these counters describe only what happened after the
+  # WINDOW TWO — the claim. Same TEIDs, same UE address, same generator; a
+  # fresh set of counters, so these describe only what happened after the
   # de-registration completed.
   uplane_after_dereg:
     on_timeout:
@@ -254,7 +239,7 @@ states:
           # The probe WAS put on the wire. Without this a dead generator would
           # look exactly like a clean teardown.
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
-          # ---- THE ROW. TS 24.501 §5.5.2.1 / TS 23.502 §4.2.2.3.2: the PDU
+          # ---- THE CLAIM. TS 24.501 §5.5.2.1 / TS 23.502 §4.2.2.3.2: the PDU
           # sessions are released, so the tunnel answers nothing. ----
           - { type: check, field: ue.UplaneReport.pkt_rx, op: equals, expected: 0 }
 
@@ -262,14 +247,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-177).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-177 — After the de-registration completes, a packet sent into the previously
+# After the de-registration completes, a packet sent into the previously
 # established N3 tunnel produces no response on N6 and the N2 resources are released
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

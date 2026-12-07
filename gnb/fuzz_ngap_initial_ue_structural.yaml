@@ -1,20 +1,18 @@
-# NGAP structure-aware fuzz driver — W2-F2.
+# NGAP structure-aware fuzz driver.
 #
 # registration_simple with a `fuzz:` block on InitialUEMessage. The message
 # carries the NAS Registration Request in its NasPdu, and Registration Request
 # is on the AMF's pre-security allow-list — so everything fuzzed here reaches
 # the AMF's NGAP/NAS decode path with NO credentials of any kind. This is the
-# remote-pre-auth surface wave 1 established as the highest-value target.
+# remote, pre-authentication surface of the AMF.
 #
 # STRATEGIES (set `strategy:`):
 #   nest        replace the NasPdu with a depth-`depth` nested Registration
-#               Request container chain. This is the xp-164 lever: nas5g.Decode
-#               re-enters itself once per level with NO depth cap and a per-level
-#               cost linear in the remaining bytes — quadratic total, ~300x
-#               amplification at 64 KB, unauthenticated. Codec-level proof is in
-#               TestStructuralNGAPTypedPathRoundTrips (a 27-byte InitialUEMessage
-#               becomes a 200-level chain that re-decodes as valid NGAP); this
-#               driver delivers it over the wire.
+#               Request container chain. A NAS decoder that re-enters itself once
+#               per level with no depth cap, at a per-level cost linear in the
+#               remaining bytes, does quadratic work in total, and nothing about
+#               it needs authentication. The chain still decodes as valid NGAP,
+#               and this driver delivers it over the wire.
 #   field       corrupt one scalar field of the NGAP message, re-encode via APER
 #   ie-drop     drop one present NGAP IE
 #   ie-dup      duplicate one repeated NGAP IE
@@ -23,8 +21,8 @@
 #               InitialUEMessage's Registration Request is already plaintext, so
 #               downgrade skips here; use it on a post-auth UplinkNASTransport.
 #   unknown-ie  inject a protocol IE id no NGAP release assigns (60000), with a
-#               criticality drawn from all three values. This is the xp-172
-#               lever: TS 38.413 §10.3.4 makes the receiver's obligation depend
+#               criticality drawn from all three values. TS 38.413 §10.3.4
+#               makes the receiver's obligation depend
 #               on that criticality — reject must stop the procedure with an
 #               Error Indication carrying criticality diagnostics, notify must
 #               continue AND report, ignore must be silent. Drawing all three
@@ -34,20 +32,19 @@
 #   ie-reorder  shuffle the top-level protocol IE list. NGAP does not mandate IE
 #               order on the wire, so a receiver that depends on it is wrong.
 #
-# WAS DEFERRED, NOW POSSIBLE. W2-F2 could not build these two: NGAP is APER, so
-# an IE cannot be spliced in by byte arithmetic the way a PFCP TLV can — every
-# length determinant upstream has to be recomputed — and ngap5g's per-message
-# encoders are unexported and each hard-codes its own IE set. ngap5g.SplitPDU /
-# BuildPDU (proto/ngap5g/criticality.go) decompose a PDU into raw IEs and
-# recompose it with every determinant recomputed by the same writer the real
-# encoders use, so a mutator can now emit an IE no implementation has ever seen.
+# HOW THE IE-LEVEL STRATEGIES ARE BUILT. NGAP is APER, so an IE cannot be spliced
+# in by byte arithmetic the way a PFCP TLV can: every length determinant upstream
+# has to be recomputed. Runik splits the PDU into raw IEs and recomposes it with
+# every determinant recomputed by the same writer its real encoders use, so a
+# mutator can emit an IE no implementation has ever seen.
 #
-# REQUIRES THE DOCKER LAB. NGAP is SCTP, which darwin has no kernel support for,
-# so Runik must run as the gNB INSIDE the lab (deploy/lab, e2e-gnb-run.sh);
-# the AMF's panic site is d3x_recovered_panics_total{site="amf_n2"}.
+# REQUIRES LINUX. NGAP runs over SCTP, which macOS has no kernel support for, so
+# run Runik as the gNB on a Linux host that reaches the AMF's N2 address. Point
+# -fuzz-metrics-url at the AMF's metrics endpoint if it exports a counter of
+# recovered panics.
 #
 #   rk run-flow -flow fuzz_ngap_initial_ue_structural \
-#     -templates . -c <lab-amf.yaml> -gen-subscriber \
+#     -templates . -c <config>.yaml -gen-subscriber \
 #     -fuzz-metrics-url http://<amf>:<port>/metrics \
 #     -fuzz-known-good registration_simple
 
@@ -71,16 +68,15 @@ fuzz:
   depth: 512
   rate: 1.0
   budget: 200
-  # ORACLE: the panic counter is primary here, armed via
-  # `-fuzz-metrics-url http://<amf>:8081/metrics` (d3x_recovered_panics_total
-  # {site="amf_n2"}). It is the only oracle that fits a -gen-subscriber campaign
-  # against a REAL AMF: Runik is the gNB with SYNTHETIC UEs, so no
-  # known-good NAS flow authenticates — a state-corruption replay would fail on
-  # auth, not on corruption (W2-F3 measured this against the lab AMF).
+  # ORACLE: the AMF's panic counter is primary here, armed via
+  # `-fuzz-metrics-url http://<amf>:<port>/metrics`. It is the only oracle that
+  # fits a -gen-subscriber campaign against a REAL AMF: Runik is the gNB with
+  # SYNTHETIC UEs, so no known-good NAS flow authenticates — a state-corruption
+  # replay would fail on auth, not on corruption.
   #
   # The state-corruption (known-good) oracle is OPT-IN and needs REAL
   # subscribers, because the replayed flow must actually complete a registration:
-  #   -fuzz-known-good registration -s <lab-subscribers.yaml> -fuzz-known-good-every 60
+  #   -fuzz-known-good registration -s <subscribers>.yaml -fuzz-known-good-every 60
   # Use the full `registration` flow (auth → SMC → accept), NOT
   # registration_simple — that one only answers a STUB AMF's release and never
   # reaches a terminal pass against a real AMF, so it reports a false failure.
@@ -121,10 +117,11 @@ any_state_transitions:
 
 # NO `final_checks` BLOCK, AND THE REASON IS NOT LAZINESS.
 #
-# REG-149 and REG-888 (both robustness, both expected_terminal: null) ask the same thing
-# in the same shape: "After the malformed message, a subsequent well-formed registration
-# on the same association still reaches RegistrationAccept" / "a known-good registration
-# replayed on the same association still completes within its normal budget."
+# The two robustness claims this flow serves (neither names a single expected terminal)
+# ask the same thing in the same shape: "After the malformed message, a subsequent
+# well-formed registration on the same association still reaches RegistrationAccept" /
+# "a known-good registration replayed on the same association still completes within its
+# normal budget."
 #
 # THE FOLLOW-UP REGISTRATION IS THE WHOLE CRITERION, AND THIS FLOW NEVER SENDS ONE. It
 # sends the malformed INITIAL UE MESSAGE and then waits: `released` if a

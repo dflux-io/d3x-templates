@@ -1,10 +1,9 @@
 # Malformed NAS robustness test.
 #
-# YAML mirror of the built-in `malformed_nas` flow defined in
-# runik/flows/gnb/flow_malformed_nas.go. Run with:
+# YAML version of Runik's built-in `malformed_nas` flow. Run with:
 #
-#   ./bin/rk run -flow template/gnb/malformed_nas.yaml \
-#       -c config/lab.yaml -s config/subscribers.yaml -trace
+#   ./bin/rk run -flow gnb/malformed_nas.yaml \
+#       -c <config>.yaml -s <subscribers>.yaml -trace
 #
 # Sends an InitialUEMessage with a garbage NAS PDU to verify the AMF
 # handles malformed input gracefully. Any AMF response (or graceful
@@ -56,10 +55,10 @@ states:
       - event: NGSetupResponse
         target: wait_amf_response
         actions:
-          # THE ROBUSTNESS CLAIM IS ABOUT AN ESTABLISHED NG-C INTERFACE, and
-          # nothing here looked at the response that establishes it: one that
-          # decoded to an empty struct drove the flow onward exactly like a
-          # conformant one, and the malformed NAS then went out on an
+          # THE ROBUSTNESS CLAIM IS ABOUT AN ESTABLISHED NG-C INTERFACE, so
+          # the response that establishes it is checked: without these checks
+          # an empty response would drive the flow onward exactly like a
+          # conformant one, and the malformed NAS would go out on an
           # interface that may never have come up. TS 38.413 §9.2.6.2 marks
           # AMF Name, Served GUAMI List and PLMN Support List mandatory.
           # Asserted BEFORE the send: a failed check bails out of the action
@@ -91,8 +90,8 @@ any_state_transitions:
 # END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -122,14 +121,11 @@ final_checks:
     metric: rx_events.NGSetupResponse
     op: greater_or_equal
     value: 1
-  # THE CHECK FLOOR. `checks_total` counts `check` ACTIONS the FSM executed — it is
-  # incremented in exactly one place (execCheck, runik/engine/action_executor.go) — and a
-  # flow's own `final_checks` never touch it: they are evaluated after the run by
-  # Metrics.EvaluateFinalChecks and reported separately. So while this flow declared no
-  # `check` action anywhere it reported `checks_total: 0` on every path, and the two
-  # counters are indistinguishable in a report that names only one of them. The three
-  # checks in the FSM above are what this row now reads off the message that establishes
-  # the interface; this is the floor that stops them being quietly deleted again.
+  # THE CHECK FLOOR. `checks_total` counts the `check` ACTIONS the FSM executed, and a
+  # flow's own `final_checks` never touch it: Runik evaluates them after the run and
+  # reports them separately. A flow with no `check` action reports `checks_total: 0` on
+  # every path. The three checks in the FSM above are what this flow reads off the
+  # message that establishes the interface; this floor stops them being quietly deleted.
   - name: all three declared checks ran
     metric: checks_total
     op: equals
