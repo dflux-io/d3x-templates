@@ -1,24 +1,22 @@
 # Xn PathSwitchRequest negative — unknown source AMF-UE-NGAP-ID (3GPP TS 38.413 §8.4.4 / §10).
 # Registers + establishes a PDU session, then sends a PathSwitchRequest with a
-# bogus field. Open5GS does not perform real Xn path switch and replies
-# ErrorIndication; the assertion is a graceful reaction with no crash.
+# bogus field. The assertion is a graceful reaction (for example an
+# ErrorIndication) with no crash.
 #
 # THE REQUEST GOES OUT ON THE UE'S OWN ASSOCIATION, NOT A TARGET'S, AND THAT
 # WEAKENS THIS ROW. A real Xn path switch is sent by the TARGET NG-RAN node after
 # the UE has moved to it (TS 38.413 §8.4.4, TS 23.502 §4.9.1.2). Six sibling
 # templates carry `xn_move: true` on the send for exactly that reason, and
-# path_switch.yaml was fixed to as well. This one cannot: REG-568 declares
-# `preconditions.gnbs: 1`, so there is no peer gNB to move to and the send would
-# fail outright rather than measuring anything.
+# path_switch.yaml was fixed to as well. This one cannot: it runs with a
+# single gNB, so there is no peer gNB to move to and the send would fail
+# outright rather than measuring anything.
 #
 # WHAT THAT COSTS. A conformant AMF refuses a request to switch a path to where
 # the UE already is, so `handled` can be reached by that refusal alone — with the
 # bogus Source AMF-UE-NGAP-ID never examined. The terminal is therefore NOT
 # evidence about §10.6 handling of an unknown AP ID; it is evidence that the AMF
-# answered. Closing it needs the register row promoted to `gnbs: 2` and the send
-# given `xn_move: true`, which is a register change and not this template's to
-# make. Recorded rather than pinned, because pinning a terminal whose meaning is
-# ambiguous is how a harness defect gets published as a core finding.
+# answered. Closing that gap needs a second gNB and `xn_move: true` on the
+# send. The terminal is not pinned, because its meaning is ambiguous.
 kind: flow
 name: xn_path_switch_failure_unknown_source_amf_id
 description: PathSwitchRequest (unknown source AMF-UE-NGAP-ID); assert graceful AMF reaction (YAML)

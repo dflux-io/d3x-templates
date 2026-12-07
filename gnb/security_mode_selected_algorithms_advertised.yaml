@@ -1,4 +1,4 @@
-# REG-432 — the selected NAS ciphering and integrity algorithms lie inside the
+# The selected NAS ciphering and integrity algorithms lie inside the
 # UE's advertised capability set.
 #
 # TS 33.501 §6.7.1.1 (retrieved, operative sentences verbatim):
@@ -23,7 +23,7 @@
 # WHAT "INSIDE THE ADVERTISED SET" MEANS FOR THIS UE
 # -------------------------------------------------
 # This flow does NOT pass `null_security_caps`, so Runik's UE advertises the
-# complete bitmap — measured TX, both cores, 2026-08-10:
+# complete bitmap on the wire:
 #     … 2e 04 ff ff ff ff      (IEI 0x2E, len 4, EA0-EA7 / IA0-IA7 / EEA / EIA)
 # Every one of the eight defined 5G-EA values and eight defined 5G-IA values is
 # therefore advertised. "Selected ∈ advertised" is consequently EXACTLY
@@ -40,30 +40,10 @@
 # is a different test (see smc_null_integrity_rejected_nonemergency, which drives
 # `null_security_caps`).
 #
-# KNOWN CODEC DEFECT AFFECTING THE FIELD *LABELS* (not this row's verdict)
-# -----------------------------------------------------------------------
-# proto/nas5g encodes/decodes the NAS security algorithms octet with the nibbles
-# TRANSPOSED relative to figure 9.11.3.34.1, which puts "Type of ciphering
-# algorithm" in bits 8-5 and "Type of integrity protection algorithm" in bits
-# 4-1. decodeSecurityModeCommand reads integrity from the HIGH nibble. So
-# `nas.selected_nas_security_algorithms_ciphering` currently reports the
-# INTEGRITY algorithm and vice versa. Proven on the wire: Open5GS sends octet
-# 0x02 (= EA0 + IA2 per the figure), its REGISTRATION ACCEPT payload is
-# observably NOT enciphered while its MAC verifies under an NIA2 key — which is
-# only possible if the selection was EA0 + IA2, the opposite of what the decoder
-# reports. This is a Go-side defect and is reported, not worked around.
-# It does not change THIS row's verdict: both half-octets range over the same
-# admissible set {1..8}, so the assertions below are invariant under the
-# transposition. It DOES invalidate any row that asserts on one specific field —
-# gnb/registration_ciphering_non_null.yaml is currently green on
-# Open5GS for exactly the wrong reason.
-#
-# MEASURED (2026-08-10, this lab):
-#   open5gs  — SMC octet 0x02  → decoded ciphering=3, integrity=1  → PASS
-#              (true selection per the figure: 5G-EA0 + 128-5G-IA2)
-#   tinycore — SMC octet 0x22  → decoded ciphering=3, integrity=3  → PASS
-#              (true selection: 128-5G-EA2 + 128-5G-IA2; symmetric octet, which
-#               is why the transposition above is invisible against tinycore)
+# FIELD LABELS. Figure 9.11.3.34.1 puts "Type of ciphering algorithm" in bits 8-5
+# and "Type of integrity protection algorithm" in bits 4-1. Both half-octets range
+# over the same admissible set {1..8}, so the assertions below hold whichever
+# nibble a decoder labels as which.
 
 kind: flow
 name: security_mode_selected_algorithms_advertised

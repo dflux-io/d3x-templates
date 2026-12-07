@@ -1,8 +1,8 @@
-# REG-622 — an SMS payload container submitted by a UE the AMF holds no SMSF
+# An SMS payload container submitted by a UE the AMF holds no SMSF
 # association for must be ABORTED, not forwarded.
 #
 # THE CLAUSE, verbatim (TS 24.501 §5.4.5.2.5, "Abnormal cases on the network
-# side", retrieved with matrix/scripts/spec-clause.py):
+# side"):
 #
 #   b) If the Payload container type IE is set to "SMS" and:
 #      1) the AMF does not have an SMSF address associated with the UE;
@@ -24,7 +24,7 @@
 # reading anything into the name: nas5g emits the 5GS update type IE only when
 # the bit is set, so what goes on the wire is "IE ABSENT", which is §5.5.1.2.4
 # case e) rather than case d). The clause legislates both identically, which is
-# what makes the substitution legitimate; see runik/engine/enrichers_uepolicy.go.
+# what makes the substitution legitimate.
 #
 # WHAT THE CHECKS ASSERT — this row's criterion and nothing else.
 #   1. `nas.sms_allowed equals false` on the REGISTRATION ACCEPT. The
@@ -42,33 +42,23 @@
 #      transitions to `sms_forwarded`, a FAILING terminal. Silence for
 #      absent_after_s (10 s, from the register row) is the conformant answer.
 #      AND A 5GMM STATUS IS NOT SILENCE. §5.4.5.2.5 says "abort the procedure";
-#      it does not license answering. open5gs answers this submit with a 5GMM
-#      STATUS carrying 5GMM cause #96 (invalid mandatory information) — captured
-#      on the wire, NGAP NAS DOWNLINK TRANSPORT `7e 02 .. .. .. .. 7e 00 64 60`,
-#      0x64 = 5GMM STATUS, 0x60 = 96. Until this row named that event Runik
-#      refused it into `bus_audit.refused` and dropped it, and the row scored
-#      open5gs as silent — crediting the core with an absence it did not produce.
-#      It is a FAILING terminal of its own, `status_returned`, so
-#      final_state_counts says WHICH obligation was broken rather than lumping
-#      an answer in with a stall. This is the shape REG-718
-#      (ue_policy_uplink_no_pcf_association_aborted) already uses for the same
-#      clause, and it is why REG-718 went red on open5gs while this row did not.
+#      it does not license answering. An AMF may answer this submit with a 5GMM
+#      STATUS (for example 5GMM cause #96, invalid mandatory information: NGAP
+#      NAS DOWNLINK TRANSPORT `7e 02 .. .. .. .. 7e 00 64 60`, 0x64 = 5GMM
+#      STATUS, 0x60 = 96). That answer is a FAILING terminal of its own,
+#      `status_returned`, so final_state_counts says WHICH obligation was broken
+#      rather than lumping an answer in with a stall. This is the shape
+#      ue_policy_uplink_no_pcf_association_aborted uses for the same clause.
 #
-#      …PayloadNotForwarded is added for a DIFFERENT and narrower reason, and
-#      not because a core has been seen sending it. Before xp-312 a DL NAS
-#      TRANSPORT that echoed an SMS container back with a 5GMM cause — the
-#      §5.4.5.3.2 refusal — resolved to `…DLNASTransport.SMSContainer` and so hit
-#      `sms_forwarded`, the wrong failing terminal: it reported a DELIVERY of a
-#      container the AMF had explicitly refused to deliver. The resolver now
-#      names that event from the 5GMM layer, which is correct, but it means the
-#      six SMS sub-events above NO LONGER cover it — so leaving it unnamed would
-#      re-open, for the refusal case, precisely the drop-the-answer hole this
-#      row is being fixed for. It is named to keep that hole shut.
+#      …PayloadNotForwarded is named for a narrower reason. A DL NAS TRANSPORT
+#      that echoes an SMS container back with a 5GMM cause (the §5.4.5.3.2
+#      refusal) is named from the 5GMM layer, not as
+#      `…DLNASTransport.SMSContainer`, so the six SMS sub-events above do not
+#      cover it, and leaving it unnamed would drop that answer.
 #
 #      ErrorIndication and the bare NASDownlinkTransport.DLNASTransport that
-#      REG-718 also enumerates are NOT added: no core has been observed sending
-#      either here, nothing in Runik has changed underneath them, and an
-#      assertion never shown to fail is not evidence.
+#      ue_policy_uplink_no_pcf_association_aborted also enumerates are NOT
+#      added here.
 #   4. SILENCE IS NOT SCORED ON A BARE TIMER. §5.4.5.2.5's "abort" is an abort of
 #      the NAS TRANSPORT procedure, NOT of the connection, so the row's criterion
 #      requires a positive acceptance observable: after the window the UE sends a
@@ -110,14 +100,13 @@ states:
           - type: send
             message: InitialUEMessageSMSNotRequested
             params:
-              # TS 24.501 §5.5.1.2.2 — this UE HAS pending uplink signalling after
-              # the registration (the payload container this row is about), so the
+              # TS 24.501 §5.5.1.2.2: this UE HAS pending uplink signalling after
+              # the registration (the payload container this flow is about), so the
               # Follow-on request indicator belongs in the 5GS registration type IE.
               # Without it §5.5.1.2.4 lets the AMF release the N1 connection the
-              # moment registration ends, and free5GC does exactly that; the row
-              # would then measure a release it asked for. FOR is a cleartext-IE bit
-              # (part of the 5GS registration type octet), so it travels on the
-              # first message with no §4.4.6 complication.
+              # moment registration ends, and the flow would then measure a release it
+              # asked for. FOR is a cleartext-IE bit (part of the 5GS registration type
+              # octet), so it travels on the first message with no §4.4.6 complication.
               follow_on_request: true
             message_body: |
               {
@@ -195,7 +184,7 @@ states:
       # silence either, so it gets the same failing terminal as the status: this
       # row's criterion is that NO downlink NAS message answers the submit.
       - { event: NASDownlinkTransport.DLNASTransport.PayloadNotForwarded, target: status_returned }
-      # THE ANSWER open5gs ACTUALLY GIVES — see (3) in the header. 5GMM cause 96.
+      # A 5GMM STATUS (for example 5GMM cause 96): see (3) in the header.
       - { event: NASDownlinkTransport.5GMMStatus, target: status_returned }
       # An abort of the NAS TRANSPORT procedure is not an abort of the UE: a core
       # that answers an unauthorised SMS by releasing the context has done

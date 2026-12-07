@@ -1,4 +1,4 @@
-# REG-465 — initial registration with a null-scheme SUCI is de-concealed and
+# Initial registration with a null-scheme SUCI is de-concealed and
 # authenticated.
 #
 # TS 33.501 §C.1 (retrieved, operative sentence verbatim):
@@ -24,8 +24,7 @@
 # WHAT THE UE SENDS
 # -----------------
 # Runik's REGISTRATION REQUEST always carries a SUCI with protection scheme
-# identifier 0 and the MSIN as the scheme output verbatim — enrichers.go sets
-# IdentityType SUCI, ProtectionSchemeId 0. Measured TX, both cores, 2026-08-10:
+# identifier 0 and the MSIN as the scheme output verbatim. On the wire:
 #     7e 00 41 71 00 0d 01 00 f1 10 00 00 00 00 00 00 00 40 03 …
 #              ^^ 5GS mobile identity, length 0x000d
 #                    ^^ type=SUCI/IMSI  ^^^^^^^^ MCC/MNC 001/01
@@ -45,20 +44,18 @@
 #     terminal here, not a detour.
 #
 #  2. The REGISTRATION ACCEPT's MAC verifies. KAMF is derived with the SUPI as a
-#     key-derivation input (TS 33.501 Annex A.7; d3x: DerivateKamf(key, snName,
-#     SQN, AK, supi)), and the UE derived its own KAMF from the SUPI it believes
-#     it has. A verified MAC is therefore proof that the network's de-concealed
-#     SUPI is bit-for-bit the one the UE concealed — a wrong de-concealment
-#     yields a different KAMF, a different KNASint, and a MAC mismatch. This is
-#     asserted on the REGISTRATION ACCEPT rather than on the SECURITY MODE
-#     COMMAND on purpose: tinycore sends the SMC plain (see REG-430), which
-#     would drag an unrelated defect into this row's verdict.
+#     key-derivation input (TS 33.501 Annex A.7), and the UE derived its own
+#     KAMF from the SUPI it believes it has. A verified MAC is therefore proof
+#     that the network's de-concealed SUPI is bit-for-bit the one the UE
+#     concealed: a wrong de-concealment yields a different KAMF, a different
+#     KNASint, and a MAC mismatch. This is asserted on the REGISTRATION ACCEPT
+#     rather than on the SECURITY MODE COMMAND on purpose, so that how the SMC
+#     is protected (security_mode_command_new_context) does not affect this
+#     flow's verdict.
 #
 # Reaching the SECURITY MODE COMMAND at all is the third fact: it means the RES*
 # the UE computed from its own K/OPc was accepted, so the AV was generated for
 # this subscriber's key material and not merely for some subscriber.
-#
-# MEASURED (2026-08-10, this lab): PASS on tinycore and on open5gs.
 
 kind: flow
 name: registration_null_scheme_suci

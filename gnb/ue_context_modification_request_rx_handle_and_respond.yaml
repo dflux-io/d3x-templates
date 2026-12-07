@@ -5,8 +5,8 @@
 # UEContextModificationRequest (e.g. security key change, RRC-inactive
 # assistance) and answers UEContextModificationResponse.
 #
-# TRIGGER DEPENDENCY: UE Context Modification is AMF-initiated. A bare Open5GS
-# lab does not emit it spontaneously, so this flow is NOT in a suite — it reaches
+# TRIGGER DEPENDENCY: UE Context Modification is AMF-initiated, and an AMF does
+# not send it spontaneously, so this flow is NOT in a suite. It reaches
 # the informative `not_triggered` terminal when no request arrives. Run it
 # standalone when a modification can be induced. Success: `modification_handled`
 # or `not_triggered` (both non-failure); `failed` only on transport error.

@@ -9,7 +9,7 @@
 #               message is therefore integrity-failed.
 # Expected OK:  Per §5.6.1.4, an integrity-protected Service Request that fails
 #               the integrity check MUST NOT lead to UE-context re-activation.
-#               A spec-correct Open5GS AMF discards/rejects it and stays up: it
+#               A spec-correct AMF discards/rejects it and stays up: it
 #               does NOT send a valid InitialContextSetupRequest. The compliant
 #               reactions observed at the gNB are an NGAP UEContextReleaseCommand
 #               (context cleanup), an ErrorIndication, or a NAS-level rejection /

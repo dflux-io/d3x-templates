@@ -1,8 +1,7 @@
-# REG-455 — a SERVICE REQUEST failing the integrity check is answered with
-# SERVICE REJECT, 5GMM cause #9, and the stored context is left untouched.
+# A SERVICE REQUEST failing the integrity check is answered with SERVICE
+# REJECT, 5GMM cause #9, and the stored context is left untouched.
 #
-# TS 24.501 §4.4.4.3 (retrieved with matrix/scripts/spec-clause.py against the
-# pinned Rel-18 corpus, verbatim):
+# TS 24.501 §4.4.4.3 (verbatim):
 #
 #   "If a SERVICE REQUEST or CONTROL PLANE SERVICE REQUEST message fails the
 #    integrity check and the UE has only non-emergency PDU sessions established,
@@ -29,13 +28,12 @@
 # and a UPF to the dependency set of a NAS-integrity row for no change in which
 # branch applies.
 #
-# WHAT IS ACTUALLY ON THE WIRE
-# ----------------------------
-# EnrichMalformedServiceRequest builds a real, EncodeSecureInitial-protected
-# SERVICE REQUEST carrying this UE's 5G-S-TMSI and then inverts the four MAC
-# octets at offset [2..5]; nothing else about the message is wrong, and the
-# 5G-S-TMSI is present so the AMF can find the stored context and the MAC check
-# is what refuses it. MEASURED (2026-08-11, this lab, `-trace`), the forged
+# WHAT IS ON THE WIRE
+# -------------------
+# The probe is a real, integrity-protected SERVICE REQUEST carrying this UE's
+# 5G-S-TMSI with the four MAC octets at offset [2..5] inverted; nothing else
+# about the message is wrong, and the 5G-S-TMSI is present so the AMF can find
+# the stored context and the MAC check is what refuses it. The forged
 # InitialUEMessage NAS PDU:
 #
 #     7e 01 <MAC×4 inverted> <SN> 4c …
@@ -66,89 +64,45 @@
 #     A silent discard is SAFE — it accepts nothing — but it is not what the
 #     sentence above requires, so it is neither the pass nor the security
 #     finding and gets its own terminal rather than being folded into either.
-#     Folding it into `tolerated` would report a core that refused a forgery as
-#     having accepted one, which terminals.yaml names as the most expensive
-#     wrong answer this harness can produce.
+#     Folding it into `tolerated` would report an AMF that refused a forgery
+#     as having accepted one.
 #   nothing answers ANYTHING, including a correctly
 #     protected SERVICE REQUEST                           -> unproven
 #
 # ============================================================================================
-# EVERY TERMINAL IS NOW CARRIED BY A MESSAGE, AND UNTIL 2026-08-12 TWO OF THEM WERE NOT.
+# EVERY TERMINAL IS CARRIED BY A MESSAGE.
 # ============================================================================================
 #
-# Measured on the 50effc0 baseline, and both defects are the same defect in two directions:
-#
-#   tinycore  reached `discarded_no_service_reject` BY TIMER — "timed out in
-#             state=wait_service_reject after 10.0s". The silent discard is real (its own log,
-#             quoted below, shows the MAC mismatch), but the terminal rested on nothing: a
-#             crashed AMF, a dead association, a lost message and a correct-but-silent discard
-#             are the same observation. lib/outcome.py DEFENCE 11 refused the verdict.
-#             `inconclusive`.
-#
-#   free5gc   reached `tolerated` BY TIMER in probe_context_intact — and THE CORE HAD ANSWERED.
-#             bus_audit.refused for that run lists, in order, a UEContextReleaseCommand in
-#             wait_service_reject (arrival 6), then a NASDownlinkTransport.ServiceReject in
-#             probe_context_intact (arrival 9) and another UEContextReleaseCommand (arrival 10).
-#             So free5gc DID refuse the genuine resume, with a SERVICE REJECT — the row's own
-#             "the context did NOT survive" finding, stated by the core, on the wire — and this
-#             flow named no transition for it, so the bus dropped it and the state timed out.
-#             The right verdict for a reason that could not tell it from silence. `inconclusive`.
-#
-# A CORRECT DISCARD IS SILENCE, AND SILENCE IS INADMISSIBLE. The cure is not to invert a timer
-# (that makes silence always mean pass) nor to exempt negative rows from DEFENCE 11 (that
-# restores the reading in which the most conformant core looks like the one tolerating an
-# attack). It is to make the core SPEAK, and this row's own criterion already said how: "a
-# correctly protected SERVICE REQUEST sent afterwards with the same context still succeeds."
-# That probe existed only on the SERVICE-REJECT path. It now runs on the silent path too, which
-# is the only path where silence was the whole of the evidence.
+# A correct-but-silent discard, a crashed AMF, a dead association and a lost message are the
+# same observation, so silence is never scored on a timer, in either direction. The flow makes
+# the AMF speak with the probe the criterion already names: "a correctly protected SERVICE
+# REQUEST sent afterwards with the same context still succeeds." That probe runs on the
+# SERVICE REJECT path and on the silent path alike.
 #
 #   discarded_no_service_reject  the forged request drew nothing, AND a genuine SERVICE REQUEST
 #                                for the same UE afterwards IS answered. The AMF is alive, our
 #                                messages arrive, and the stored 5GMM/NAS security context
-#                                survived the forgery — so the missing SERVICE REJECT #9 is a
-#                                §4.4.4.3 deviation and not an outage. Positive evidence for a
-#                                terminal that used to be pure absence.
+#                                survived the forgery, so the missing SERVICE REJECT #9 is a
+#                                §4.4.4.3 deviation and not an outage. Safe, since the forgery
+#                                was accepted by nothing, but it leaves a legitimate UE whose
+#                                context the network lost with no way to learn that it must
+#                                re-register.
 #   unproven                     silence to the forgery AND silence to a correctly protected
 #                                SERVICE REQUEST the AMF must act on. Nothing was learned; that
-#                                must never read as either the pass or the finding.
+#                                never reads as either the pass or the finding.
 #
-# THE CONFOUND IN THE `tolerated`-BY-SERVICE-REJECT BRANCH, STATED RATHER THAN HIDDEN. A core
-# that never preserves the 5GMM context across CM-IDLE at all would also refuse the genuine
-# resume, and nothing on this wire separates that from eviction caused by the forgery. The
-# register's criterion binds the two halves together ("keep the 5GMM-context and 5G NAS security
-# context unchanged"), so the finding is recorded as what is observable — the stored context did
-# not survive — rather than as a causal claim the trace cannot support.
+# A SERVICE REJECT to the genuine resume is named and scored `tolerated`: the stored context
+# did not survive. An AMF that never preserves the 5GMM context across CM-IDLE at all would
+# also refuse the genuine resume, and nothing on this wire separates that from eviction caused
+# by the forgery. The criterion binds the two halves together ("keep the 5GMM-context and 5G
+# NAS security context unchanged"), so the finding is recorded as what is observable (the
+# stored context did not survive) rather than as a causal claim the trace cannot support.
 #
-# ACCEPTANCE TEST (mandatory for a negative row) — MEASURED 2026-08-11:
-#   MalformedServiceRequest (as authored) -> discarded_no_service_reject
-#   ServiceRequest instead (violation off, the same message with a VALID MAC)
-#                                         -> tolerated, on the
-#     InitialContextSetupRequest.ServiceAccept arm: the AMF re-activates the
-#     context, which is correct for a valid SERVICE REQUEST and is precisely the
-#     reaction that would be the finding if the MAC were bad. The detector is
-#     live, and the difference between the two runs is the four MAC octets.
-#
-# TINYCORE FINDING (2026-08-11) — the mandated SERVICE REJECT never arrives.
-# The forged InitialUEMessage NAS PDU, off the wire:
-#
-#     7e 01 37 a6 eb ad 02 | 7e 00 4c …
-#     ^EPD ^hdr=1 ^MAC     ^SN=2   ^inner plaintext SERVICE REQUEST (0x4C)
-#
-# and tinycore's own log for that frame:
-#
-#   "uplink NAS integrity check failed — message discarded"
-#   error: "nas: MAC mismatch: received 37a6ebad, expected c8591452"
-#   supi:  imsi-001010000000455
-#
-# 0x37 = ~0xC8, 0xA6 = ~0x59, 0xEB = ~0x14, 0xAD = ~0x52 — the received MAC is
-# the exact XOR-0xFF complement of the one the AMF computed, so the corruption
-# is on the wire and the AMF detected it. What it then did is DISCARD the
-# message and send nothing: no SERVICE REJECT, no cause #9. §4.4.4.3 says "the
-# AMF SHALL send the SERVICE REJECT message with 5GMM cause #9". The behaviour
-# is SAFE — the forgery was accepted by nothing — but it is not conformant, and
-# it leaves a legitimate UE whose context the network lost with no way to learn
-# that it must re-register. Hence the dedicated terminal rather than a pass or a
-# security finding.
+# CONTROL. With ServiceRequest (the same message with a VALID MAC) in place of the forged one,
+# the flow lands on `tolerated` on the InitialContextSetupRequest.ServiceAccept arm: the AMF
+# re-activates the context, which is correct for a valid SERVICE REQUEST and is precisely the
+# reaction that would be the finding if the MAC were bad. The difference between the two runs
+# is the four MAC octets.
 
 kind: flow
 name: service_request_bad_mac_service_reject_cause9
@@ -208,9 +162,9 @@ states:
           - { type: send, message: MalformedServiceRequest }
   wait_service_reject:
     # THE ABSENCE WINDOW, AND IT DECIDES NOTHING BY ITSELF. §4.4.4.3 obliges the
-    # AMF to ANSWER here, so 8 s is not a courtesy: on open5gs the SERVICE
-    # REJECT arrives inside a second. Falling out of the window is the cue to go
-    # and ask whether the AMF was discarding or was simply not there.
+    # AMF to ANSWER here, and a SERVICE REJECT normally arrives within a second.
+    # Falling out of the window is the cue to go and ask whether the AMF was
+    # discarding or was simply not there.
     on_timeout:
       duration: 8s
       target: probe_context_survived_discard
@@ -242,17 +196,14 @@ states:
         target: tolerated
       - { event: NASDownlinkTransport.ServiceAccept, target: tolerated }
   probe_context_intact:
-    # "keep the 5GMM-context and 5G NAS security context unchanged" — a genuine,
+    # "keep the 5GMM-context and 5G NAS security context unchanged": a genuine,
     # correctly protected SERVICE REQUEST for the same UE must still be answered.
     #
-    # SILENCE HERE IS NOT THE FINDING, AND UNTIL 2026-08-12 IT WAS SCORED AS ONE.
-    # `tolerated` was this state's TIMEOUT target, so a core that had answered in
-    # a shape we did not name scored the finding on a timer — which is what
-    # free5gc did (SERVICE REJECT, arrival 9, refused by the bus). The refusal is
-    # now named and the timer target is `unproven`: no answer to a message the
-    # AMF is required to act on tells us nothing about whether the context
-    # survived, and an acceptance terminal reached on a timer is exactly as
-    # inadmissible as a pass reached on one.
+    # SILENCE HERE IS NOT THE FINDING. No answer to a message the AMF is required
+    # to act on tells us nothing about whether the context survived, so the timer
+    # target is `unproven` and a refusal is named explicitly below. An acceptance
+    # terminal reached on a timer is exactly as inadmissible as a pass reached on
+    # one.
     on_timeout: { duration: 8s, target: unproven }
     transitions:
       - event:
@@ -267,8 +218,8 @@ states:
       - { event: NASDownlinkTransport.ServiceAccept, target: rejected }
       # THE OTHER HALF OF THE CRITERION FAILING, ON A MESSAGE. A SERVICE REJECT
       # to a CORRECTLY protected SERVICE REQUEST says the stored 5GMM/NAS
-      # security context did not survive the forgery — "keep … unchanged"
-      # violated. free5gc sent exactly this and the bus had to drop it.
+      # security context did not survive the forgery: "keep ... unchanged"
+      # violated.
       #
       # NO CHECK ON THIS BRANCH, DELIBERATELY: a check is a GATE, and a failing
       # gate on the branch whose target is the finding makes the finding vanish

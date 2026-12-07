@@ -1,36 +1,20 @@
-# Secured/abnormal NAS probe — SECURITY MODE COMPLETE with a corrupted MAC, i.e. an integrity
+# Secured/abnormal NAS probe: SECURITY MODE COMPLETE with a corrupted MAC, i.e. an integrity
 # failure (TS 24.501 §4.4.4.3, TS 33.501 §6.4.3.2).
 #
 # ============================================================================================
-# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE — AND AN ANSWER WE CANNOT HEAR IS NOT EVIDENCE.
+# SILENCE IS THE CORE'S ANSWER, NOT ITS ABSENCE, AND AN ANSWER WE CANNOT HEAR IS NOT EVIDENCE.
 # ============================================================================================
 #
-# WHAT WAS WRONG THE FIRST TIME (xp-245). The row scored `tolerated` — "the core accepted a
-# forged MAC" — against tinycore, Open5GS and free5GC alike, which is not credible for three
-# independent implementations. The probe was never vacuous: the MAC really is wrong on the wire
-# (tinycore logged `nas: MAC mismatch: received 5f1032c3, expected a0efcd3c`, the byte-for-byte
-# XOR-0xFF the enricher applies) and it really was discarded. The defect was in the FLOW.
-# §4.4.4.3 says the receiver "shall discard" a NAS message that fails its integrity check, and a
-# discard emits nothing; the flow had no transition for nothing, fell through `on_timeout` into
-# `tolerated`, and reported the one behaviour the spec MANDATES as the violation it exists to
-# catch.
-#
-# WHAT WAS STILL WRONG THE SECOND TIME (xp-268, xp-276). Inverting the window — making silence
-# `rejected` — moved the defect rather than ending it. The same bare timer that had manufactured
-# a false security finding now manufactured an unearned PASS, and lib/outcome.py DEFENCE 11
-# rightly refuses a terminal reached only by a timer in EITHER direction. Measured on
-# 2026-08-12: `inconclusive` on ALL THREE CORES.
-#
-# AND THE TRACES SHOW WHY THAT REFUSAL IS RIGHT. free5gc did not go quiet at all — it discarded
-# the completion and RETRANSMITTED the SECURITY MODE COMMAND (arrival #9 in the message log,
-# the T3560 retransmission of TS 24.501 §5.4.2.7 b), and this flow named no transition for it,
-# so the bus dropped the message and the state timed out. The silence the verdict rested on was
-# OUR state machine's, not the network's. tinycore, by contrast, sent NOTHING for the full ten
-# seconds — no retransmission at all, the same absence it shows on REG-437 and a candidate
-# conformance finding of its own against §5.4.2.7 b).
+# The MAC of the SECURITY MODE COMPLETE is wrong on the wire: the byte-for-byte XOR-0xFF
+# complement of the correct one. §4.4.4.3 says the receiver "shall discard" a NAS message that
+# fails its integrity check, and a discard emits nothing. Silence alone cannot separate that
+# conformant discard from a crashed AMF, a lost message, or an answer the flow names no
+# transition for, so neither the finding nor the pass is reached on a bare timer. An AMF that
+# discards the completion may also retransmit the SECURITY MODE COMMAND on T3560 expiry
+# (TS 24.501 §5.4.2.7 b), and that retransmission is named below.
 #
 # ============================================================================================
-# THE DISCRIMINATOR, TRANSFERRED FROM REG-437 BECAUSE IT IS THE SAME QUESTION.
+# THE DISCRIMINATOR
 # ============================================================================================
 #
 # The row asks whether the AMF activated security on a message whose MAC does not verify. The
@@ -55,17 +39,14 @@
 #                deferred correctly-MAC'd completion drawing the REGISTRATION ACCEPT the forged
 #                one did not. Alive, reached, and provably still inside the procedure.
 #   `unproven`   silence even to a correctly protected message, or an answer that proves
-#                liveness without separating the two states of the world. DEFENCE 11 turns the
-#                timer route into `inconclusive`, which is the honest verdict for "we could not
-#                tell".
+#                liveness without separating the two states of the world. That is the honest
+#                verdict for "we could not tell".
 #
-# COUNT DISCIPLINE. `bad_mac` corrupts the MAC AFTER EncodeSecureNewContext has run, so the UE's
-# uplink COUNT has already advanced to 1 while the AMF — which rejects at the MAC comparison,
-# before DecodeSecure's count update — still holds 0. The probe therefore goes out at COUNT 1
-# and the receiver reconstructs COUNT from the sequence number it actually received, so the
-# forward step verifies. Do not rewind: encodeSecure increments whatever it is handed, and a
-# rewound context leaves every later uplink failing its own MAC (the EnrichSecuredUplinkStaleCount
-# trap, already paid for once).
+# COUNT DISCIPLINE. `bad_mac` corrupts the MAC AFTER the message is encoded, so the UE's uplink
+# COUNT has already advanced to 1 while the AMF, which rejects at the MAC comparison, still
+# holds 0. The probe therefore goes out at COUNT 1 and the receiver reconstructs COUNT from the
+# sequence number it actually received, so the forward step verifies. Do not rewind: a rewound
+# context leaves every later uplink failing its own MAC.
 kind: flow
 name: smc_wrong_mac_rejected
 description: SecurityModeComplete with a corrupted MAC (integrity failure) (YAML)
@@ -132,9 +113,8 @@ states:
             - InitialContextSetupRequest.RegistrationAccept
             - NASDownlinkTransport.RegistrationAccept
         target: tolerated
-      # THE RETRANSMISSION IS POSITIVE EVIDENCE OF THE DISCARD. free5gc sent one here on
-      # 2026-08-12 and this flow had no transition for it, so the bus refused the message and
-      # the harness read OUR silence as the core's consent.
+      # THE RETRANSMISSION IS POSITIVE EVIDENCE OF THE DISCARD: the AMF is still
+      # waiting for a valid SECURITY MODE COMPLETE (TS 24.501 §5.4.2.7 b).
       - event: NASDownlinkTransport.SecurityModeCommand
         target: rejected
         actions:

@@ -109,7 +109,6 @@ states:
           # the field name cannot make this pass silently. identity_type 2 =
           # 5G-GUTI (TS 24.501 §9.11.3.4), which stops a SUCI- or IMEI-shaped
           # mobile identity from satisfying the check.
-          # Measured 2026-08-10: present on both tinycore and open5gs.
           - type: check
             field: nas.guti
             op: ie_present

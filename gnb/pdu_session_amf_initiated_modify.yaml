@@ -5,9 +5,9 @@
 # initiated PDUSessionResourceModifyRequest (e.g. a PCF QoS change) and answers
 # PDUSessionResourceModifyResponse.
 #
-# TRIGGER DEPENDENCY: PDU Session Modify is network-initiated (PCF/SMF). A bare
-# Open5GS lab does not emit it without a policy change, so this flow is NOT in a
-# suite — it reaches `not_triggered` when no request arrives. Run standalone with
+# TRIGGER DEPENDENCY: PDU Session Modify is network-initiated (PCF/SMF). The
+# network does not send it without a policy change, so this flow is NOT in a
+# suite: it reaches `not_triggered` when no request arrives. Run standalone with
 # an induced QoS modification. Success: `modified` or `not_triggered`.
 
 kind: flow
@@ -38,8 +38,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 

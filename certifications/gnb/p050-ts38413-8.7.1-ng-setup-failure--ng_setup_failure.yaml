@@ -107,37 +107,18 @@ states:
             field: cause
             op: not_empty
       # ==========================================================================
-      # THE CORE ACCEPTED A PLMN IT DOES NOT SERVE — AND THE ROW NOW SAYS SO WITH
-      # ASSERTIONS BEHIND IT.
+      # THE AMF ACCEPTED A PLMN IT DOES NOT SERVE.
       # ==========================================================================
       #
-      # This branch used to target the shared `failed` terminal WITH NO ACTIONS AT
-      # ALL, and that is the vacuity class the whole register is built against.
-      # Measured on 50effc0: tinycore and free5gc both reached `failed` here having
-      # evaluated ZERO checks (checks_evaluated 0, observed {}), against a corpus
-      # median of 6-12. The FINDING — a core admitting a gNB from PLMN 999/99 —
-      # rested on nothing whatever in the fact record except the name of a terminal
-      # shared with "silence" and "our own error", and a cell like that is
-      # unpublishable however true it happens to be.
-      #
-      # SO IT GETS ITS OWN TERMINAL AND TWO REAL CHECKS. `amf_name` and the PLMN
-      # Support List are both MANDATORY in an NG SETUP RESPONSE (TS 38.413
-      # §9.2.6.2), so this asserts that what arrived is a genuine, decodable
-      # acceptance of the association rather than something merely shaped like one
-      # — which is exactly the claim the cell makes. The row's expected terminal is
-      # still `rejected`, so the verdict is unchanged: `accepted_foreign_plmn` is
-      # not a pass, it is the failure STATED.
-      #
-      # AND IT IS NOW EVIDENCE FOR xp-257 IN ITS OWN RIGHT, which it was not when
-      # that finding was filed. At the time this flow sent the ordinary well-formed
-      # request every positive row sends, so its red cell said nothing about
-      # foreign PLMNs. The mismatch is in the send action above and CONFIRMED ON THE
-      # WIRE (50effc0/tinycore, the 53-byte request carries mcc 999 / mnc 99 in the
-      # Global RAN Node ID and in every broadcast PLMN), so tinycore's acceptance is
-      # a second, independent line of evidence beside xp-257's code-level one — that
-      # `NGSetupFailure` is not constructed anywhere in tinycore/, so that core has
-      # no path to refuse a gNB for any reason. The two agree; they are not the same
-      # observation, and neither is a substitute for the other.
+      # The request above carries mcc 999 / mnc 99 in the Global RAN Node ID and
+      # in every broadcast PLMN. An NG SETUP RESPONSE to it is the failure this
+      # flow exists to detect, so it has its own terminal and two real checks
+      # rather than the shared `failed` terminal with no assertions behind it.
+      # `amf_name` and the PLMN Support List are both MANDATORY in an NG SETUP
+      # RESPONSE (TS 38.413 §9.2.6.2), so this asserts that what arrived is a
+      # genuine, decodable acceptance of the association rather than something
+      # merely shaped like one. The expected terminal is still `rejected`, so
+      # `accepted_foreign_plmn` is not a pass: it is the failure, stated.
       - event: NGSetupResponse
         target: accepted_foreign_plmn
         actions:

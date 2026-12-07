@@ -7,7 +7,7 @@
 kind: flow
 name: deregistration
 description: Registration + UE-initiated deregistration from the 5G network (YAML)
-# Open5GS sends the DeregistrationAccept before the UEContextReleaseCommand.
+# A DeregistrationAccept may arrive before the UEContextReleaseCommand (TS 24.501 §5.5.2.2.2).
 detail: |
   Performs UE registration followed by UE-initiated deregistration (3GPP TS 24.501
   §5.5.2). After completing registration, the UE sends an UplinkNASTransport
@@ -38,8 +38,8 @@ states:
           - type: send
             message: InitialUEMessage
             # Uplink NAS is pending after registration, so the FOR bit must say so
-            # (TS 24.501 §9.11.3.7) — otherwise the AMF may release the N1 connection
-            # as soon as registration completes, and free5GC does.
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
             params:
               follow_on_request: true
 

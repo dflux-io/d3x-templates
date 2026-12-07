@@ -10,7 +10,7 @@
 # parameter (params {cause: 21}). This models a UE whose stored SQN_MS is out
 # of range relative to the network's SQN, requiring SQN resynchronisation.
 #
-# Expected-correct Open5GS behavior: per 24.501 §5.4.1.3.6 the AMF forwards the
+# Expected-correct behavior: per 24.501 §5.4.1.3.6 the AMF forwards the
 # AUTS to the UDM (Nudm_UEAuthentication), which resynchronises SQN and returns
 # a fresh authentication vector. The AMF then re-challenges the UE with a new
 # NASDownlinkTransport.AuthenticationRequest carrying a new RAND/AUTN. The AMF

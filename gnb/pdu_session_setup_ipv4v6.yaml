@@ -150,45 +150,33 @@ states:
           # RECORDED FIRST, ON PURPOSE. A failing check ends the action list,
           # so anything meant as EVIDENCE has to be read before the assertion
           # it explains. The 5GSM cause a downgrading core owes the UE
-          # (#50/#51) is recorded here — see the header for why it is not
+          # (#50/#51) is recorded here; see the header for why it is not
           # asserted as an obligation (-1 == IE absent).
           #
-          # ============================================================================
-          # THIS CHECK READ `equals 50` UNTIL 2026-08-13 AND THE ROW COULD NOT PASS.
-          # ============================================================================
+          # `in [-1, 50, 51]`, not `equals 50` and not `exists`. `exists` PASSES
+          # on the -1 absent sentinel and asserts nothing. `equals 50` demands that
+          # the core DOWNGRADED AND SAID SO, while the checks below demand that it
+          # GRANTED DUAL STACK: contradictory readings of the same accept, so no
+          # core could satisfy both, and a conformant dual-stack core (no cause IE,
+          # -1) would fail here before the dual-stack question is ever evaluated.
           #
-          # `exists` had been the spelling before that, and it PASSES on the -1 absent sentinel,
-          # so it asserted nothing — the fix was right about the defect and wrong about the
-          # remedy. `equals 50` demands that the core DOWNGRADED AND SAID SO, while the four
-          # checks below demand that it GRANTED DUAL STACK. Those are contradictory readings of
-          # the same accept, so no core could satisfy both: a conformant dual-stack core carries
-          # no cause IE (-1) and dies HERE, at check 5 of 12, before the row's actual criterion
-          # is ever evaluated. Measured on 50effc0 — three cores, three failures, and not one of
-          # them on the dual-stack question the row exists to ask:
-          #   tinycore  ue.Params.pdu_accept_5gsm_cause equals 50 (actual=-1)   <- this check
-          #   open5gs   ue.Params.pdu_accept_5gsm_cause equals 50 (actual=-1)   <- this check
-          #   free5gc   pdu_accept_pdu_address_ipv6_iid_len equals 8 (actual=0)
+          # `in [-1, 50, 51]` is NOT vacuous: §6.4.1.3 permits the accept exactly
+          # three shapes: dual stack granted (no cause IE, -1), or a downgrade WITH
+          # #50 'IPv4 only allowed' or #51 'IPv6 only allowed'. An accept carrying
+          # any OTHER 5GSM cause fails it, and the check puts the value in the trace.
           #
-          # `in [-1, 50, 51]` is the honest spelling and it is NOT vacuous: §6.4.1.3 permits the
-          # accept exactly three shapes — dual stack granted (no cause IE, -1), or a downgrade
-          # WITH #50 'IPv4 only allowed' or #51 'IPv6 only allowed'. An accept carrying any OTHER
-          # 5GSM cause fails it. What the check is for is putting the value in facts.observed.
+          # THAT VALUE IS THIS FLOW'S PREMISE, READ OFF THE WIRE. The flow needs a
+          # DNN configured for dual stack. Cause #50 is the SMF stating the opposite
+          # in its own bytes: §6.4.1.3 conditions it on exactly "the subscription,
+          # the SMF configuration, or both, are limited to IPv4 only for the DNN
+          # selected by the network". A #50 here is a configuration statement, not
+          # a dual-stack failure.
           #
-          # BECAUSE THAT VALUE IS THIS ROW'S PREMISE, READ OFF THE WIRE (xp-261). The register
-          # declares `preconditions.config: dual-stack-dnn` and NOTHING IN THE HARNESS APPLIES
-          # IT, so the row has never been run against a DNN known to be dual-stack. Cause #50 is
-          # the SMF stating the opposite in its own bytes — §6.4.1.3 conditions it on exactly
-          # "the subscription, the SMF configuration, or both, are limited to IPv4 only for the
-          # DNN selected by the network". lib/outcome.py DEFENCE 12 reads it and classifies the
-          # row `disabled-by-config`: ours, out of the denominator, never a core failure.
-          #
-          # A SILENT DOWNGRADE IS STILL A RED, and that is the reason the premise is keyed on the
-          # CAUSE and not on the selected type. tinycore selects IPv4 and sends no cause at all
-          # (grantPduSessionType, tinycore/smf/establishment.go), so it never told us its DNN
-          # is IPv4-only — and §6.4.1.3 does not permit the downgrade silently. Keying the
-          # premise on "selected type != 3" would have excused that as a configuration choice,
-          # which is precisely the abuse `disabled-by-config` is guarded against: a premise the
-          # core did not state is not a premise the core is entitled to be excused by.
+          # A SILENT DOWNGRADE IS STILL A FAILURE, and that is why the premise is
+          # keyed on the CAUSE and not on the selected type. An SMF that selects
+          # IPv4 and sends no cause never states that its DNN is IPv4-only, and
+          # §6.4.1.3 does not permit the downgrade silently. A premise the core did
+          # not state is not one it can be excused by.
           - { type: check, field: ue.Params.pdu_accept_5gsm_cause, op: in, expected: [-1, 50, 51] }
           - { type: check, field: ue.Params.pdu_accept_pdu_address_ipv6_iid_len, op: greater_or_equal, expected: 0 }
 

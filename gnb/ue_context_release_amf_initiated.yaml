@@ -160,10 +160,11 @@ states:
           # COMPLETE message."
           - type: send
             message: UEContextReleaseComplete
-      # The de-registration answer (TS 24.501 §5.5.2.2.2) and Open5GS's GUTI
-      # reallocation may arrive first; both are part of the transaction that is
-      # completing, not "further messages after the release". Named so they are
-      # handled rather than silently refused by the FSM.
+      # The de-registration answer (TS 24.501 §5.5.2.2.2) and a 5G-GUTI
+      # reallocation by CONFIGURATION UPDATE COMMAND may arrive first; both are
+      # part of the transaction that is completing, not "further messages after
+      # the release". Named so they are handled rather than silently refused by
+      # the FSM.
       - event: NASDownlinkTransport.DeregistrationAccept
         target: wait_release_command
       # ABSORBED, NOT ANSWERED. A CONFIGURATION UPDATE COMPLETE landing after

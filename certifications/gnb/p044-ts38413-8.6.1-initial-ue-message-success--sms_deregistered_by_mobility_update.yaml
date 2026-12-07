@@ -1,8 +1,8 @@
-# REG-607 — a mobility registration update that does not ask for SMS over NAS
+# A mobility registration update that does not ask for SMS over NAS
 # must de-register the UE from SMS: the accept says "not allowed", and a
 # following SMS payload container is aborted rather than relayed.
 #
-# THE CLAUSE (TS 24.501 §5.5.1.3.4, retrieved with matrix/scripts/spec-clause.py):
+# THE CLAUSE (TS 24.501 §5.5.1.3.4):
 #
 #   If the 5GS update type IE was included in the REGISTRATION REQUEST message
 #   with the SMS requested bit set to "SMS over NAS not supported" or the 5GS
@@ -52,35 +52,26 @@
 #   - The first accept's SMS allowed bit is deliberately NOT checked. §5.5.1.3.4
 #     imposes its obligations on the update unconditionally, whatever the prior
 #     state, so requiring "was allowed" would add a precondition the clause does
-#     not have and would turn every core that fails REG-600 into a REG-607
-#     failure for the wrong reason.
+#     not have and would fail this flow for the wrong reason on any core that
+#     fails sms_requested_registration_sms_allowed.
 #   - Consequently, on a core that never granted SMS to begin with, the bit in
 #     check (1) was already clear and that half of the row is weak. The half
 #     that does the work on such a core is (3): whether the AMF still has an SMSF
 #     association it should not have.
 #
-# MEASURED AGAINST tinycore 2026-08-11: see the header of
-# gnb/sms_uplink_without_smsf_association_aborted.yaml — the same AMF path
-# (tinycore/amf/sms.go handleUplinkSMS) relays on `a.sms != nil` alone and
-# never consults the UE's own SMS availability, so this row reds on (3).
+# A 5GMM STATUS IS NOT SILENCE. An AMF may answer this submit with a 5GMM STATUS
+# (for example 5GMM cause #96: NGAP NAS DOWNLINK TRANSPORT
+# `7e 02 .. .. .. .. 7e 00 64 60`, 0x64 = 5GMM STATUS, 0x60 = 96). §5.4.5.2.5
+# says "abort the procedure"; it does not license answering. The event has its
+# own failing terminal, `status_returned`, so final_state_counts says WHICH
+# obligation was broken. ue_policy_uplink_no_pcf_association_aborted uses the
+# same shape.
 #
-# A 5GMM STATUS IS NOT SILENCE (xp-312). open5gs answers this submit with a 5GMM
-# STATUS carrying 5GMM cause #96 — captured on the wire as NGAP NAS DOWNLINK
-# TRANSPORT `7e 02 .. .. .. .. 7e 00 64 60` (0x64 = 5GMM STATUS, 0x60 = 96).
-# Until this row named that event Runik refused it into `bus_audit.refused`
-# and dropped it, and the row scored open5gs as silent — crediting the core with
-# an absence it did not produce, exactly the defect REG-622 carried. It now has
-# its own failing terminal, `status_returned`, so final_state_counts says WHICH
-# obligation was broken. REG-718 (ue_policy_uplink_no_pcf_association_aborted)
-# has always had this transition, which is why it went red on open5gs and this
-# row did not.
-#
-# …PayloadNotForwarded is named for the narrower reason given in REG-622's
-# header: xp-312 moved the TS 24.501 §5.4.5.3.2 container refusal off
-# `…DLNASTransport.SMSContainer` (which reported a DELIVERY of a container the
-# AMF refused to deliver) and onto its own 5GMM-layer name, so the six SMS
-# sub-events below no longer cover it and leaving it unnamed would re-open the
-# same drop-the-answer hole for the refusal case.
+# …PayloadNotForwarded is named for a narrower reason: a DL NAS TRANSPORT that
+# echoes the SMS container back with a 5GMM cause (the TS 24.501 §5.4.5.3.2
+# refusal) is named from the 5GMM layer, not as `…DLNASTransport.SMSContainer`,
+# so the six SMS sub-events below do not cover it, and leaving it unnamed would
+# drop that answer.
 #
 # Terminals: sms_deregistered (PASS); sms_relayed_after_deregistration /
 # status_returned / context_released / failed (FAIL).
@@ -109,14 +100,13 @@ states:
           - type: send
             message: InitialUEMessageSMSRequested
             params:
-              # TS 24.501 §5.5.1.2.2 — this UE HAS pending uplink signalling after
-              # the registration (the payload container this row is about), so the
+              # TS 24.501 §5.5.1.2.2: this UE HAS pending uplink signalling after
+              # the registration (the payload container this flow is about), so the
               # Follow-on request indicator belongs in the 5GS registration type IE.
               # Without it §5.5.1.2.4 lets the AMF release the N1 connection the
-              # moment registration ends, and free5GC does exactly that; the row
-              # would then measure a release it asked for. FOR is a cleartext-IE bit
-              # (part of the 5GS registration type octet), so it travels on the
-              # first message with no §4.4.6 complication.
+              # moment registration ends, and the flow would then measure a release it
+              # asked for. FOR is a cleartext-IE bit (part of the 5GS registration type
+              # octet), so it travels on the first message with no §4.4.6 complication.
               follow_on_request: true
             message_body: |
               {
@@ -165,14 +155,13 @@ states:
           - type: send
             message: RegistrationUpdateSMSNotRequested
             params:
-              # TS 24.501 §5.5.1.2.2 — this UE HAS pending uplink signalling after
-              # the registration (the payload container this row is about), so the
+              # TS 24.501 §5.5.1.2.2: this UE HAS pending uplink signalling after
+              # the registration (the payload container this flow is about), so the
               # Follow-on request indicator belongs in the 5GS registration type IE.
               # Without it §5.5.1.2.4 lets the AMF release the N1 connection the
-              # moment registration ends, and free5GC does exactly that; the row
-              # would then measure a release it asked for. FOR is a cleartext-IE bit
-              # (part of the 5GS registration type octet), so it travels on the
-              # first message with no §4.4.6 complication.
+              # moment registration ends, and the flow would then measure a release it
+              # asked for. FOR is a cleartext-IE bit (part of the 5GS registration type
+              # octet), so it travels on the first message with no §4.4.6 complication.
               follow_on_request: true
             message_body: |
               {
@@ -244,7 +233,7 @@ states:
       # §5.4.5.3.2's "I did not forward this" — a refusal, so neither a relay
       # nor silence. See the header.
       - { event: NASDownlinkTransport.DLNASTransport.PayloadNotForwarded, target: status_returned }
-      # THE ANSWER open5gs ACTUALLY GIVES — 5GMM cause 96. See the header.
+      # A 5GMM STATUS (for example 5GMM cause 96). See the header.
       - { event: NASDownlinkTransport.5GMMStatus, target: status_returned }
       - { event: UEContextReleaseCommand, target: context_released }
 

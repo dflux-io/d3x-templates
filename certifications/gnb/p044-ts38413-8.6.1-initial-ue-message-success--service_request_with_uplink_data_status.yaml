@@ -1,6 +1,6 @@
-# SERVICE REQUEST with an Uplink data status IE re-establishes user-plane resources (REG-201).
+# SERVICE REQUEST with an Uplink data status IE re-establishes user-plane resources.
 #
-# Clauses, operative sentences (retrieved with matrix/scripts/spec-clause.py):
+# Clauses, operative sentences:
 #
 #   §5.6.1.2.1 "For cases d) and e) in subclause 5.6.1.1, the Uplink data status IE shall be
 #              included in the SERVICE REQUEST message to indicate the PDU session(s) the UE has
@@ -26,66 +26,37 @@
 #   Table 9.11.3.50.1: service type 0001 = data.
 #
 # ============================================================================================
-# BLOCKED ON A RUNIK FIX — READ BEFORE TREATING A RED CELL HERE AS A CORE DEFECT
+# THIS FLOW SENDS A NON-CLEARTEXT IE IN THE CLEAR. READ THIS BEFORE READING A FAILURE HERE.
 # ============================================================================================
 # The Uplink data status IE is NOT in §4.4.6's cleartext list for a SERVICE REQUEST, so a
-# conformant UE must send it inside a CIPHERED NAS message container. runik/engine/enrichers.go
-# EnrichServiceRequest puts it in the CLEARTEXT part instead (`svcReq.UplinkDataStatus = ...`
-# straight into the message body, then EncodeSecureInitial) and never builds the container; the
-# proto has the field (proto/nas5g/messages_5gmm.go NAS_ServiceRequest.NasMessageContainer,
-# encoded at nas_5gmm.go:1181) but nothing populates it and nothing ciphers its value part.
+# conformant UE must send it inside a CIPHERED NAS message container. The `ServiceRequest`
+# sendable this flow uses puts it in the CLEARTEXT part instead and builds no container
+# (`7e 00 4c 01 ... 40 02 02 00`: service type 0001 = data, Uplink data status IEI 0x40 with
+# PSI-1 set, in the clear).
 #
-# MEASURED CONSEQUENCE, 2026-08-10, this flow's exact SERVICE REQUEST
-# (`7e 00 4c 01 ... 40 02 02 00` — service type 0001 = data, Uplink data status IEI 0x40 with
-# PSI-1 set, in the clear):
-#   - Open5GS answers SERVICE REJECT with 5GMM cause #95 "semantically incorrect message". That
-#     is Open5GS being RIGHT and Runik being wrong. It is OUR defect, not a core finding.
-#   - tinycore accepts the malformed request — which is its own leniency — and then omits the
-#     PDU session reactivation result IE from the SERVICE ACCEPT anyway (decoded accept is the
-#     3 bytes `7e 00 4e`), which the §5.6.1.4.1 "shall" above forbids.
+# An AMF may therefore answer this request with SERVICE REJECT and 5GMM cause #95
+# "semantically incorrect message". That is a correct reaction to the stimulus, not a finding
+# about the AMF. service_request_reactivates_user_plane drives the same obligation with the
+# §4.4.6 NAS message container and is the flow to use for a verdict.
 #
-# So REG-201 CANNOT be scored against a core until EnrichServiceRequest builds the §4.4.6 NAS
-# message container. The assertions below are written to the clause and are ready for that day;
-# until then the row's binding should carry gap: needs-harness rather than a core verdict.
-# The flow is NOT softened to make either core look good: no lenient terminal, no
-# timeout-to-success.
-# ============================================================================================
-#
-# WHAT ELSE CHANGED (xp-245). The old flow declared a `service_attempted` terminal reached from
-# `wait_service_response`'s on_timeout — an AMF that said nothing passed REG-201. It also never
-# established a PDU session, so its Uplink data status IE flagged PSI-1 on a UE that had no PDU
-# session at all: there was nothing for the AMF to reactivate and the row's entire subject was
-# absent. Phase 2 below (PDU SESSION ESTABLISHMENT before the AN Release) is what gives the
-# Uplink data status IE something to refer to.
+# The assertions below are written to the clause. The flow is NOT softened: no lenient
+# terminal, no timeout-to-success. Phase 2 below (PDU SESSION ESTABLISHMENT before the AN
+# Release) gives the Uplink data status IE a PDU session to refer to.
 #
 # ============================================================================================
-# THE PSI BIT POLARITY — corrected 2026-08-12 (xp-277). THIS FLOW IS UNBOUND.
+# THE PSI BIT POLARITY
 # ============================================================================================
-# No register row names this flow: REG-201 moved to `service_request_reactivates_user_plane`
-# (see matrix/register/parts/connection-management.verified.yaml, which records why — this
-# flow drives `ServiceRequest`, which puts the non-cleartext Uplink data status IE in the
-# CLEAR, and §4.4.6 forbids that). So nothing below can move a cell. It is corrected anyway,
-# because the same inverted assertion sat in four places here and would be inherited by
-# whoever binds it next.
-#
 # TS 24.501 table 9.11.3.42.1: for PSI(1)-PSI(15), **1 indicates establishment of the
 # user-plane resource of the PDU session is NOT SUCCESSFUL**; 0 indicates it is successful,
-# OR that it was never requested. The four checks below asserted 1 and therefore demanded that
-# the AMF report failure — open5gs answered 0 (success) on the sister rows and was scored red
-# for it (measured, b72afec, 2026-08-12).
+# OR that it was never requested. The checks below assert 0.
 #
 # 0 IS NOT A POSITIVE ON ITS OWN, and this flow does not pretend otherwise: each site pairs it
 # with `ie_present` (the IE is owed by §5.6.1.4.1 b) only because an Uplink data status IE was
-# received) and the row's terminal is gated on the N2 resource setup with a non-zero TEID. See
+# received) and the terminal is gated on the N2 resource setup with a non-zero TEID. See
 # service_request_reactivates_user_plane.yaml for the full argument.
 #
-# SERVICE TYPE — ENUM VALUE (SVC_TYPE_DATA=2; svcTypeToWire maps it to wire 0001 "data").
-# Was a raw wire value until encodeServiceRequest was fixed on 2026-08-10 (xp-253).
-# Superseded note: `service_type: 1` reaches the wire as 0001 = "data", which is
-# what §5.6.1.2.1 requires here. It looks like the enum SVC_TYPE_SIGNALLING because proto/nas5g's
-# NAS_ServiceType enum is offset by one from the wire and encodeServiceRequest writes it raw — see
-# the long note in service_request_signalling.yaml. The old value 2 reached the wire as 0010 =
-# "mobile terminated services". When encodeServiceRequest is fixed this must become 2.
+# SERVICE TYPE: ENUM VALUE. `service_type: 2` is SVC_TYPE_DATA, which the encoder maps to the
+# wire value 0001 = "data", as §5.6.1.2.1 requires here.
 
 kind: flow
 name: service_request_with_uplink_data_status
@@ -188,16 +159,11 @@ states:
               # PSI-1 — the session established in phase 2.
               uplink_data_status: true
       # Absorbed, not answered: the AMF is already releasing this connection.
-      #
-      # UNREVIEWED INTERACTION WITH ccd6864 (#362) — recorded 2026-08-18, NOT acted
-      # on. The scoping is deliberate and it still holds where it is written: a
-      # declared transition beats fsm.DispatchRx's tail default, so this state stays
-      # silent. But the SAME command arriving in any OTHER state of this flow now
-      # draws a CONFIGURATION UPDATE COMPLETE from that default — the very uplink
-      # this line refuses to send here. Latent rather than live today: the default
-      # is gated on the Configuration update indication ACK bit, and open5gs's
-      # command carries no such IE at all (decoded off the v1 sweep). Whether the
-      # silence should become flow-wide is an owner's call, not a template edit.
+      # A declared transition takes precedence over the engine's default
+      # handling, so this state stays silent. In any other state of this flow
+      # the same command draws a CONFIGURATION UPDATE COMPLETE from that default
+      # when its Configuration update indication asks for an acknowledgement
+      # (TS 24.501 §5.4.4.2).
       - event: NASDownlinkTransport.ConfigurationUpdateCommand
         target: wait_release_cmd
 
@@ -231,9 +197,9 @@ states:
           - { type: check, field: nas.pdu_session_reactivation_result.psi_1, op: equals, expected: 0 }
           - { type: check, field: ran_ue_ngap_id, op: equals, expected: "{{ue.RanUeNgapId}}" }
           - { type: check, field: ran_ue_ngap_id, op: greater_than, expected: "{{ue.Params.pre_release_ran_ue_ngap_id}}" }
-      # A refusal is a failure of this row, scored, not tolerated. (Today
-      # Open5GS lands here because OUR SERVICE REQUEST is malformed — see the
-      # BLOCKED block at the top before reading this as a core defect.)
+      # A refusal is a failure of this flow, scored, not tolerated. (An AMF may
+      # refuse because this flow's SERVICE REQUEST carries a non-cleartext IE in
+      # the clear; see the header before reading this as a core defect.)
       # REORDER SAFETY. The EventBus does not preserve per-UE RX order, so the
       # PDU SESSION RESOURCE SETUP REQUEST can be dispatched BEFORE the SERVICE
       # ACCEPT even though the core sent them the other way round. Without this
@@ -261,13 +227,11 @@ states:
   #
   # KNOWN LIMIT: a core that delivers the PDU session list INSIDE the INITIAL
   # CONTEXT SETUP REQUEST (PDU Session Resource Setup List CxtReq, TS 38.413
-  # §9.2.2.1 — free5GC does, see proto/ngap5g/messages.go) satisfies the row's
-  # "or InitialContextSetupRequest carrying the PDU session list" alternative and
-  # would need a third transition asserting
+  # §9.2.2.1) satisfies the "or InitialContextSetupRequest carrying the PDU
+  # session list" alternative and would need a third transition asserting
   # pdu_session_resource_setup_list_cxt_req.0.pdu_session.connection_info.*.
-  # Neither lab core does that today (tinycore sends the standalone request;
-  # Open5GS rejects the request outright) and free5GC is not in the lab, so that
-  # branch is deliberately left unwritten rather than written unverified.
+  # That branch is not written here; service_request_reactivates_user_plane
+  # handles both carriers.
   # Reached only when the bus delivered the N2 setup request first. The N2 half
   # is already asserted and answered; §5.6.1.4.1 completion still requires the
   # SERVICE ACCEPT, so it is asserted here with the same N1 checks.

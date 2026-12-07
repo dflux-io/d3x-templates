@@ -1,7 +1,7 @@
 # Registration with the Follow-on request indicator set keeps the NAS signalling
-# connection up (register row REG-108).
+# connection up.
 #
-# CLAUSE (retrieved with matrix/scripts/spec-clause.py, not recalled).
+# CLAUSE.
 #
 #   TS 24.501 §5.5.1.2.4 — "If the UE has set the Follow-on request indicator to
 #   'Follow-on request pending' in the REGISTRATION REQUEST message, or the
@@ -14,13 +14,12 @@
 #   REGISTRATION REQUEST, not a separate IE.
 #
 # THE STIMULUS IS ON THE WIRE, NOT JUST IN THE YAML.
-# `params: { follow_on_request: true }` is consumed by EnrichInitialUEMessage
-# (runik/engine/enrichers.go) and sets NAS_RegistrationRequest.FollowOnRequest,
-# which the encoder puts in bit 4 of the 5GS registration type octet. Measured
-# on tinycore 2026-08-11 in the -trace decode of the INITIAL UE MESSAGE:
-# `"registration_type": 1, "follow_on_request": true` — against `false` on the
-# same message when the param is omitted. So this flow really does assert
-# something about a UE that asked, rather than about a UE that did not.
+# `params: { follow_on_request: true }` sets the Follow-on request indicator,
+# which the encoder puts in bit 4 of the 5GS registration type octet of the
+# INITIAL UE MESSAGE (decoded: `"registration_type": 1, "follow_on_request":
+# true`, against `false` on the same message when the param is omitted). So
+# this flow asserts something about a UE that asked, rather than about a UE
+# that did not.
 #
 # WHY THE ABSENCE WINDOW IS NOT ALLOWED TO BE THE WHOLE ASSERTION.
 # The criterion is a NON-event ("no UEContextReleaseCommand within
@@ -49,14 +48,11 @@
 #   failed          — the registration never completed, or the connection did
 #                     not answer the probe (an unannounced release).
 #
-# HOW TRIVIAL IS A GREEN HERE? Control run on tinycore 2026-08-11: the same
-# flow with `follow_on_request` omitted ALSO saw no release in 6 s
-# (registration_follow_on_control, scratchpad only, not committed). tinycore
-# does not release the NAS signalling connection after registration either way,
-# so on this core the row is satisfied trivially — it distinguishes nothing
-# about §5.5.1.2.4 and everything it can distinguish is on a core that does
-# release (free5GC does; see the note in EnrichInitialUEMessage). Recorded here
-# so a green REG-108 on tinycore is not over-read as "the FOR bit was honoured".
+# HOW TRIVIAL IS A PASS HERE? An AMF that never releases the NAS signalling
+# connection after registration, with or without the FOR bit, also passes. The
+# flow distinguishes something about §5.5.1.2.4 only against an AMF that does
+# release when the bit is clear, so a pass on its own is not proof that the FOR
+# bit was honoured.
 kind: flow
 name: registration_follow_on_keeps_connection
 description: Registration with the Follow-on request indicator set; assert the AMF does not release the NAS signalling connection (YAML)

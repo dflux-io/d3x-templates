@@ -6,7 +6,7 @@
 #               — an InitialUEMessage carrying a byte-corrupted NAS
 #               RegistrationRequest (invalid encoding, e.g. flipped/truncated
 #               bytes that break NAS decoding).
-# Expected OK:  A spec-correct Open5GS AMF MUST handle the malformed NAS
+# Expected OK:  A spec-correct AMF MUST handle the malformed NAS
 #               gracefully and stay up. Per §4.4 / general NAS robustness, the
 #               AMF either: (a) rejects with a NAS RegistrationReject, (b) cleans
 #               up via NGAP UEContextReleaseCommand, (c) emits an NGAP
