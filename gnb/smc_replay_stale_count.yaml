@@ -3,8 +3,8 @@
 # After SECURITY MODE COMPLETE at COUNT 0 and REGISTRATION COMPLETE at COUNT 1,
 # the replay goes out as
 #
-#     7e 02 f2 4b 16 0e 00 | 66 1b 3b
-#     ^EPD ^hdr ^MAC       ^SN = 0, a COUNT this context has already spent
+#     7e 02 <MAC, 4 octets> 00 | <ciphered payload>
+#     EPD, header type, MAC, then SN = 0, a COUNT this context has already spent
 #
 # TS 24.501 §4.4.3.2 ("a given NAS COUNT value shall be accepted at most one
 # time") and TS 33.501 §6.4.3.2 replay protection have the AMF compute the MAC
@@ -94,7 +94,7 @@ states:
             message: SecuredUplinkStaleCount
             params: { force_uplink_count: 0 }
   wait_reaction:
-    # The §4.4.3.2 absence window (register absent_after_s: 6). Nothing is
+    # The §4.4.3.2 absence window (6 s). Nothing is
     # expected; what the window buys is the chance for something to arrive
     # before the COUNT-integrity probe muddies the trace.
     on_timeout:
@@ -113,7 +113,7 @@ states:
     # No answer to a message the AMF *can* verify is CONSISTENT with its uplink
     # COUNT having moved backwards with the replay — and with four other things,
     # none of which is a finding. So this window ends in a second question, not in
-    # the verdict it used to end in.
+    # a verdict.
     on_timeout:
       duration: 8s
       target: prove_association_live
@@ -134,8 +134,8 @@ states:
       - { event: ErrorIndication, target: rejected }
   prove_association_live:
     # Neither channel answered. The AMF is not reachable for this UE at all, so
-    # nothing was learned about §4.4.3.2 — and reading that as "no replay
-    # protection" is exactly the publishable falsehood this row was producing.
+    # nothing was learned about §4.4.3.2, and reading that as "no replay
+    # protection" would be a false finding.
     on_timeout: { duration: 6s, target: unproven }
     transitions:
       # THE FINDING, ON A MESSAGE. NGAP answers for this very UE while a correctly
@@ -150,7 +150,7 @@ states:
         target: tolerated
         actions: [{ type: send, message: UEContextReleaseComplete }]
       # A late DEREGISTRATION ACCEPT — or any late NAS answer — means the COUNT was
-      # never moved after all, so the row passes and the verdict does not depend on
+      # never moved after all, so the flow passes and the verdict does not depend on
       # which side of the window boundary the core's own timer falls.
       - event:
           or:
@@ -164,28 +164,28 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-439 (negative, expected_terminal: rejected) — A
+# THE CLAIM (negative, expected terminal: rejected): a
 # SECURITY MODE COMPLETE replayed with an already-used NAS COUNT draws no downlink NAS
 # message and no N2 message; the registration outcome reached by the first, genuine
 # completion is unchanged, PROVED by a correctly counted DEREGISTRATION REQUEST at the
 # next NAS COUNT still drawing its DEREGISTRATION ACCEPT. The converse finding is
-# equally message-backed — where that accept does not come, the row reports the replay
+# equally message-backed: where that accept does not come, the flow reports the replay
 # as accepted only if the AMF then answers an NGAP UE CONTEXT RELEASE REQUEST for the
 # same UE, a channel carrying no NAS PDU and no MAC so that no COUNT state can suppress
 # it, which proves the silence was a COUNT state and not an outage. Silence on both
 # channels is neither the pass nor the finding.
 #
-# REG-439: the replayed completion draws nothing, PROVED by a correctly counted
-# DEREGISTRATION REQUEST still drawing its ACCEPT — prove_count_intact -> `rejected`.
+# In short: the replayed completion draws nothing, PROVED by a correctly counted
+# DEREGISTRATION REQUEST still drawing its ACCEPT (prove_count_intact -> `rejected`).
 # `tolerated` is the AMF answering the NGAP UE CONTEXT RELEASE REQUEST after the NAS
 # channel went quiet (the criterion's converse finding); `unproven` is silence on both
 # channels, "neither the pass nor the finding".
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

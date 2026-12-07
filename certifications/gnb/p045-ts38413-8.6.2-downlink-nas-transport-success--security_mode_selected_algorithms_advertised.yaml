@@ -1,7 +1,7 @@
 # The selected NAS ciphering and integrity algorithms lie inside the
 # UE's advertised capability set.
 #
-# TS 33.501 §6.7.1.1 (retrieved, operative sentences verbatim):
+# TS 33.501 §6.7.1.1 (operative sentences verbatim):
 #
 #   "To establish the NAS security context, the AMF shall choose one NAS
 #    ciphering algorithm and one NAS integrity protection algorithm. The AMF
@@ -27,16 +27,16 @@
 #     … 2e 04 ff ff ff ff      (IEI 0x2E, len 4, EA0-EA7 / IA0-IA7 / EEA / EIA)
 # Every one of the eight defined 5G-EA values and eight defined 5G-IA values is
 # therefore advertised. "Selected ∈ advertised" is consequently EXACTLY
-# "selected names a defined algorithm", i.e. wire nibble 0..7. The NAS decoder
-# stores these as an enum offset by +1 from the wire (EA_NONE=0, EA_NEA0=1, …),
-# so the admissible decoded set is {1..8} and the `in` lists below are that set
-# written out. This is neither weaker nor stronger than the row's criterion for
+# "selected names a defined algorithm", i.e. wire nibble 0..7. Runik exposes
+# these offset by +1 from the wire (0 = IE absent, 1 = NEA0/NIA0, …), so the
+# admissible decoded set is {1..8} and the `in` lists below are that set
+# written out. This is neither weaker nor stronger than the criterion for
 # this UE.
 #
 # HONEST LIMITATION, stated rather than hidden: because the UE advertises the
-# whole bitmap, the only thing this row can catch is an AMF that names a
-# RESERVED value — it cannot catch a bidding-down selection, because nothing is
-# bid down from "everything". A row that exercises a restricted capability set
+# whole bitmap, the only thing this flow can catch is an AMF that names a
+# RESERVED value. It cannot catch a bidding-down selection, because nothing is
+# bid down from "everything". A flow that exercises a restricted capability set
 # is a different test (see smc_null_integrity_rejected_nonemergency, which drives
 # `null_security_caps`).
 #
@@ -97,17 +97,10 @@ states:
           # "shall choose ONE NAS ciphering algorithm and ONE NAS integrity
           # protection algorithm" — both half-octets must be there.
           #
-          # PRESENCE IS `>= 1`, NOT `ie_present` (xp-255). These two are
-          # non-pointer scalar enums on NAS_SecurityModeCommand, and the
-          # decoder's "IE absent" sentinel is the enum ZERO (EA_NONE / IA_NONE);
-          # a real selection decodes to wire-nibble+1, i.e. 1..8. They used to
-          # carry `,omitempty`, so absence dropped the key and `ie_present`
-          # failed — by accident of the JSON projection, not by design. xp-255
-          # removed `,omitempty` from non-pointer fields (a Go value field
-          # cannot be absent, so omitting it on zero conflated "IE absent" with
-          # "IE present carrying 0"). The key is now always emitted, `value !=
-          # nil` always holds, and `ie_present` here could no longer fail —
-          # a check that cannot fail is worse than no check.
+          # PRESENCE IS `>= 1`, NOT `ie_present`. These two fields always
+          # resolve: 0 means the IE was absent, and a real selection decodes
+          # to wire nibble + 1, i.e. 1..8. `ie_present` here could never fail,
+          # and a check that cannot fail is worse than no check.
           #
           # `greater_or_equal 1` asserts the same thing the IE-present claim
           # always meant: the half-octet decoded to a real algorithm, not to
@@ -124,7 +117,7 @@ states:
           # wire nibble + 1; the UE advertised all eight defined values of each
           # family (FF FF FF FF), so the admissible decoded set is 1..8.
           # Anything outside is a reserved value (§9.11.3.34: "All other values
-          # are reserved") or the decoder's EA_NONE/IA_NONE for an absent IE.
+          # are reserved") or the 0 that stands for an absent IE.
           - type: check
             field: nas.selected_nas_security_algorithms_ciphering
             op: in
@@ -136,7 +129,8 @@ states:
           # §6.7.1.1 obliges the AMF to include the UE security capabilities in
           # the same message as the chosen algorithms; a selection with no
           # accompanying capability replay is not the message the clause
-          # describes. (Its byte-identity is REG-431's business, not this row's.)
+          # describes. (Its byte-identity is checked by
+          # security_mode_command_replayed_ue_capabilities, not here.)
           - type: check
             field: nas.replayed_ue_security_capabilities
             op: ie_present
@@ -163,15 +157,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-432).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-432 — The NAS security algorithms IE in the SECURITY MODE COMMAND names one
+# The NAS security algorithms IE in the SECURITY MODE COMMAND names one
 # ciphering and one integrity algorithm, both of which are set in the UE security
 # capability bitmap the UE advertised.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

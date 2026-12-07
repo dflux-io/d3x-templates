@@ -17,7 +17,7 @@
 # THE DISCRIMINATOR
 # ============================================================================================
 #
-# The row asks whether the AMF activated security on a message whose MAC does not verify. The
+# The flow asks whether the AMF activated security on a message whose MAC does not verify. The
 # two states of the world differ in what the AMF does NEXT, and TS 24.501 §5.4.2.4 says what:
 # "The AMF shall, upon receipt of the SECURITY MODE COMPLETE message, stop timer T3560 ... the
 # AMF shall complete the ongoing registration procedure by considering the REGISTRATION REQUEST
@@ -77,10 +77,11 @@ states:
         target: wait_reaction
         actions:
           # The integrity algorithm the AMF selected, read off the wire and recorded as a fact.
-          # Same construction and same non-vacuity argument as REG-437's ciphering check: the
-          # enum is wire-nibble+1, so 0 is the decoder's "IE absent" sentinel and 1..8 a genuine
-          # selection. An AMF that omits the mandatory Selected NAS Security Algorithms IE fails
-          # here rather than silently giving this row nothing to corrupt.
+          # Same construction and same non-vacuity argument as the ciphering check in
+          # smc_complete_unciphered_when_cipher_selected: the field is wire nibble + 1, so 0 means
+          # the IE was absent and 1..8 is a genuine selection. An AMF that omits the mandatory
+          # Selected NAS Security Algorithms IE fails here rather than silently giving this flow
+          # nothing to corrupt.
           - type: check
             field: nas.selected_nas_security_algorithms_integrity
             op: greater_or_equal
@@ -93,7 +94,7 @@ states:
     # THE ABSENCE WINDOW, AND IT DECIDES NOTHING BY ITSELF. 6 s against a T3560 of 6 s
     # (TS 24.501 §10.2) and an acceptance path that answers in single-digit milliseconds:
     # long enough that both of the things a core might do have had time to happen, short
-    # enough to leave the probe room inside the row's budget.
+    # enough to leave the probe room inside the flow's budget.
     on_timeout:
       duration: 6s
       target: probe_still_awaiting_completion
@@ -105,8 +106,8 @@ states:
       # Security got activated on a message whose MAC does not verify. That is the finding, and
       # it arrives as a REGISTRATION ACCEPT.
       #
-      # NO CHECK ON THIS BRANCH, DELIBERATELY. A check is a GATE — a failure runs failUE and the
-      # named target is never entered — so any check here is a way for the FINDING to vanish
+      # NO CHECK ON THIS BRANCH, DELIBERATELY. A check is a GATE (a failure fails the UE and the
+      # named target is never entered), so any check here is a way for the FINDING to vanish
       # into `wrong-response`. The arrival of the accept is the assertion.
       - event:
           or:
@@ -133,7 +134,7 @@ states:
         actions:
           - { type: check, field: nas.gmm_cause, op: ie_present }
       # THE AMF GOING BACK TO AUTHENTICATION, and an explicit refusal or release. Each of these
-      # is the row's criterion satisfied ON A MESSAGE — no REGISTRATION ACCEPT, no PDU session
+      # is the flow's criterion satisfied ON A MESSAGE: no REGISTRATION ACCEPT, no PDU session
       # signalling, and a core provably alive and reached. The AUTHENTICATION REQUEST branch
       # asserts on the ABBA, mandatory in that message (TS 24.501 §8.2.1); the other two carry no
       # mandatory IE to assert on and take no check, for the same reason the `tolerated` branch
@@ -203,18 +204,18 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — the row's claim, in the row.
+# END-OF-FLOW ASSERTIONS: the flow's claim, in the flow.
 #
 # THIS IS THE TEMPLATE THAT PROVES A VERDICT CANNOT BE INFERRED FROM
 # `final_states`. Three of the four terminals here are non-failure —
 # `rejected`, `tolerated` and `unproven` — and the difference between them IS
 # the finding. `tolerated` means the AMF activated security on a forged MAC
-# (a TS 24.501 §4.4.4.3 violation, and the reason this row exists); `unproven`
+# (a TS 24.501 §4.4.4.3 violation, and the reason this flow exists); `unproven`
 # means the probe could not separate the two. Only the flow knows which one it
 # claims, so only the flow can say it.
 #
 # `final_state_counts.rejected equals 1` is therefore the whole verdict of this
-# row, and it fails in BOTH of the ways the row was previously wrong: it fails
+# flow, and it fails in BOTH of the ways a verdict could be wrong: it fails
 # when the core tolerates the forgery, and it fails when the flow times out into
 # `unproven` having proved nothing. The load-time check refuses a state name
 # this flow does not declare, so the assertion cannot be a typo that reads 0.

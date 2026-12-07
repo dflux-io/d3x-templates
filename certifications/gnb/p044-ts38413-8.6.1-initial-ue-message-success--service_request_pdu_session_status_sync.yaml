@@ -1,8 +1,8 @@
-# REG-203 — PDU session status synchronisation between UE and AMF at service request.
+# PDU session status synchronisation between UE and AMF at service request.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES
 #
-#   TS 24.501 §5.6.1.4.1 — the obligation, in two halves, both quoted verbatim:
+#   TS 24.501 §5.6.1.4.1: the obligation, in two halves, both quoted verbatim:
 #     "If the PDU session status information element is included in the SERVICE
 #      REQUEST message, then: a) for single access PDU sessions, the AMF shall:
 #      1) perform a local release of all those PDU sessions which are not in
@@ -16,20 +16,20 @@
 #      indicate: - which single access PDU sessions ... are not in 5GSM state
 #      PDU SESSION INACTIVE in the AMF".
 #
-#   TS 24.501 §9.11.3.44 — the bit semantics the whole row turns on:
+#   TS 24.501 §9.11.3.44: the bit semantics the whole flow turns on:
 #     "PSI(1) – PSI(15): 0 indicates that the 5GSM state of the corresponding
 #      PDU session is PDU SESSION INACTIVE. 1 indicates that the 5GSM state of
 #      the corresponding PDU session is not PDU SESSION INACTIVE."
 #     and PSI(0) "is spare and shall be coded as zero".
 #
-#   TS 24.501 §4.4.6 — the PDU session status IE is NOT in the SERVICE REQUEST
+#   TS 24.501 §4.4.6: the PDU session status IE is NOT in the SERVICE REQUEST
 #   cleartext list (which is: Extended protocol discriminator, Security header
 #   type, Spare half octet, ngKSI, Service request message identity, Service
-#   type, 5G-S-TMSI). It is therefore carried the way §4.4.6 b)1) requires —
+#   type, 5G-S-TMSI). It is therefore carried the way §4.4.6 b)1) requires,
 #   inside the ciphered NAS message container, with the outer message integrity
 #   protected only (wire security header 0x01). Sending it in the outer
 #   plaintext instead would be a UE-side violation the AMF is entitled to
-#   ignore, and the row would then be measuring our own non-conformance.
+#   ignore, and the flow would then be measuring its own non-conformance.
 #
 # THE PROBE. The UE establishes PDU session 1, is put into CM-IDLE by a
 # gNB-initiated UE Context Release — which per TS 23.502 §4.2.6 DEACTIVATES the
@@ -39,27 +39,26 @@
 # The disputed session is therefore PSI(1), and the dispute is real: the flow
 # has just watched the AMF create that session.
 #
-# AN ALL-ZERO BITMAP IS A PRESENT IE, NOT AN ABSENT ONE, and the enricher emits
-# it for exactly that reason (ServiceRequestPduSessionStatus,
-# runik/engine/enrichers_ngap_connmgmt.go, with a test pinning it). §5.6.1.4.1
-# keys the AMF's entire obligation on the IE being "included in the SERVICE
-# REQUEST message"; an enricher that dropped an empty IE would leave the AMF
-# owing nothing and this row would score a core on a duty it was never given.
+# AN ALL-ZERO BITMAP IS A PRESENT IE, NOT AN ABSENT ONE, and Runik sends it for
+# exactly that reason. §5.6.1.4.1 keys the AMF's entire obligation on the IE
+# being "included in the SERVICE REQUEST message"; a UE that dropped an empty IE
+# would leave the AMF owing nothing, and this flow would score a core on a duty
+# it was never given.
 #
 # WHAT IS ASSERTED
-#   1. the disputed session really exists first — PDU SESSION RESOURCE SETUP
-#      REQUEST for id 1 with a non-zero uplink TEID. Without it the row would be
+#   1. the disputed session really exists first: PDU SESSION RESOURCE SETUP
+#      REQUEST for id 1 with a non-zero uplink TEID. Without it the flow would be
 #      satisfied by a core that never created the session, which is the cheapest
 #      possible way to "pass" a reconciliation test;
 #   2. the UE really went to CM-IDLE — UE CONTEXT RELEASE COMMAND observed and
 #      acknowledged;
-#   3. THE ROW, part one: the SERVICE ACCEPT CARRIES a PDU session status IE
+#   3. THE CLAIM, part one: the SERVICE ACCEPT CARRIES a PDU session status IE
 #      (`ie_present`, which fails on absence — `equals false` alone would report
 #      a value mismatch against <missing> and `not_contains` would PASS on it);
-#   4. THE ROW, part two: the bit for the disputed session is CLEARED —
+#   4. THE CLAIM, part two: the bit for the disputed session is CLEARED:
 #      `nas.pdu_session_status.psi_1 equals false`, i.e. the AMF agrees the
 #      session is INACTIVE and has locally released it;
-#   5. THE ROW, part three: no N2 PDU Session Resource Setup is attempted for
+#   5. THE CLAIM, part three: no N2 PDU Session Resource Setup is attempted for
 #      it afterwards.
 #
 # ON CHECK 5 AND THE BARE-TIMER RULE. `wait_no_reactivation` is left by a timer
@@ -73,29 +72,16 @@
 #
 # THE OTHER VERDICTS ARE NAMED TERMINALS. A PDU SESSION RESOURCE SETUP REQUEST
 # after the accept is `session_reactivated` — the core re-establishing user-plane
-# resources for a session its subscriber has just disclaimed, which is the
-# stranded-resource failure the row's why_it_matters describes. A SERVICE REJECT
+# resources for a session its subscriber has just disclaimed, which leaves
+# user-plane resources stranded. A SERVICE REJECT
 # is `service_rejected`: reconciliation is not supposed to cost the UE its
 # connection.
 #
-# MEASURED AGAINST tinycore 2026-08-11 (git-8523d93): 5/6 checks, terminal
-# reached via `InitialContextSetupRequest.ServiceAccept`, and the row FAILS on
-#     [FAIL] nas.pdu_session_status ie_present (actual=<missing>)
-# The SERVICE ACCEPT carries no PDU session status IE, so the AMF never reported
-# a reconciled session set. §5.6.1.4.1's "the AMF shall include a PDU session
-# status IE in the SERVICE ACCEPT message" is not met.
-#
-# The core's source agrees with the wire: handleServiceRequest
-# (tinycore/amf/registration.go) opens `_ = sr` — it discards the decoded
-# SERVICE REQUEST without reading any IE — and then calls reactivatePduSessions
-# unconditionally. There is no code path from a PDU session status IE to
-# anything.
-#
-# ORDERING NOTE FOR WHOEVER READS THIS CELL NEXT TO REG-207: both rows carry
-# their non-cleartext IE in the §4.4.6 NAS message container, so a core that
-# cannot read the container fails both. tinycore ACCEPTED this service request
-# (it resolves the 5G-S-TMSI from the cleartext part), so the container is not
-# what stopped it here — the IE inside it is simply never looked at.
+# A core that cannot read the §4.4.6 NAS message container fails this flow and
+# service_request_nas_container_uplink_data_status alike, since both carry
+# their non-cleartext IE there. The 5G-S-TMSI is in the cleartext part, so an
+# AMF can accept this service request without opening the container; only the
+# PDU session status IE in the accept shows that the container was read.
 
 kind: flow
 name: service_request_pdu_session_status_sync
@@ -191,12 +177,11 @@ states:
           - { type: ngap_realloc }
           # THE PROBE: PDU session status with every bit zero — "I hold no
           # active PDU session". `pdu_session_status_psi` is deliberately
-          # absent, which is how the enricher is told to set no bits; it still
-          # emits the IE.
+          # absent, which tells Runik to set no bits; it still sends the IE.
           - type: send
             message: ServiceRequestPduSessionStatus
             params:
-              # ENUM SVC_TYPE_SIGNALLING=1: this UE has pending uplink
+              # 1 = signalling: this UE has pending uplink
               # signalling and no pending user data, which is exactly true —
               # the whole point is that it wants NO user plane back.
               service_type: 1
@@ -233,7 +218,7 @@ states:
 
   wait_no_reactivation:
     # PART THREE. Reached ONLY after a real SERVICE ACCEPT was read and asserted
-    # on, so this timer is not the row's evidence — it decides one residual
+    # on, so this timer is not the flow's evidence; it decides one residual
     # question: did the core go on to re-establish user-plane resources for a
     # session the UE just disclaimed?
     on_timeout: { duration: 6s, target: reconciled }
@@ -250,15 +235,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-203 (positive, expected_terminal: reconciled) —
-# SERVICE ACCEPT received on N1 containing a PDU session status IE whose bit for the
+# THE CLAIM (positive, expected terminal: reconciled): SERVICE ACCEPT received on N1 containing a PDU session status IE whose bit for the
 # disputed PDU session id is cleared, and no N2 PDU Session Resource Setup is attempted
 # for it
 #
-# REG-203 has a positive half and a negative half: the SERVICE ACCEPT carries a PDU
+# The claim has a positive half and a negative half: the SERVICE ACCEPT carries a PDU
 # session status IE with the disputed session's bit cleared, AND no N2 PDU Session
 # Resource Setup is attempted for it. The positive half is asserted on the accept before
 # the absence window opens (that is what the seven checks are), so `reconciled` is not a
@@ -267,7 +251,7 @@ any_state_transitions:
 # `service_rejected` is a SERVICE REJECT.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

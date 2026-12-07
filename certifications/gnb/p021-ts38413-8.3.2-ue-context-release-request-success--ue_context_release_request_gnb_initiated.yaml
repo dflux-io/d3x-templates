@@ -47,14 +47,12 @@
 # exactly the pending downlink signalling that entitles an AMF to defer the release.
 #
 # Every on_timeout targets `failed`. In particular the §10.6 probe window does: an AMF that
-# neither error-indicates nor answers has not produced the evidence the row's criterion requires,
+# neither error-indicates nor answers has not produced the evidence the criterion requires,
 # and silence is not the same as a released connection.
 #
-# NOTE FOR THE SUITE OWNER: suites/gnb_compliance.yaml step
-# "ue_context_release_request" runs this flow with success_when.at_least_one_final_state:
-# released. The terminal name is unchanged, but the flow is now strictly harder — it can go red
-# on a core that releases correctly yet stays silent on the stale-AP-ID probe. The step already
-# has stop_on_failure: false.
+# SUITE NOTE: suites/gnb_compliance.yaml step "ue_context_release_request" runs this flow with
+# success_when.at_least_one_final_state: released. The step fails on a core that releases
+# correctly yet stays silent on the stale-AP-ID probe; it has stop_on_failure: false.
 
 kind: flow
 name: ue_context_release_request_gnb_initiated
@@ -225,15 +223,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-246).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-246 — UEContextReleaseCommand received on N2 after the release request; the UE-
+# UEContextReleaseCommand received on N2 after the release request; the UE-
 # associated logical NG-connection is gone, evidenced by the AMF rejecting or error-
 # indicating subsequent traffic on the same AP IDs
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

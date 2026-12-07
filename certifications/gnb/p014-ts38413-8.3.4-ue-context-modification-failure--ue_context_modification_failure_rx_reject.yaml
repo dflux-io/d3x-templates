@@ -97,16 +97,16 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM (xp-341): REG-254 — if the AMF sent a UE CONTEXT MODIFICATION
-# REQUEST, then after UEContextModificationFailure is sent the NG-connection stays up.
-# The harness cannot induce that request; `not_triggered` is the not-applicable outcome
+# THE CLAIM: if the AMF sent a UE CONTEXT MODIFICATION REQUEST, then after
+# UEContextModificationFailure is sent the NG-connection stays up.
+# Runik cannot induce that request; `not_triggered` is the not-applicable outcome
 # and is not a failure. Both terminals are pinned via or_metric.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

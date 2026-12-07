@@ -60,23 +60,23 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-249 (robustness, expected_terminal: null) —
-# ErrorIndication received on N2 referencing the stale AP IDs, and no NAS response is
-# produced for the message sent on them
+# THE CLAIM (robustness, no single expected terminal): ErrorIndication received on N2
+# referencing the stale AP IDs, and no NAS response is produced for the message sent on
+# them
 #
-# REG-249 (expected_terminal: null, but the criterion picks one): "ErrorIndication
+# The claim names no single terminal, but the criterion picks one: "ErrorIndication
 # received on N2 referencing the stale AP IDs, and no NAS response is produced for the
 # message sent on them". `tolerated` is the bare 8 s timer. ONE WIDENING, STATED: the
 # flow also routes a 5GMM STATUS to `rejected`. That is a NAS response, which the
-# criterion's second clause forbids — but it is also the AMF explicitly refusing the
-# message, which is the behaviour §10.6 is about. The divergence is in the template, not
-# in this pin.
+# criterion's second clause forbids, but it is also the AMF explicitly refusing the
+# message, which is the behaviour §10.6 is about. The divergence is in the transitions,
+# not in this pin.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

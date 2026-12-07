@@ -192,8 +192,8 @@ states:
       duration: 10s
       target: failed
     transitions:
-      # Resuming a CM-IDLE UE carries a Service Accept; some AMFs answer a
-      # bare InitialContextSetupRequest — accept either.
+      # Resuming a CM-IDLE UE carries a Service Accept; an AMF may also answer
+      # with a bare InitialContextSetupRequest, so accept either.
       - event:
           or:
             - InitialContextSetupRequest.ServiceAccept
@@ -213,15 +213,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-217).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-217 — SERVICE REJECT received on N1 with 5GMM cause in {96, 99, 100, 111}; the NG
+# SERVICE REJECT received on N1 with 5GMM cause in {96, 99, 100, 111}; the NG
 # association remains up and a subsequent well-formed procedure on the same association
 # succeeds
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

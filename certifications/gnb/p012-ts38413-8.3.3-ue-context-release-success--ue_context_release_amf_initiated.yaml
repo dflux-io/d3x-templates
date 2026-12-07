@@ -1,7 +1,7 @@
 # AMF-initiated UE Context Release after a completed transaction
 # (3GPP TS 38.413 §8.3.3).
 #
-# Clause, operative sentences (retrieved with matrix/scripts/spec-clause.py):
+# Clause, operative sentences:
 #
 #   §8.3.3.1 "The purpose of the UE Context Release procedure is to enable the AMF to order the
 #            release of the UE-associated logical NG-connection due to various reasons, e.g.,
@@ -18,23 +18,23 @@
 #
 # THE TRIGGER IS A COMPLETED TRANSACTION, NOT A gNB REQUEST. This flow must exercise the
 # AMF-INITIATED release (§8.3.3), which is a different procedure from the gNB-initiated release
-# REQUEST (§8.3.2, covered by ue_context_release_request_gnb_initiated / REG-246). The gNB
+# REQUEST (§8.3.2, covered by ue_context_release_request_gnb_initiated). The gNB
 # therefore sends NO UEContextReleaseRequest here. The transaction chosen is a UE-initiated
 # de-registration, because TS 24.501 §5.5.2.2.2 makes its completion mandatory and datable —
 # "the AMF shall send a DEREGISTRATION ACCEPT message to the UE, if the De-registration type IE
-# does not indicate 'switch off'" — and TS 23.502 §4.2.6 makes the AN Release that follows it the
+# does not indicate 'switch off'", and TS 23.502 §4.2.6 makes the AN Release that follows it the
 # AMF-initiated variant. Waiting instead for the AMF to release an idle-but-registered UE would
-# make this row a test of each core's inactivity timer, which no clause fixes.
+# make this flow a test of the core's inactivity timer, which no clause fixes.
 #
-# Assertions (REG-245 pass_criterion: "UEContextReleaseCommand received on N2 containing the AMF
+# Assertions (pass criterion: "UEContextReleaseCommand received on N2 containing the AMF
 # UE NGAP ID; after UEContextReleaseComplete is sent, no further AMF messages arrive on those
 # identifiers"):
 #   1. UE CONTEXT RELEASE COMMAND arrives inside the budget (on_timeout → failed).
 #   2. It carries the AMF UE NGAP ID — the §8.3.3.2 "shall" — and the value equals the one the
 #      AMF assigned on this connection, extracted from the AUTHENTICATION REQUEST many messages
 #      earlier. Different messages on both sides of the comparison; neither is re-read from the
-#      message under test. Note the AMF UE NGAP ID plays no part in Runik's inbound demux
-#      (ngap.rx.demux keys on the RAN UE NGAP ID alone), so nothing but the AMF's own conduct can
+#      message under test. Note the AMF UE NGAP ID plays no part in how Runik routes an inbound
+#      message to a UE (it uses the RAN UE NGAP ID alone), so nothing but the AMF's own conduct can
 #      make this check green.
 #   3. It also carries the RAN UE NGAP ID ("if available" — it is: the connection is up), equal
 #      to the one this gNB allocated and put in the INITIAL UE MESSAGE.
@@ -42,19 +42,19 @@
 #      and fail on any further UE-associated message from the AMF.
 #
 # ABOUT THE ABSENCE WINDOW AND ITS on_timeout. Every other on_timeout in this flow targets
-# `failed`. `wait_no_further_messages` is the one exception and it is deliberate: the row's second
+# `failed`. `wait_no_further_messages` is the one exception and it is deliberate: the second
 # criterion is itself an absence ("no further AMF messages arrive on those identifiers"), and an
-# absence can only be observed by waiting. This is NOT the lenient "the AMF said nothing so call
-# it a pass" pattern this batch exists to remove — the flow can only ENTER this state by having
-# already received and asserted a real UE CONTEXT RELEASE COMMAND. The window is 6s against the
-# row's absent_after_s: 5.
+# absence can only be observed by waiting. This is NOT a lenient "the AMF said nothing so call
+# it a pass" timer: the flow can only ENTER this state by having already received and asserted a
+# real UE CONTEXT RELEASE COMMAND. The window is 6s, one second more than the 5 s absence the
+# criterion asks for.
 #
-# The window's transition list is ENUMERATED because the FSM has no wildcard event
-# (fsm.EventDef.Matches is exact string equality after the protocol prefix is stripped). Every
-# event named below is UE-associated and therefore, by construction of ngap.rx.demux, arrives on
-# OUR AP IDs — which is exactly the scope the criterion names. Paging is deliberately absent: it
-# is non-UE-associated and the demux broadcasts it to every UE on the gNB, so a paging meant for
-# another row's subscriber would otherwise red this one.
+# The window's transition list is ENUMERATED because the FSM has no wildcard event (an event
+# name matches exactly or not at all). Every event named below is UE-associated and therefore,
+# by the way Runik routes inbound messages, arrives on OUR AP IDs, which is exactly the scope the
+# criterion names. Paging is deliberately absent: it is non-UE-associated and Runik delivers it
+# to every UE on the gNB, so a paging meant for another flow's subscriber would otherwise fail
+# this one.
 
 kind: flow
 name: ue_context_release_amf_initiated
@@ -170,7 +170,7 @@ states:
       # ABSORBED, NOT ANSWERED. A CONFIGURATION UPDATE COMPLETE landing after
       # the AMF has released the context draws an NGAP ERROR INDICATION for
       # stale AP IDs (TS 38.413 §10.6), which `wait_no_further_messages` would
-      # then score as an AMF message that should not have arrived — a red cell
+      # then score as an AMF message that should not have arrived: a failure
       # caused by our own stray uplink. Naming the event without answering it
       # keeps it out of the "refused by FSM" audit and out of the window.
       - event: NASDownlinkTransport.ConfigurationUpdateCommand
@@ -213,14 +213,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-245).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-245 — UEContextReleaseCommand received on N2 containing the AMF UE NGAP ID; after
+# UEContextReleaseCommand received on N2 containing the AMF UE NGAP ID; after
 # UEContextReleaseComplete is sent, no further AMF messages arrive on those identifiers
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -229,7 +228,7 @@ final_checks:
   # PER UE: a `value` beside `value_metric: flows_started` is a multiplier, so each
   # count below is per UE and the block holds for one UE and for a fleet alike.
   # THE TERMINAL, AND WHAT IT DOES NOT PROVE ON ITS OWN. Every path to `released` in
-  # this flow ends on a TIMER — the absence window is the point of the row — so this pin
+  # this flow ends on a TIMER (the absence window is the point of the flow), so this pin
   # says "the flow got as far as the window and nothing knocked it out", and the message
   # assertions below are what say the run happened at all.
   - name: the flow reached `released`

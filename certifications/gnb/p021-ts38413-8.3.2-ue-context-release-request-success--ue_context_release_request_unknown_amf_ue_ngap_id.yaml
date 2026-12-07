@@ -3,12 +3,12 @@
 #
 # Registers, then sends a gNB-initiated UEContextReleaseRequest whose
 # AMF-UE-NGAP-ID is a bogus value the AMF cannot match to a context (injected via
-# message_body; the RAN id is left for the enricher to fill from the live UE).
+# message_body; Runik fills the RAN id from the live UE).
 # A correct AMF detects the mismatch and ignores / errors rather than releasing
 # an unrelated context or crashing.
 #
-# No new enricher: EnrichUEContextReleaseRequest only back-fills AMFUeNgapId when
-# zero, so the bogus value survives. Lenient terminals: `handled`
+# Runik fills the AMF-UE-NGAP-ID only when the message body leaves it unset, so
+# the bogus value survives. Lenient terminals: `handled`
 # (UEContextReleaseCommand / ErrorIndication), `tolerated` (silent ignore),
 # `failed` on transport error.
 kind: flow
@@ -55,7 +55,7 @@ states:
           - { type: check, field: ue.AmfUeNgapId, op: not_empty }
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
-          # Bogus AMF-UE-NGAP-ID; RAN id left for the enricher to fill.
+          # Bogus AMF-UE-NGAP-ID; Runik fills the RAN id.
           - type: send
             message: UEContextReleaseRequest
             message_body: |
@@ -73,21 +73,20 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-247 (robustness, expected_terminal: null) —
-# ErrorIndication received on N2 quoting the offending AP IDs, the NG association stays
+# THE CLAIM (robustness, no single expected terminal): ErrorIndication received on N2 quoting the offending AP IDs, the NG association stays
 # up, and a concurrently registered UE's connection is unaffected
 #
-# REG-247 declares `expected_terminal: null`; its criterion names a message anyway:
+# The claim names no single terminal; its criterion names a message anyway:
 # "ErrorIndication received on N2 quoting the offending AP IDs". `tolerated` is the bare
 # 10 s timer, and §10.6 places a positive duty on the receiving node here, so silence is
 # a deviation rather than the answer. NOT ASSERTED: "a concurrently registered UE's
-# connection is unaffected" — this flow runs one UE.
+# connection is unaffected", because this flow runs one UE.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

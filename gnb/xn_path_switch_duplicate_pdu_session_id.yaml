@@ -1,4 +1,4 @@
-# REG-566 — the duplicate-ID abnormal condition.
+# The duplicate-ID abnormal condition.
 #
 # TS 38.413 §8.4.4.4: "If the AMF receives a PATH SWITCH REQUEST message
 # containing several PDU Session ID IEs (in the PDU Session Resource to be
@@ -8,27 +8,27 @@
 #
 # THE VIOLATION IS ON THE WIRE. The request carries the PDU Session Resource to
 # be Switched in Downlink List with TWO items whose PDU Session ID is the same
-# value — the session this UE established — each with a valid Path Switch
+# value (the session this UE established), each with a valid Path Switch
 # Request Transfer. Everything else about the message is well-formed and would
 # be accepted on its own; the duplicate is the only difference from the
-# acknowledged case, which is what makes the row a test of §8.4.4.4 rather than
-# of decoding. Drop `duplicate_session` and the same flow is acknowledged —
+# acknowledged case, which is what makes the flow a test of §8.4.4.4 rather than
+# of decoding. Drop `duplicate_session` and the same flow is acknowledged:
 # the control that proves it.
 #
 # THE REQUEST LEAVES ON THE TARGET ASSOCIATION, AND THAT IS THE WHOLE POINT.
 # An Xn path switch is by definition sent by the TARGET NG-RAN node after the
 # UE has already moved to it over the air (TS 38.413 §8.4.4, TS 23.502
 # §4.9.1.2) — the 5GC hears nothing until the request arrives on the target's
-# own association. The predecessor of these rows sent PATH SWITCH REQUEST on
-# the association the UE was already on; a conformant AMF answers that by
-# refusing to switch a path to where the UE already is, and the refusal was
-# scored as core behaviour when it was the harness's. So the send carries
+# own association. A PATH SWITCH REQUEST sent on the association the UE is
+# already on would be refused by a conformant AMF, since there is no path to
+# switch to where the UE already is, and that refusal would say nothing about
+# the core. So the send carries
 # `xn_move: true`, which relocates the UE's RAN leg to the peer gNB with NO
 # NG-C signalling at all (a fresh RAN-UE-NGAP-ID allocated there, the
 # AMF-UE-NGAP-ID untouched because it is the identity that spans both legs) —
 # which is exactly what an Xn handover looks like from the core's side.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one, there is no peer
+# NEEDS TWO gNBs (a configuration with two gNBs). With one, there is no peer
 # to move to and the send fails outright rather than measuring anything.
 
 kind: flow
@@ -127,12 +127,9 @@ states:
         target: wait_path_switch_response
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw integers, and `not_empty` on them does
+          # not fail on zero, so it would pass on a ZERO TEID and an UNALLOCATED session
+          # id, i.e. on exactly what the check exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -161,7 +158,7 @@ states:
       duration: 15s
       target: failed
     transitions:
-      # --- TS 38.413 §8.4.4.4, the row's criterion ---
+      # --- TS 38.413 §8.4.4.4, the flow's criterion ---
       - event: PathSwitchRequestFailure
         target: path_switch_duplicate_rejected
         actions:
@@ -184,20 +181,20 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-566 (negative, expected_terminal:
-# path_switch_duplicate_rejected) — PathSwitchRequestFailure is received on the target
+# THE CLAIM (negative, expected terminal: path_switch_duplicate_rejected):
+# PathSwitchRequestFailure is received on the target
 # association after a PathSwitchRequest carrying the same PDU Session ID twice; no
 # acknowledgement and no partial switch occurs.
 #
-# REG-566: TS 38.413 §8.4.4.4 states it without an alternative — a PATH SWITCH REQUEST
+# TS 38.413 §8.4.4.4 states it without an alternative: a PATH SWITCH REQUEST
 # carrying the same PDU Session ID twice "shall" draw PATH SWITCH REQUEST FAILURE.
 # `switched_anyway` is the acknowledgement arriving instead, which is the finding.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

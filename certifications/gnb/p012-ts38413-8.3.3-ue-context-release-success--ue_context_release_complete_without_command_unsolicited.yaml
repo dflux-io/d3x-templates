@@ -107,17 +107,16 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-248, REG-861).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-248 — The NG association survives and a subsequent well-formed registration or
-# service request on the same association completes normally
+# The NG association survives and a subsequent well-formed registration or
+# service request on the same association completes normally.
 #
-# REG-861 — A UEContextReleaseComplete carrying an erroneous AP ID draws no
+# A UEContextReleaseComplete carrying an erroneous AP ID draws no
 # ErrorIndication, the association stays up, and a following registration succeeds
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -17,7 +17,7 @@
 #   container IE, the UE shall set the security header type of the initial NAS
 #   message to 'integrity protected'."
 #
-#   TS 24.501 §4.4.6, the AMF's side — THE OBLIGATION THIS ROW MEASURES: "When
+#   TS 24.501 §4.4.6, the AMF's side, THE OBLIGATION THIS FLOW MEASURES: "When
 #   the AMF receives an integrity protected initial NAS message which includes a
 #   NAS message container IE, the AMF shall decipher the value part of the NAS
 #   message container IE. If the received initial NAS message is a ... SERVICE
@@ -69,10 +69,10 @@
 #   2. it really was deactivated — UE CONTEXT RELEASE COMMAND observed and
 #      acknowledged, which per TS 23.502 §4.2.6 deactivates the user plane and
 #      leaves the session alive, so there is something to re-establish;
-#   3. THE ROW, part one: the SERVICE ACCEPT carries a PDU session reactivation
+#   3. THE CLAIM, part one: the SERVICE ACCEPT carries a PDU session reactivation
 #      result IE (`ie_present`, which fails on absence) whose PSI(1) is NOT the
 #      failure code;
-#   4. THE ROW, part two: the user-plane resources for session 1 really are set
+#   4. THE CLAIM, part two: the user-plane resources for session 1 really are set
 #      up on N2 — either in the same INITIAL CONTEXT SETUP REQUEST that carried
 #      the accept, or in a following PDU SESSION RESOURCE SETUP REQUEST.
 #
@@ -90,7 +90,7 @@
 # requested" reading of 0 is excluded by construction.
 #
 # NOT ASSERTED: the criterion's "no accompanying PDU session reactivation result
-# error cause IE" (IEI 0x72). The decoder does not model that IE, so any check
+# error cause IE" (IEI 0x72). Runik does not decode that IE, so any check
 # naming it would resolve to <missing> and pass vacuously.
 #
 # TWO N2 CARRIERS. TS 38.413 §9.2.2.1 lets the INITIAL CONTEXT SETUP REQUEST that
@@ -192,9 +192,9 @@ states:
             message: ServiceRequestNasContainer
             params:
               uplink_data_status_psi: "1"
-              # ENUM SVC_TYPE_DATA = 2, and the enum is NOT the wire value:
-              # SVC_TYPE_NONE=0, SVC_TYPE_SIGNALLING=1, SVC_TYPE_DATA=2, and the
-              # encoder subtracts one, so 2 reaches the wire as 0001 = "data". TS
+              # 2 = data, and the parameter is NOT the wire value: 0 = none,
+              # 1 = signalling, 2 = data, and Runik subtracts one when it
+              # encodes, so 2 reaches the wire as 0001 = "data". TS
               # 24.501 §5.6.1.2.1 b) requires the service type IE be set to 'data'
               # for the case this flow stages, and the AMF branches on this field.
               service_type: 2
@@ -231,12 +231,12 @@ states:
         actions:
           - { type: check, field: nas.pdu_session_reactivation_result, op: ie_present }
           - { type: check, field: nas.pdu_session_reactivation_result.psi_1, op: equals, expected: 0 }
-      # REORDER SAFETY, and TestFlowsAreNotReorderExposed caught this state the
-      # moment carrier two was split out. The EventBus does not preserve per-UE
-      # RX order: with the accept on N1 and the N2 setup as a second frame, the
-      # bus may present them the other way round, and in that order the setup
-      # arrives here, is not consumed, and is GONE — the row then waits out its
-      # timeout for a message it threw away. Same part-two assertions, reached
+      # REORDER SAFETY. Runik does not guarantee per-UE receive order across
+      # frames: with the accept on N1 and the N2 setup as a second frame, the
+      # two may be presented the other way round, and in that order the setup
+      # arrives here. Without this transition it would not be consumed and would
+      # be GONE, and the flow would wait out its timeout for a message it threw
+      # away. Same part-two assertions, reached
       # from the other order; wait_service_accept then waits for the accept.
       - event: PDUSessionResourceSetupRequest
         target: wait_service_accept
@@ -261,7 +261,7 @@ states:
             - InitialContextSetupRequest.ServiceReject
         target: service_rejected
 
-  # Reached only when the bus delivered part two FIRST. Part two is already
+  # Reached only when Runik delivered part two FIRST. Part two is already
   # asserted and answered; the container claim still rests on the reactivation
   # result IE, so part one is asserted here. A timeout is `failed`, not
   # `container_ignored`: no SERVICE ACCEPT at all is not an answer about the
@@ -302,8 +302,8 @@ states:
             message: PDUSessionResourceSetupResponse
             message_body: |
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
-      # ...or in a context setup carrying no NAS at all — a distinct event
-      # string, since the resolver appends the NAS type only when there is one.
+      # ...or in a context setup carrying no NAS at all: a distinct event
+      # string, since Runik appends the NAS type only when there is one.
       - event: InitialContextSetupRequest
         target: container_honoured
         actions:
@@ -316,18 +316,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-207 (positive, expected_terminal:
-# container_honoured) — The SERVICE ACCEPT carries a PDU session reactivation result IE
+# THE CLAIM (positive, expected terminal: container_honoured): the SERVICE ACCEPT carries a PDU session reactivation result IE
 # — an IE TS 24.501 §5.6.1.4.1 b) makes the AMF owe ONLY because of an Uplink data
 # status IE present nowhere but inside the ciphered container — and user-plane resources
 # are set up on N2 for the PDU session named in that inner IE, with the session's bit 0
 # ('establishment of user-plane resource of the PDU session is successful', TS 24.501
 # table 9.11.3.42.1; 1 is the FAILURE code)
 #
-# REG-207 needs the SERVICE ACCEPT to carry a PDU session reactivation result IE the AMF
+# The claim needs the SERVICE ACCEPT to carry a PDU session reactivation result IE the AMF
 # owes ONLY because of an Uplink data status IE carried inside the ciphered NAS
 # container, AND user-plane resources set up on N2 for the session that IE names.
 # `container_honoured` is the only terminal with both. `container_ignored` is the 8 s
@@ -335,7 +334,7 @@ any_state_transitions:
 # `service_rejected` is a SERVICE REJECT.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

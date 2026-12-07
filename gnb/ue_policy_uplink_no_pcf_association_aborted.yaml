@@ -1,8 +1,7 @@
-# REG-718 — an uplink UE policy container from a UE the AMF holds no PCF
+# An uplink UE policy container from a UE the AMF holds no PCF
 # association for is ABORTED SILENTLY: no answer, no error, no teardown.
 #
-# THE CLAUSE (TS 24.501 §5.4.5.2.5, "Abnormal cases on the network side",
-# retrieved with matrix/scripts/spec-clause.py):
+# THE CLAUSE (TS 24.501 §5.4.5.2.5, "Abnormal cases on the network side"):
 #
 #   d) If the Payload container type IE is set to "UE policy container" and:
 #      1) the AMF does not have a PCF address associated with the UE;
@@ -12,8 +11,8 @@
 #      then the AMF shall abort the procedure.
 #
 # "Abort the procedure" is the whole requirement. The clause prescribes no
-# reject, no 5GMM STATUS, no error message and no release — so on a conformant
-# core SILENCE IS THE CORRECT ANSWER, and this row is scored the right way round:
+# reject, no 5GMM STATUS, no error message and no release, so on a conformant
+# core SILENCE IS THE CORRECT ANSWER, and this flow is scored the right way round:
 # an answer of any kind fails it.
 #
 # THE INVERTED-READING TRAP, AND HOW THIS FLOW AVOIDS IT. A flow whose only
@@ -23,15 +22,15 @@
 # is NOT reachable from the timer: after the silence window the UE sends a
 # DEREGISTRATION REQUEST on the SAME N1 connection and the SAME NG-C UE
 # association the policy container went out on, and only its normal answer
-# reaches `policy_aborted`. That is the row's pass criterion literally — "a
-# subsequent mobility REGISTRATION REQUEST is answered" — with a deregistration
+# reaches `policy_aborted`. That is the pass criterion literally ("a
+# subsequent mobility REGISTRATION REQUEST is answered"), with a deregistration
 # standing in for the mobility update because it exercises the connection that
 # has to have survived rather than building a new one.
 #
 # NOT A VACUOUS PROBE. `ue.Params.updp_container_len equals 6` proves the UE put
 # a real, complete UE STATE INDICATION on the wire: PTI, message identity 0x04,
 # an empty UPSI list (§D.2.2.2 NOTE 1) and a UE policy classmark — six octets,
-# 01 04 00 00 01 00, built from table D.5.4.1.1. A row that scored silence
+# 01 04 00 00 01 00, built from table D.5.4.1.1. A flow that scored silence
 # without proving it sent anything would pass against a Runik that sent nothing.
 # The container type is the other half: the AMF routes on the Payload container
 # type IE alone, so `updp_container` is asserted alongside to pin the bytes.
@@ -47,14 +46,10 @@
 # reachable answer to a UE-policy container, and listing them would only obscure
 # the four that are.
 #
-# WHY tinycore IS EXPECTED TO PASS, AND WHY THAT IS NOT A GIVEAWAY. tinycore's
-# AMF has no uplink UE-policy relay at all: handleULNASTransport
-# (tinycore/amf/registration.go) routes SMS containers to the SMSF,
-# N1-SM containers to the SMF, and logs "UL NAS Transport with non-N1_SM payload
-# — ignoring" for everything else. §5.4.5.2.5 d)1) is satisfied by an AMF that
-# has no PCF association and does nothing about it, which is exactly what the
-# v1 profile permits. The row's value is that the ignoring is SILENT and
-# NON-FATAL, and (2) + (4) are what establish that rather than assuming it.
+# WHAT A PASS MEANS. §5.4.5.2.5 d)1) is satisfied by an AMF that has no PCF
+# association and does nothing with the container. The flow's value is that the
+# ignoring is SILENT and NON-FATAL, and the probe checks and the liveness
+# answer are what establish that rather than assuming it.
 #
 # Terminals: policy_aborted (PASS); policy_answered / status_returned /
 # context_released / error_indicated / failed (FAIL).
@@ -160,16 +155,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-718 (abnormal, expected_terminal: policy_aborted)
-# — No DL NAS TRANSPORT, 5GMM STATUS, UEContextReleaseCommand or NGAP ErrorIndication
+# THE CLAIM (abnormal, expected terminal: policy_aborted): no DL NAS TRANSPORT, 5GMM STATUS, UEContextReleaseCommand or NGAP ErrorIndication
 # follows within 10 s, and a subsequent mobility REGISTRATION REQUEST is answered with
 # REGISTRATION ACCEPT
 #
-# REG-718: TS 24.501 §5.4.5.2.5 case d) has the AMF ABORT the procedure — no reject, no
-# error message, no teardown — so the pass is an absence, and `policy_aborted` is that
+# TS 24.501 §5.4.5.2.5 case d) has the AMF ABORT the procedure (no reject, no error
+# message, no teardown), so the pass is an absence, and `policy_aborted` is that
 # absence proved on a message by the liveness probe after the window. `policy_answered`,
 # `status_returned`, `context_released` and `error_indicated` are the four reactions the
 # criterion rules out by name. ONE DIVERGENCE, STATED: the criterion's proof is "a
@@ -178,7 +172,7 @@ any_state_transitions:
 # message.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

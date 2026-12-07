@@ -9,8 +9,8 @@
 # an MT SMS-DELIVER that outlives this flow and races the next suite step
 # (sms_mo_loopback owns the loopback assertion).
 #
-# The SMSF answers with two downlink containers, each surfaced as its own FSM
-# event by Runik's SMS classifier (enrichers_sms.go):
+# The SMSF answers with two downlink containers, each surfaced by Runik as its
+# own FSM event:
 #   1. CP-ACK                              → …DLNASTransport.SMSCpAck
 #   2. CP-DATA(RP-ACK(SMS-SUBMIT-REPORT))  → …DLNASTransport.SMSSubmitReport
 # The UE closes the transaction with a CP-ACK (TS 24.011 §5.3) and terminates
@@ -72,9 +72,9 @@ states:
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
 
-  # CM-CONNECTED settle: the AMF activates SMS with the SMSF asynchronously on
-  # SecurityModeComplete; a submit racing that PUT would be rejected with
-  # CONTEXT_NOT_FOUND. Wait 2s, then send the MO SMS from the timeout actions.
+  # CM-CONNECTED settle: an AMF may activate SMS with the SMSF asynchronously
+  # after SECURITY MODE COMPLETE, and a submit racing that activation would be
+  # refused. Wait 2s, then send the MO SMS from the timeout actions.
   sms_activation_settle:
     on_timeout:
       duration: 2s
@@ -88,15 +88,11 @@ states:
 
   # First downlink leg: the SMSF acknowledges the CP-DATA with a bare CP-ACK.
   #
-  # ORDER-TOLERANT (W5-A, xp-205). The SMSF emits the CP-ACK and the
-  # RP-ACK(SUBMIT-REPORT) back to back, and the UE sends nothing between them,
-  # so BOTH are in flight at once. Runik's EventBus gives per-UE mutual
-  # exclusion but not per-UE ORDERING, so it can present them either way round,
-  # and a state that does not name an event drops it silently — the exact
-  # mechanism that made sms_mo_loopback flaky for three waves. This flow has
-  # the identical exposure with two downlinks instead of three, and had it
-  # unguarded; the only reason it was never seen flaking is a narrower window.
-  # Fixed here rather than waited for.
+  # ORDER-TOLERANT. The SMSF emits the CP-ACK and the RP-ACK(SUBMIT-REPORT)
+  # back to back, and the UE sends nothing between them, so BOTH are in flight
+  # at once and nothing guarantees the order in which they are presented. A
+  # state that does not name an event drops it silently, so this flow names
+  # both orders, as sms_mo_loopback does for its three downlinks.
   wait_sms_cp_ack:
     on_timeout: { duration: 10s, target: failed }
     transitions:
@@ -134,14 +130,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-615).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-615 — Both downlink SMS containers observed on N1 — a CP-ACK and an RP-ACK(SUBMIT-
+# Both downlink SMS containers observed on N1: a CP-ACK and an RP-ACK(SUBMIT-
 # REPORT) whose RP-MR equals the submitted RP-MR; terminal state 'sms_sent'
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

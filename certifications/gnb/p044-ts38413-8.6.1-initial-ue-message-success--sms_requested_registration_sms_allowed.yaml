@@ -35,10 +35,10 @@
 # whole registration for it, so this flow does not do that.
 #
 # WHAT THE CHECKS ASSERT.
-#   1. `ue.Params.reg_sms_requested equals true` — THE UE ACTUALLY ASKED. The
-#      enricher writes this key only on the branch that set the bit, so a param
-#      that failed to reach the enricher cannot leave this row scoring a correct
-#      "SMS allowed clear" answer as a core defect. Guard first, assert second.
+#   1. `ue.Params.reg_sms_requested equals true`: THE UE ACTUALLY ASKED. Runik
+#      sets this key only when it set the bit, so a parameter that failed to
+#      take effect cannot leave this flow scoring a correct "SMS allowed clear"
+#      answer as a core defect. Guard first, assert second.
 #   2. `nas.sms_allowed exists` on the REGISTRATION ACCEPT. The second limb of
 #      §5.5.1.2.4 MANDATES the bit be clear when SMSF selection did not
 #      succeed, so `equals true` would fail a core that did the mandated thing.
@@ -96,8 +96,8 @@ states:
     on_timeout: { duration: 10s, target: failed }
     transitions:
       # SECURITY MODE COMPLETE is the message that carries the SMS requested bit
-      # to the network (§4.4.6 a)1)) — EnrichSecurityModeComplete replays
-      # ue.NGAP.RegNasPdu, which EnrichInitialUEMessage stashed with the IE in it.
+      # to the network (§4.4.6 a)1)): Runik replays the full REGISTRATION
+      # REQUEST, with the IE in it, in the NAS message container.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_context_setup
         actions:
@@ -110,7 +110,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: registered
         actions:
-          # (2) THE ROW, second limb included (xp-341). TS 24.501 §5.5.1.2.4
+          # (2) THE CLAIM, second limb included. TS 24.501 §5.5.1.2.4
           # MANDATES the bit be clear when SMSF selection did not succeed, so
           # both values are conformant; `exists` scores presence of the IE,
           # not which limb fired. A core that cleared the bit because the
@@ -123,19 +123,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-600).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-600 — RegistrationAccept received on N1 and terminal state 'registered'; and, ON A
+# RegistrationAccept received on N1 and terminal state 'registered'; and, ON A
 # CORE THAT DEPLOYS AN SMSF, its 5GS registration result IE has the SMS allowed bit set
 # to 'SMS over NAS allowed', the accept having been sent only after the SMSF confirmed
 # that activation of the SMS service was successful (TS 24.501 §5.5.1.2.4). On a core
-# with no SMSF, §5.5.1.2.4 case a) mandates the bit be clear, so the row is not-
-# applicable rather than failed — a distinction the harness cannot yet make; see the
-# note below
+# with no SMSF, §5.5.1.2.4 case a) mandates the bit be clear, so the flow is not
+# applicable there rather than failed; check (2) accepts either value of the bit
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -20,7 +20,7 @@
 # THE DISCRIMINATOR: ASK THE AMF WHETHER IT IS STILL WAITING FOR A SECURITY MODE COMPLETE.
 # ============================================================================================
 #
-# The state this row asserts the AMF is in is PRE-SECURITY: it sent a SECURITY MODE COMMAND, it
+# The state this flow asserts the AMF is in is PRE-SECURITY: it sent a SECURITY MODE COMMAND, it
 # has not received a valid SECURITY MODE COMPLETE, and it therefore has an OPEN security mode
 # control procedure. TS 24.501 §5.4.2.4: "The AMF shall, upon receipt of the SECURITY MODE
 # COMPLETE message, stop timer T3560 ... If the SECURITY MODE COMPLETE message contains a NAS
@@ -58,8 +58,8 @@
 # plain message as completing the registration and answers, and the probe excludes the four
 # inadmissible readings of silence; what neither can do is detect an AMF that read the plain
 # message, changed nothing observable, and then answered the probe normally. That limit belongs
-# to the message the register chose, not to the evidence: it is recorded here rather than papered
-# over with a check that pretends otherwise.
+# to the message chosen as the violation, not to the evidence: it is recorded here rather than
+# papered over with a check that pretends otherwise.
 #
 # COUNT DISCIPLINE. The plain REGISTRATION COMPLETE is security header type 0 and consumes no
 # NAS COUNT on either side, so the SECURITY MODE COMPLETE below is the FIRST secured uplink and
@@ -94,10 +94,10 @@ states:
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_reaction
         actions:
-          # THE PRE-SECURITY STATE THIS ROW ASSERTS, READ OFF THE WIRE. The AMF has selected an
+          # THE PRE-SECURITY STATE THIS FLOW ASSERTS, READ OFF THE WIRE. The AMF has selected an
           # integrity algorithm and is now waiting for a SECURITY MODE COMPLETE it will not get
-          # until the probe below. nas5g's NAS_IntegrityAlgorithm is the wire nibble + 1, so 0 is
-          # the decoder's "IE absent" sentinel and 1..8 a genuine selection: `>= 1` fails on an
+          # until the probe below. The decoded integrity algorithm is the wire nibble + 1, so 0
+          # means the IE was absent and 1..8 is a genuine selection: `>= 1` fails on an
           # AMF that omitted the mandatory Selected NAS Security Algorithms IE, which would mean
           # there was no open security mode control procedure for the probe to test.
           - { type: check, field: nas.selected_nas_security_algorithms_integrity, op: greater_or_equal, expected: 1 }
@@ -107,8 +107,8 @@ states:
   wait_reaction:
     # THE ABSENCE WINDOW, AND IT DECIDES NOTHING BY ITSELF. 6 s against a T3560 of 6 s
     # (TS 24.501 §10.2): long enough that a core about to retransmit is about to, and that a core
-    # that was going to act on the plain message has had three orders of magnitude more time than
-    # the measured acceptance latency of comparable rows. Falling out of it is the cue to ASK.
+    # that was going to act on the plain message, which takes milliseconds, has had ample time.
+    # Falling out of it is the cue to ASK.
     on_timeout:
       duration: 6s
       target: probe_still_awaiting_completion
@@ -124,7 +124,7 @@ states:
       # SECURITY MODE COMPLETE ever sent. That is the finding, and it is a message.
       #
       # NO CHECK ON THIS BRANCH, DELIBERATELY. A check is a GATE, not an annotation: when one
-      # fails, runTransitionActions returns false, failUE runs and THE NAMED TARGET IS NEVER
+      # fails, the transition stops, the UE fails and THE NAMED TARGET IS NEVER
       # ENTERED. On the branch whose target is the security finding, any check that could fail is
       # a way for the finding to disappear into `wrong-response`. The arrival of the accept here,
       # before we have sent anything a conformant AMF could act on, IS the assertion.
@@ -167,7 +167,7 @@ states:
         target: rejected
       # THE ONE ANSWER THAT DISCRIMINATES NOTHING. An NGAP ERROR INDICATION says our message was
       # not processed as sent — the "never received it as sent" branch of the failure list, not a
-      # §4.4.4.3 discard. Named so the bus never has to refuse it; `unproven` because reading it
+      # §4.4.4.3 discard. Named so Runik never has to drop it; `unproven` because reading it
       # as a discard would credit the core for a message it may never have decoded.
       - event: ErrorIndication
         target: unproven
@@ -221,30 +221,30 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-452 (negative, expected_terminal: rejected) — An
+# THE CLAIM (negative, expected terminal: rejected): an
 # unprotected uplink NAS message outside that list, sent before any SECURITY MODE
 # COMMAND, produces no corresponding downlink NAS response and no session or context
-# state change on N2 — AND the AMF is then shown, ON THE WIRE, still to be inside the
+# state change on N2, AND the AMF is then shown, ON THE WIRE, still to be inside the
 # security mode control procedure it was in when the message arrived. Either observation
-# proves it — (a) it retransmits the SECURITY MODE COMMAND (TS 24.501 §5.4.2.7 b), which
+# proves it: (a) it retransmits the SECURITY MODE COMMAND (TS 24.501 §5.4.2.7 b), which
 # it does only while still awaiting a valid reply, or (b) a correctly protected SECURITY
 # MODE COMPLETE sent afterwards draws the REGISTRATION ACCEPT that §5.4.2.4 obliges an
-# AMF with an open procedure to send. Silence alone is NOT a pass — with no message
-# behind it the row is inconclusive, because silence cannot be told apart from a crashed
+# AMF with an open procedure to send. Silence alone is NOT a pass: with no message
+# behind it the flow is inconclusive, because silence cannot be told apart from a crashed
 # core, a dead association or a message that never arrived.
 #
-# REG-452: the unprotected uplink produces no corresponding downlink AND the AMF is
-# shown still to be inside the security mode control procedure — the T3560
+# In short: the unprotected uplink produces no corresponding downlink AND the AMF is
+# shown still to be inside the security mode control procedure, by the T3560
 # retransmission, or the correctly protected SECURITY MODE COMPLETE afterwards drawing
 # the accept. Both are `rejected`. `tolerated` is the registration completing off the
 # plain uplink; `unproven` is the probe unanswered, which the criterion says is not a
 # pass.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

@@ -112,14 +112,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-265).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-265 — UEContextResumeFailure or an ErrorIndication is received on N2, the NG
+# UEContextResumeFailure or an ErrorIndication is received on N2, the NG
 # association stays up, and a subsequent well-formed procedure succeeds
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
