@@ -1,7 +1,7 @@
 # gNB certificate templates
 
 Copies of `gnb/` flows that match a row in the gNB black-box certificate path table.
-The original stays in `gnb/`. Runik loads flows by the YAML `name:` field, so these copies are not a second flow.
+The original stays in `gnb/`, and a copy keeps its `name:`. Runik leaves `certifications/` out when it loads the whole repository, so a copy is not a second flow. To run this pack on its own, point Runik at it: `rk run-flow -flow auth_failure_mac -templates certifications/gnb -c lab.yaml -s subscribers.yaml`, or `rk lint -templates certifications/gnb`.
 
 A file name is `Pxxx-ts38413-<clause>-<procedure>-<path>--<flow>.yaml`.
 The path-table row is the part before `--`. The flow name is the part after.
