@@ -1,8 +1,8 @@
 # NG Setup with the mandatory SupportedTAList OMITTED
 # (3GPP TS 38.413 §9.2.6.1 mandatory IE / §10 abstract-syntax-error).
 #
-# Sends an NGSetupRequest with the mandatory SupportedTAList left out (via the
-# omit_supported_ta SendParam, which bypasses the enricher's default back-fill).
+# Sends an NGSetupRequest with the mandatory SupportedTAList left out (the
+# omit_supported_ta param stops Runik from filling in its default list).
 # A robust AMF rejects with NGSetupFailure (protocol / abstract-syntax-error) or
 # an ErrorIndication, or drops the association — it must not silently accept a
 # setup with no served TAs or crash.
@@ -48,27 +48,26 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-807 (robustness, expected_terminal: null) —
-# NGSetupFailure or ErrorIndication received, or the PDU is silently discarded; an
-# NGSetupResponse is a failure, and the SCTP association must still be up afterwards
+# THE CLAIM (robustness, no single expected terminal): NGSetupFailure or
+# ErrorIndication received, or the PDU is silently discarded; an NGSetupResponse is a
+# failure, and the SCTP association must still be up afterwards.
 #
-# NO NON-FAILURE TERMINAL IS PINNED. REG-807 declares `expected_terminal: null` and its
-# criterion accepts "NGSetupFailure or ErrorIndication received, OR THE PDU IS SILENTLY
-# DISCARDED" — so `rejected` (a message) and `tolerated` (the 8 s timer) are both
-# conformant by the register's own text, and nothing here can choose between them. Its
-# remaining requirement, "the SCTP association must still be up afterwards", is
-# `failed`, which this flow reaches only through a transport Error. `checks_total`
-# carries no floor: every path evaluates ZERO checks. The criterion's third requirement
-# — "an NGSetupResponse is a failure" — is not assertable either, because this flow's
-# own NG Setup shares a metric key with the one the transport performs at association
-# time before any flow starts.
+# NO NON-FAILURE TERMINAL IS PINNED. The claim accepts "NGSetupFailure or
+# ErrorIndication received, OR THE PDU IS SILENTLY DISCARDED" — so `rejected` (a
+# message) and `tolerated` (the 8 s timer) are both conformant by the claim's own
+# text, and nothing here can choose between them. Its remaining requirement, "the
+# SCTP association must still be up afterwards", is `failed`, which this flow reaches
+# only through a transport Error. `checks_total` carries no floor: every path
+# evaluates ZERO checks. The criterion's third requirement — "an NGSetupResponse is a
+# failure" — is not assertable either, because this flow's own NG Setup shares a
+# metric key with the one Runik performs at association time before any flow starts.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: no UE ended in `failed` — the SCTP association stayed up
     metric: final_state_counts.failed

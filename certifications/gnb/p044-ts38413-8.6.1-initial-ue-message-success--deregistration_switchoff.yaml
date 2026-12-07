@@ -118,10 +118,8 @@ states:
   # the UE, if the De-registration type IE does not indicate 'switch off'.
   # Otherwise, the procedure is completed when the AMF receives the
   # DEREGISTRATION REQUEST message." The only conformant reaction here is the
-  # NGAP release (UEContextReleaseCommand). This state used to route a
-  # DeregistrationAccept to `released` too, calling it a "debatable nuance";
-  # the clause is not debatable, and REG-175's criterion is "no
-  # DeregistrationAccept arrives". An ACCEPT now lands on `accepted_anyway`,
+  # NGAP release (UEContextReleaseCommand), and this flow's criterion is "no
+  # DeregistrationAccept arrives". An ACCEPT lands on `accepted_anyway`,
   # which no success criterion names. An AMF that sends the ACCEPT sends it
   # BEFORE its release command (it must, or the UE never sees it), so the
   # ACCEPT is the first thing this state sees from such an AMF.
@@ -145,14 +143,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-175).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-175 — A UEContextReleaseCommand is received and no DeregistrationAccept arrives;
-# the flow reaches terminal state 'deregistered'
+# A UEContextReleaseCommand is received and no DeregistrationAccept arrives; the flow
+# reaches terminal state 'deregistered'
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -165,7 +163,7 @@ final_checks:
     op: equals
     value: 1
     value_metric: flows_started
-  # REG-175's own words: "no DeregistrationAccept arrives". Counted on the
+  # The claim's own words: "no DeregistrationAccept arrives". Counted on the
   # identity of the NAS message, so it holds whichever state was waiting.
   - name: no DEREGISTRATION ACCEPT arrived (TS 24.501 §5.5.2.2.2 — none for a switch-off)
     metric: rx_events.NASDownlinkTransport.DeregistrationAccept

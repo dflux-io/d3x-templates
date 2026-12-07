@@ -191,7 +191,7 @@ states:
     transitions:
       # CARRIER ONE — accept and re-established session in ONE message. Part two
       # is asserted here: waiting for a standalone setup request that never comes
-      # would kill the row on a timer having already read the answer.
+      # would kill the run on a timer having already read the answer.
       - event: InitialContextSetupRequest.RegistrationAccept
         target: reactivated
         actions:
@@ -298,22 +298,22 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-159 (positive, expected_terminal: reactivated) — A
+# THE CLAIM (positive, expected terminal `reactivated`): A
 # PDUSessionResourceSetupRequest is received on N2 for the indicated PDU session and
 # nas.pdu_session_reactivation_result is present in the RegistrationAccept
 #
-# REG-159 needs both halves and `reactivated` is the only terminal carrying them: a
+# The claim needs both halves and `reactivated` is the only terminal carrying them: a
 # PDUSessionResourceSetupRequest on N2 for the indicated session, and a PDU session
 # reactivation result IE in the REGISTRATION ACCEPT. `reactivation_not_reported` is the
 # 8 s timer waiting for the N2 setup that never came; `update_rejected` is a
 # REGISTRATION REJECT.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an equality
+# can.
 final_checks:
   - name: the flow reached `reactivated` — the terminal this row claims
     metric: final_state_counts.reactivated

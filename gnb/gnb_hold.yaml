@@ -1,15 +1,14 @@
 # gNBs only: NG Setup to every configured AMF, then hold the NG associations
 # for the run, with no UE procedure at all.
 #
-#   rk run-flow -flow gnb_hold -templates . -c <gnbs.yaml> -repetitions 1 -timeout 700s
+#   rk run-flow -flow gnb_hold -templates . -c <config>.yaml -repetitions 1 -timeout 700s
 #
 # WHAT THIS IS FOR. Measuring what the RAN sees of an AMF event (a failover, a
-# rolling upgrade, an address move) on a core that cannot register UEs: an AMF
-# deployed without its AUSF/UDM/SMF, as d3x tinycore/scripts/amf-ha-kind-run.sh
-# does on a laptop-sized kind cluster. Runik reconnects a lost association with
-# its usual backoff and repeats NG Setup; the harness reads "AMF association
-# lost" and "AMF connection live" from Runik's log. The single "UE" does
-# nothing but wait, so the run lasts as long as `hold`.
+# rolling upgrade, an address move) on a core that cannot register UEs, such as
+# an AMF deployed without its AUSF/UDM/SMF. Runik reconnects a lost association
+# with its usual backoff and repeats NG Setup, and logs "AMF association lost"
+# and "AMF connection live" as it does. The single "UE" does nothing but wait, so
+# the run lasts as long as `hold`.
 
 kind: flow
 name: gnb_hold
@@ -37,10 +36,8 @@ states:
 
 # NO `final_checks` BLOCK, AND THE REASON IS NOT LAZINESS.
 #
-# This flow is a measurement instrument, not a conformance row: it sends no
+# This flow is a measurement instrument, not a conformance test: it sends no
 # UE procedure and asserts nothing about the core, so any final_checks would
 # be either unfalsifiable (`done == 1` is reached by waiting) or a claim the
 # flow cannot make. What it measures, the RAN's view of an AMF failover, is
-# read by the harness (d3x tinycore/scripts/amf-ha-kind-run.sh) from Runik's
-# association log lines, not from this flow's verdict. It is listed in d3x
-# runik/engine declaredDecliners() for that reason.
+# read from Runik's association log lines, not from this flow's verdict.

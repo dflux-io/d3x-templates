@@ -1,5 +1,4 @@
-# REG-502 — the AMF relays the target's transparent container, it does not
-# author one.
+# The AMF relays the target's transparent container, it does not author one.
 #
 # TS 38.413 §8.4.1.2: "If the Target to Source Transparent Container IE has been
 # received by the AMF from the handover target then the transparent container
@@ -15,11 +14,11 @@
 # A reply on the source leg would arrive on the association the AMF already
 # has the UE on, and a conformant AMF ignoring it would score as a defect.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one gNB the HANDOVER
-# REQUIRED names a target the AMF has never seen and the row measures "unknown
+# NEEDS TWO gNBs (run it with two gNBs). With one gNB the HANDOVER
+# REQUIRED names a target the AMF has never seen and the flow measures "unknown
 # target" instead of handover.
 #
-# HOW THIS ROW AVOIDS ASSERTING A CONSTANT. The target-side enricher builds a
+# HOW THIS FLOW AVOIDS ASSERTING A CONSTANT. On the target side Runik builds a
 # container that is DISTINCTIVE PER UE — 0xC0DE, the AMF-UE-NGAP-ID, the
 # target's RAN-UE-NGAP-ID, 0xA55A — and publishes it as
 # ue.Params.ho_t2s_container in the same base64 form a check against the
@@ -119,12 +118,9 @@ states:
         target: wait_handover_request
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -179,7 +175,7 @@ states:
           - type: check
             field: target_to_source_transparent_container.rrc_container.rrc_information
             op: ie_present
-          # --- TS 38.413 §8.4.1.2, the row's criterion ---
+          # --- TS 38.413 §8.4.1.2, the claim's criterion ---
           - type: check
             field: target_to_source_transparent_container.rrc_container.rrc_information
             op: equals
@@ -191,14 +187,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-502).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-502 — The octets of the Target to Source Transparent Container in the received
+# The octets of the Target to Source Transparent Container in the received
 # HandoverCommand equal the octets the target gNB put in its HandoverRequestAcknowledge.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

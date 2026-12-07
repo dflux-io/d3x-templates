@@ -5,23 +5,15 @@
 # allowed/configured NSSAI, TAI list, or other UE configuration. When the command
 # requests an acknowledgement, the UE replies with ConfigurationUpdateComplete.
 #
-# THIS FLOW IS REG-190'S, AND REG-190 CLAIMS THE COMMAND: it passes only on
-# `complete` (see final_checks). The procedure itself is optional after an initial
-# registration — TS 24.501 §5.4.4.1 mandates a GUTI reallocation by it only after a
-# paging-triggered service request, and §5.5.1.2.4 lets the AMF hand the new 5G-GUTI
-# out in REGISTRATION ACCEPT instead — so an AMF that ends here in `no_update` has not
-# misbehaved, but it has not done what REG-190 is about either, and this flow scores
-# that red.
+# THIS FLOW CLAIMS THE COMMAND: it passes only on `complete` (see final_checks). The
+# procedure itself is optional after an initial registration — TS 24.501 §5.4.4.1
+# mandates a GUTI reallocation by it only after a paging-triggered service request, and
+# §5.5.1.2.4 lets the AMF hand the new 5G-GUTI out in REGISTRATION ACCEPT instead — so
+# an AMF that ends here in `no_update` has not misbehaved, but it has not done what this
+# flow is about either, and this flow scores that red.
 #
-# This header used to say a timeout was "a valid, successful outcome" while the
-# final_checks pinned `complete`, so the flow contradicted itself. The compliance
-# suite's view, where either outcome IS a pass, is its own flow:
-# configuration_update_optional, which is what gnb-compliance runs. Reporting
-# `no_update` here as `unsupported` (as ue_context_suspend does for its refusal)
-# would be the honest REG-190 answer, but it needs a registration probe so the
-# terminal is message-reached, plus a matching entry in Runik's corpus table
-# (runik/engine/verdict_unsupported_test.go in dflux-io/d3x), so it is left for a
-# change that lands in both repos together.
+# The view where either outcome IS a pass is its own flow:
+# configuration_update_optional, which is what gnb-compliance runs.
 
 kind: flow
 name: configuration_update
@@ -108,7 +100,7 @@ states:
             message: RegistrationComplete
 
   wait_config_update:
-    # Optional procedure, but REG-190 claims it: no command within the window ends in
+    # Optional procedure, but this flow claims it: no command within the window ends in
     # `no_update`, which this flow's final_checks score as a fail.
     on_timeout:
       duration: 10s
@@ -125,14 +117,13 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-190 (positive, expected_terminal: complete) — A
-# ConfigurationUpdateCommand is received; after ConfigurationUpdateComplete is sent no
-# retransmission arrives, and a subsequent registration update using the NEW 5G-GUTI is
-# accepted
+# THE CLAIM (positive, expected terminal `complete`): A ConfigurationUpdateCommand is
+# received; after ConfigurationUpdateComplete is sent no retransmission arrives, and a
+# subsequent registration update using the NEW 5G-GUTI is accepted.
 #
-# REG-190's first clause — "A ConfigurationUpdateCommand is received" — is the only half
+# The claim's first clause — "A ConfigurationUpdateCommand is received" — is the only half
 # this FSM observes, and it is the only route into `complete`; `no_update` is the bare
 # 10 s timer, i.e. the AMF never reallocated. NOT ASSERTED, AND WHY: the criterion's
 # other two clauses ("after ConfigurationUpdateComplete is sent no retransmission
@@ -141,9 +132,9 @@ any_state_transitions:
 # counted.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `complete` — the terminal this row claims
     metric: final_state_counts.complete

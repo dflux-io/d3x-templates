@@ -1,9 +1,8 @@
-# REG-482 — the UE Security Capabilities the AMF forwards to the NG-RAN node
+# The UE Security Capabilities the AMF forwards to the NG-RAN node
 # correspond exactly to the algorithms the UE advertised, unmodified and
 # untruncated.
 #
-# TS 38.413 §9.3.1.86 UE Security Capabilities (retrieved with
-# matrix/scripts/spec-clause.py against the pinned Rel-18 corpus, verbatim):
+# TS 38.413 §9.3.1.86 UE Security Capabilities (Rel-18, verbatim):
 #
 #   "The Security Capabilities received from NAS signaling SHALL NOT BE MODIFIED
 #    OR TRUNCATED when forwarded to NG-RAN nodes and the NG-RAN nodes store and
@@ -20,11 +19,11 @@
 # UE sent, and the network must not act on any other set — the anti-bidding-down
 # requirement this IE exists to serve.
 #
-# THE ROW'S WORD IS "CORRESPOND", AND CORRESPONDENCE NEEDS TWO ENDS
-# -----------------------------------------------------------------
+# THE CLAIM'S WORD IS "CORRESPOND", AND CORRESPONDENCE NEEDS TWO ENDS
+# -------------------------------------------------------------------
 # A flow that only asserts a constant on N2 is asserting a number, not a
 # correspondence: it would pass against an AMF that ignores the UE entirely and
-# emits that constant unconditionally. So this row pins BOTH ends of the
+# emits that constant unconditionally. So this flow pins BOTH ends of the
 # forwarding path within one registration:
 #
 #   N1, INPUT SIDE — the SECURITY MODE COMMAND's Replayed UE security
@@ -43,8 +42,8 @@
 # THE DERIVATION OF 65024, WRITTEN OUT
 # ------------------------------------
 # The UE advertises every algorithm: EA0-EA7, IA0-IA7, EEA0-EEA7, EIA0-EIA7,
-# i.e. UE security capability octets FF FF FF FF (MEASURED on the wire in the
-# InitialUEMessage: `… 2e 04 ff ff ff ff`). NEA0 and NIA0 are NOT signalled in
+# i.e. UE security capability octets FF FF FF FF (encoded in the
+# InitialUEMessage as `… 2e 04 ff ff ff ff`). NEA0 and NIA0 are NOT signalled in
 # the NGAP bitmaps — §9.3.1.86 assigns the first bit to 128-NEA1 — so the
 # forwarded 16-bit string has its top SEVEN bits set and the rest clear:
 #
@@ -55,39 +54,6 @@
 # "absent", it is the positive statement "this UE supports no algorithm but
 # NEA0" — a claim about the UE that is FALSE for the UE registering here, and
 # one the AMF is expressly forbidden from making.
-#
-# MEASURED (2026-08-11, this lab) — tinycore FAILS AT BOTH ENDS, and the two
-# failures are one defect seen twice.
-#
-#   WHAT THE UE SENT (InitialUEMessage, raw N2 hex):
-#       … 2e 04 ff ff ff ff …
-#         ^^ IEI 0x2E = UE security capability
-#            ^^ length 4
-#               ^^^^^^^^^^^ value FF FF FF FF — every 5GS and every EPS
-#                           algorithm bit set
-#
-#   N1, WHAT THE AMF REPLAYED (SECURITY MODE COMMAND, Replayed UE security
-#   capabilities IE, decoded):
-#       ea0..ea3 true, EA4..EA7 FALSE
-#       ia0..ia3 true, IA4..IA7 FALSE
-#       every EEA and every EIA bit FALSE
-#   i.e. the AMF replayed the equivalent of F0 F0 where the UE sent
-#   FF FF FF FF. Both MODIFIED (the high nibble of each 5GS octet cleared) and
-#   TRUNCATED (the two E-UTRA octets dropped entirely) — the two words
-#   §9.3.1.86 uses, and a violation of §5.4.2.2's requirement to replay the
-#   capabilities the AMF received. This is the first failing check.
-#
-#   N2, WHAT THE AMF FORWARDED (INITIAL CONTEXT SETUP REQUEST, checks
-#   temporarily relaxed to read past the N1 failure):
-#       {eutra_encryption_algorithms:0 eutra_integrity_protection_algorithms:0
-#        nr_encryption_algorithms:0    nr_integrity_protection_algorithms:0}
-#   ALL FOUR BITMAPS ZERO. Per §9.3.1.86 that is not "the IE was omitted", it is
-#   the AMF telling the gNB this UE supports no algorithm but NEA0/NIA0 — the
-#   bidding-down statement §5.11.2 exists to prevent, and false for the UE that
-#   had just advertised FF FF FF FF.
-#
-# This is xp-251. Both assertions are deliberately left failing: they are
-# written to the spec, not to the core.
 
 kind: flow
 name: initial_context_setup_ue_security_capabilities_unmodified
@@ -108,7 +74,7 @@ states:
         target: wait_auth_request
         actions:
           # ue_context_request = 1: §8.3.1.1 lets the AMF defer the Initial
-          # Context Setup procedure when the IE is absent, and this row has
+          # Context Setup procedure when the IE is absent, and this flow has
           # nothing to read without that message.
           - type: send
             message: InitialUEMessage
@@ -247,15 +213,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-482).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-482 — The NR Encryption Algorithms and NR Integrity Protection Algorithms bitmaps
+# The NR Encryption Algorithms and NR Integrity Protection Algorithms bitmaps
 # in the INITIAL CONTEXT SETUP REQUEST correspond exactly to the algorithms the UE
 # advertised in the UE security capability IE of its REGISTRATION REQUEST.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

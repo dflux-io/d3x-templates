@@ -2,7 +2,7 @@
 #
 # A UE with valid credentials performs an EMERGENCY registration (5GS
 # registration type = emergency, TS 24.501 §5.5.1.2) against an AMF configured
-# for emergency service (-emergency -emergency-dnn), and then establishes an
+# for emergency service and an emergency DNN, and then establishes an
 # EMERGENCY PDU session (UL NAS TRANSPORT request type = "initial emergency
 # request", §9.11.3.47). The SMF runs the session on the emergency DNN with no
 # subscription check and the emergency ARP/5QI (TS 23.501 §5.16.4).

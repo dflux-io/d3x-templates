@@ -12,22 +12,11 @@
 #
 # THE PROBE CARRIES ITS OWN MISMATCH — THAT IS THE POINT.
 #
-# This flow used to send an ordinary NGSetupRequest built entirely from the
-# runtime gNB config, with a header note saying it "only asserts the spec-correct
-# rejection if the runtime config mismatches amf.yaml". No such config was ever
-# built (the register asks for `config: plmn-mismatched-gnb`; the tinycore
-# vendoring lists REG-804 among the rows whose config does not exist). So the
-# negative row sent exactly the request every positive row sends. Measured
-# against tinycore on 2026-08-11:
-#
-#   [TX] NGAP_NG_SETUP_REQUEST (53 bytes)
-#   [RX] NGSetupResponse (49 bytes)
-#   RX event DISPATCHED AND REFUSED ... state=wait_ng_setup_failure — no transition
-#
-# The core accepted it, because there was nothing to reject. A negative probe
-# that cannot fail is the worst outcome available: it looks like coverage. The
-# PLMN mismatch now lives in the send action below, so the request is bad by
-# construction on any core and under any config.
+# An NGSetupRequest built entirely from the runtime gNB config would be exactly
+# the request every positive flow sends, and a core would accept it because there
+# is nothing to reject. A negative probe that cannot fail is the worst outcome
+# available: it looks like coverage. The PLMN mismatch lives in the send action
+# below, so the request is bad by construction on any core and under any config.
 #
 # NOTE ON ORDERING: Runik's transport completes a normal NG Setup when it
 # opens the SCTP association, so this request arrives as a re-setup on an
@@ -40,14 +29,12 @@
 # NGSetupFailure and the flow checks a non-empty Cause IE is present.
 # SUCCESS terminal = `rejected`.
 #
-# AND THE OTHER OUTCOME IS ASSERTED TOO, since 2026-08-13 (xp-261). An accepted
-# foreign PLMN lands on `accepted_foreign_plmn` rather than on the shared `failed`
-# terminal, with two checks on the mandatory IEs of the response that proves it.
-# It reached `failed` with ZERO checks evaluated on two of three cores in the
-# 50effc0 run — the finding recorded with nothing behind it but a terminal name
-# shared with silence. `preconditions.config: plmn-mismatched-gnb` was corrected
-# to `default` in the same change: the mismatch is in the send action below, so
-# there is no profile left to declare.
+# AND THE OTHER OUTCOME IS ASSERTED TOO. An accepted foreign PLMN lands on
+# `accepted_foreign_plmn` rather than on the shared `failed` terminal, with two
+# checks on the mandatory IEs of the response that proves it, so the finding is
+# never recorded with nothing behind it but a terminal name shared with silence.
+# The flow needs no special core or gNB config: the mismatch is in the send
+# action below.
 
 kind: flow
 name: ng_setup_failure
@@ -130,19 +117,18 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-804 (negative, expected_terminal: rejected) —
-# NGSetupFailure received with a non-empty Cause IE; no NGSetupResponse is ever sent
+# THE CLAIM (negative, expected terminal `rejected`): NGSetupFailure received with a
+# non-empty Cause IE; no NGSetupResponse is ever sent
 #
-# REG-804: "NGSetupFailure received with a non-empty Cause IE; no NGSetupResponse is
-# ever sent." `accepted_foreign_plmn` is the AMF admitting an association for a PLMN it
-# does not serve, which is the finding.
+# `accepted_foreign_plmn` is the AMF admitting an association for a PLMN it does not
+# serve, which is the finding.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an equality
+# can.
 final_checks:
   - name: the flow reached `rejected` — the terminal this row claims
     metric: final_state_counts.rejected

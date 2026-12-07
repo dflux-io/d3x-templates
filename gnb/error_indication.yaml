@@ -135,7 +135,7 @@ states:
           # The state that must survive the ERROR INDICATION has to exist first: an AS security
           # context the AMF installed, and a UE-associated logical NG-connection with an
           # AMF-UE-NGAP-ID on it. Without both there is nothing for the error report to tear
-          # down and the row would measure nothing.
+          # down and the flow would measure nothing.
           - type: check
             field: security_key
             op: not_empty
@@ -201,7 +201,7 @@ states:
       duration: 8s
       target: unproven
     transitions:
-      # THE DISCRIMINATOR FIRING — the register's criterion verbatim, "a following uplink NAS
+      # THE DISCRIMINATOR FIRING — the claim's criterion verbatim, "a following uplink NAS
       # still draws a downlink NAS response". §5.5.2.2.2: "the AMF shall send a DEREGISTRATION
       # ACCEPT message to the UE" for a non-switch-off de-registration.
       #
@@ -265,7 +265,7 @@ states:
       # IDENTITY REQUEST nor a bare 5GMM STATUS carries an IE this Runik reads by a name we can
       # justify here, and a gate that cannot be justified is a gate that silently discards
       # observations. The AUTHENTICATION REQUEST branch above and the four registration checks
-      # carry the row's assertions.
+      # carry the flow's assertions.
       - event:
           or:
             - NASDownlinkTransport.IdentityRequest
@@ -281,10 +281,10 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-856 (negative, expected_terminal: tolerated) —
-# After a UE-associated ERROR INDICATION carrying a Cause and the correct AMF UE NGAP ID
+# THE CLAIM (negative, expected terminal `tolerated`): After a UE-associated
+# ERROR INDICATION carrying a Cause and the correct AMF UE NGAP ID
 # and RAN UE NGAP ID is sent on a live association, the SCTP association stays up, no NG
 # RESET and no association-wide teardown follows, and the AMF still serves the
 # interface: either (a) a following uplink NAS on that same UE-associated connection
@@ -294,9 +294,9 @@ any_state_transitions:
 # downlink NAS response. (a) and (b) are both conformant local error handling under
 # §10.5; which occurred is recorded.
 #
-# A `negative` row whose CORRECT terminal is `tolerated` — the same shape as the piloted
-# error_indication_non_ue_associated_after_setup, and the reason no rule of the form
-# "negative rows end in rejected" can be applied to this half of the corpus. REG-856
+# A `negative` flow whose CORRECT terminal is `tolerated`, the same shape as
+# error_indication_non_ue_associated_after_setup, so "negative flows end in rejected"
+# does not hold for every flow. The claim
 # accepts either (a) the UE-associated connection still drawing a downlink NAS response
 # or (b) that one connection being released locally and a fresh InitialUEMessage still
 # being carried through, and both of those are `tolerated`. `unproven` is the probe
@@ -304,9 +304,9 @@ any_state_transitions:
 # the interface was unaffected.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `tolerated` — the terminal this row claims
     metric: final_state_counts.tolerated

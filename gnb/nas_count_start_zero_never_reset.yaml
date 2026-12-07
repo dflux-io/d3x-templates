@@ -1,8 +1,7 @@
-# REG-456 — the downlink NAS COUNT starts at zero for a new native context,
-# increments, and is NOT reset when the UE reconnects on the same context.
+# The downlink NAS COUNT starts at zero for a new native context, increments,
+# and is NOT reset when the UE reconnects on the same context.
 #
-# TS 33.501 §6.4.5 (retrieved with matrix/scripts/spec-clause.py against the
-# pinned Rel-18 corpus, verbatim):
+# TS 33.501 §6.4.5 (Rel-18, verbatim):
 #
 #   "It is essential that the NAS COUNTs for a particular KAMF are not reset to
 #    the start values (that is the NAS COUNTs only have their start value when a
@@ -31,16 +30,16 @@
 # WHY EVERY COUNT ASSERTION IS PRECEDED BY has_sequence_number
 # ------------------------------------------------------------
 # A NAS PDU sent PLAIN has no sequence number octet at all. Without the guard,
-# a resolver miss or a synthesised zero would let an entirely unprotected
-# downlink present itself as "sequence number 0" and satisfy the first half of
-# this row — which is the exact class of defect xp-248 found in the SECURITY
-# MODE COMMAND. has_sequence_number is false for a plain PDU, so it fails first
-# and fails honestly, naming the real problem.
+# a missing field read as zero would let an entirely unprotected downlink
+# present itself as "sequence number 0" and satisfy the first half of this
+# flow's claim. A SECURITY MODE COMMAND sent plain is exactly that case.
+# has_sequence_number is false for a plain PDU, so it fails first and fails
+# honestly, naming the real problem.
 #
 # The reads are all `nas.security.*`, the OUTER header off the wire, in TS 24.501
 # §9.3 wire values. `nas.header.security_header_type` is the INNER header, always
-# plain because DecodeSecure strips the outer one, and asserting through it
-# passes against a core sending everything in the clear.
+# plain once Runik has removed the outer one, and asserting through it passes
+# against a core sending everything in the clear.
 #
 # THE THIRD LEG IS THE ONE §6.4.5 IS ABOUT
 # ----------------------------------------
@@ -54,32 +53,14 @@
 # reuse a (KNASenc, COUNT) pair already spent on this KAMF, which is the key
 # stream re-use the clause names.
 #
-# MEASURED (2026-08-11, this lab):
-#   tinycore — FAILS on the FIRST assertion: `nas.security.has_sequence_number
-#              equals true (actual=false)`. Its SECURITY MODE COMMAND is sent
-#              entirely PLAIN. The whole NAS PDU, off the wire:
-#
-#                  7e 00 5d 22 00 02 f0 f0 …
-#                  ^^ EPD  ^^ msg type 0x5D = SECURITY MODE COMMAND
-#                     ^^ security header type 0 = PLAIN
-#
-#              — no MAC, no sequence number. That is xp-248 and a direct
-#              violation of §5.4.2.2's "shall send the SECURITY MODE COMMAND
-#              message unciphered, but shall integrity protect the message".
-#
-#              ONE ROOT CAUSE, THREE SYMPTOMS, and the flow was re-run with the
-#              COUNT checks temporarily relaxed to establish that the rest of it
-#              is sound and to record what tinycore actually does:
-#                SECURITY MODE COMMAND   plain, no sequence number  (leg 1 fails)
-#                REGISTRATION ACCEPT     sequence number 0, not 1   (leg 2 fails)
-#                reconnect SERVICE ACCEPT sequence number 1, not >1 (leg 3 fails)
-#              The COUNT was never RESET — 0 then 1 across the release and
-#              reconnect, which is what §6.4.5 is really about — it simply
-#              starts one message late because the SMC spends nothing. So the
-#              row's third leg would pass on a core whose SMC is protected, and
-#              all three failures trace to the single plain SECURITY MODE
-#              COMMAND. The assertions are written to the spec, not to the core,
-#              and are deliberately left failing.
+# ONE CAUSE, THREE SYMPTOMS. If the SECURITY MODE COMMAND is sent plain (no MAC,
+# no sequence number), which violates §5.4.2.2's "shall send the SECURITY MODE
+# COMMAND message unciphered, but shall integrity protect the message", the
+# downlink COUNT starts one message late: the SMC fails the first leg, the
+# REGISTRATION ACCEPT then carries 0 instead of 1 and fails the second, and the
+# reconnect answer carries 1 instead of more than 1 and fails the third. The
+# assertions are written to the spec, so all three fail together and the first
+# failure names the cause.
 
 kind: flow
 name: nas_count_start_zero_never_reset
@@ -118,7 +99,7 @@ states:
         actions:
           # §6.4.5's first reset case — "a partial native 5GC NAS security
           # context created by a successful primary authentication run" — is the
-          # one that licenses the zero this row is about to assert, so the
+          # one that licenses the zero this flow is about to assert, so the
           # authentication run has to be real.
           - type: check
             field: nas.authentication_param_rand
@@ -232,15 +213,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-456).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-456 — The SECURITY MODE COMMAND carries downlink NAS sequence number 0 and the
+# The SECURITY MODE COMMAND carries downlink NAS sequence number 0 and the
 # next downlink NAS message carries 1; after a context release and a reconnect on the
 # same security context, the downlink sequence number does not restart at 0.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

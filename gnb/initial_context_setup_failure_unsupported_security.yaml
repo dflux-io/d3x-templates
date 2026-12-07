@@ -124,12 +124,12 @@ states:
       # THE RETRY IS "A FURTHER NGAP MESSAGE FOR THAT UE", and naming it is what turns a retried
       # setup request into the observation the criterion asks for.
       #
-      # Both event spellings are needed. ResolveEventString emits the dotted form when the retry
-      # carries a decodable NAS PDU and the bare form when it does not, and EventDef.Matches
-      # compares the WHOLE string after stripping a protocol prefix — so a bare
+      # Both event spellings are needed. Runik names the event in the dotted form when the retry
+      # carries a decodable NAS PDU and in the bare form when it does not, and an event name
+      # matches only as a WHOLE string (after any protocol prefix) — so a bare
       # `InitialContextSetupRequest` would not match the dotted event, nor the other way round.
       #
-      # The check is on the UE this row is about, so the branch asserts on something rather than
+      # The check is on the UE this flow is about, so the branch asserts on something rather than
       # merely noting that a message arrived.
       - event:
           or:
@@ -151,10 +151,10 @@ states:
           - type: check
             field: nas.gmm_cause
             op: ie_present
-      # An ERROR INDICATION is a reaction too, and for THIS row that is all the criterion asks
-      # for: "a further NGAP message for that UE". (On rows whose claim is that a specific message
+      # An ERROR INDICATION is a reaction too, and for THIS flow that is all the criterion asks
+      # for: "a further NGAP message for that UE". (In flows whose claim is that a specific message
       # was PROCESSED it means the opposite — "not processed as sent" — and is scored `unproven`
-      # there. This row's claim is only that the AMF reacted rather than wedging.)
+      # there. This flow's claim is only that the AMF reacted rather than wedging.)
       - event: ErrorIndication
         target: rejected
 
@@ -163,10 +163,9 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-252 (negative, expected_terminal: rejected) —
-# After InitialContextSetupFailure is sent, the AMF sends either a
+# THE CLAIM (negative, expected terminal `rejected`): After InitialContextSetupFailure is sent, the AMF sends either a
 # UEContextReleaseCommand or a further NGAP message for that UE within the budget — a
 # RETRIED INITIAL CONTEXT SETUP REQUEST is one, and is what §8.3.1.3's 'may consider
 # that the NAS PDU ... was not delivered' looks like on the wire — and the NG
@@ -175,15 +174,15 @@ any_state_transitions:
 # dead association or a message that never arrived, so it is reported as inconclusive
 # rather than as either answer.
 #
-# REG-252: "The reaction must be a MESSAGE: an AMF that emits nothing has not satisfied
+# "The reaction must be a MESSAGE: an AMF that emits nothing has not satisfied
 # this criterion." `rejected` is exactly the message branch; `unproven` is the 10 s
 # timer, which the criterion itself says is reported as inconclusive rather than as
 # either answer.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `rejected` — the terminal this row claims
     metric: final_state_counts.rejected

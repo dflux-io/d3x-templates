@@ -4,16 +4,16 @@
 # WHY THIS IS A SEPARATE FLOW FROM configuration_update. The two answer different
 # questions about the same procedure, and Runik gives one verdict per flow:
 #
-#   configuration_update           REG-190's claim: the AMF reallocates the 5G-GUTI by
+#   configuration_update           the claim that the AMF reallocates the 5G-GUTI by
 #                                  a CONFIGURATION UPDATE COMMAND. It passes only when
 #                                  the command arrives.
 #   configuration_update_optional  the compliance suite's claim: after a registration
 #   (this file)                    the AMF either runs the procedure correctly or does
 #                                  not run it, and both are conformant.
 #
-# If `configuration_update` passed without the command, REG-190 would pass on a core
-# that never sent the message the row is named after. If this flow required the
-# command, the suite would fail a conformant AMF. So they are two flows.
+# If `configuration_update` passed without the command, it would pass on a core that
+# never sent the message the flow is named after. If this flow required the command,
+# the suite would fail a conformant AMF. So they are two flows.
 #
 # THE SPEC. After an initial registration the procedure is the AMF's choice.
 # TS 24.501 §5.4.4.1: "This procedure shall be initiated by the network to assign a
@@ -53,12 +53,10 @@
 # silence. The trace shows which route was taken: the intermediate state, and
 # whether a CONFIGURATION UPDATE COMPLETE went out.
 #
-# WHY ONE TERMINAL AND NOT `complete` / `no_update`. Runik's corpus guards require
-# every gnb flow to pin a passing terminal in final_checks, and
-# `final_state_counts.<state>` cannot say "one of these two". Two passing terminals
-# would need an exemption entry in Runik's own test table (dflux-io/d3x), which ties
-# this repo's change to a change there. Ending both routes on the same probe gives one
-# terminal that is pinned, and each route still has its own checks.
+# WHY ONE TERMINAL AND NOT `complete` / `no_update`. Every gnb flow pins one passing
+# terminal in final_checks, and `final_state_counts.<state>` cannot say "one of these
+# two". Ending both routes on the same probe gives one terminal that is pinned, and
+# each route still has its own checks.
 #
 # The N1 connection is kept up for the window (follow-on request pending, §9.11.3.7).
 # §5.4.4.1 lets the procedure run only "when the UE has an established 5GMM context,

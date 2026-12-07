@@ -1,8 +1,7 @@
-# REG-402 — the AUTHENTICATION REQUEST carries an ABBA IE whose value part is
-# exactly 2 octets and equals 0x0000.
+# The AUTHENTICATION REQUEST carries an ABBA IE whose value part is exactly
+# 2 octets and equals 0x0000.
 #
-# TS 24.501 §5.4.1.3.2 (retrieved with matrix/scripts/spec-clause.py against the
-# pinned Rel-18 corpus, operative sentences verbatim):
+# TS 24.501 §5.4.1.3.2 (Rel-18, operative sentences verbatim):
 #
 #   "The network initiates the 5G AKA based primary authentication and key
 #    agreement procedure by sending an AUTHENTICATION REQUEST message to the UE
@@ -17,15 +16,14 @@
 # length of 257 octets."
 #
 # TS 33.501 §5.1.1 is the security requirement the IE serves — anti-bidding-down
-# between security features — which is why the row asserts the VALUE and not
+# between security features — which is why the flow asserts the VALUE and not
 # merely the presence of the IE.
 #
 # HOW "EXACTLY 2 OCTETS, VALUE 0000H" IS ASSERTED, AND WHY IT CANNOT BE FUDGED
 # ---------------------------------------------------------------------------
-# nas5g decodes the type-4 IE into NAS_ABBA{Value []byte} carrying the VALUE
-# PART only (decodeABBA copies the post-length payload verbatim), and the field
-# resolver marshals it to JSON — so `nas.abba.value` resolves to the STANDARD
-# BASE64 of the value octets. Base64 maps N octets to a string whose length and
+# Runik decodes the type-4 IE and keeps the VALUE PART only (the octets after
+# the length), and `nas.abba.value` resolves to the STANDARD BASE64 of those
+# value octets. Base64 maps N octets to a string whose length and
 # pad pattern determine N uniquely: 2 octets -> 3 payload characters + exactly
 # one '=' pad. `equals "AAA="` therefore asserts BOTH halves of the clause at
 # once and admits nothing else:
@@ -44,11 +42,8 @@
 # The ngKSI half of §5.4.1.3.2 ("This message shall include the ngKSI that will
 # be used by the UE and AMF to identify the KAMF") is asserted here only as
 # presence — that the AMF names a key set at all. Which VALUE it must name is
-# REG-403's clause (the "different ngKSI" sentence), asserted in its own flow.
-#
-# MEASURED (2026-08-11, this lab):
-#   tinycore — nas.abba.value = "AAA="  (wire: 38 02 00 00, IEI 0x38, len 2,
-#              contents 00 00)                                          -> PASS
+# the "different ngKSI" sentence, asserted in its own flow
+# (auth_request_ngksi_differs).
 
 kind: flow
 name: auth_request_abba_value
@@ -97,8 +92,8 @@ states:
             expected: "AAA="
           # --- §5.4.1.3.2: "This message shall include the ngKSI that will be
           # --- used by the UE and AMF to identify the KAMF and the partial
-          # --- native security context". Presence only — REG-403 owns the
-          # --- value obligation.
+          # --- native security context". Presence only: the value obligation
+          # --- is asserted in auth_request_ngksi_differs.
           - type: check
             field: nas.ngksi
             op: ie_present
@@ -144,14 +139,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-402).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-402 — The received AUTHENTICATION REQUEST contains an ABBA IE; its value part is
-# exactly 2 octets and equals 0x0000.
+# The received AUTHENTICATION REQUEST contains an ABBA IE; its value part is exactly
+# 2 octets and equals 0x0000.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
+
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

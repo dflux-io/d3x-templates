@@ -131,14 +131,14 @@ states:
           # capabilities are the AS security context §6.7.3.0 says the AMF is
           # asking the gNB to install, and the NAS-PDU is the REGISTRATION
           # ACCEPT the failure says was not delivered. Without them there would
-          # be nothing for the gNB to fail and this row would measure nothing.
+          # be nothing for the gNB to fail and this flow would measure nothing.
           - { type: check, field: security_key, op: ie_present }
           - { type: check, field: ue_security_capabilities, op: ie_present }
           - { type: check, field: ue.AmfUeNgapId, op: not_empty }
           # §8.3.1.3: "reply with the INITIAL CONTEXT SETUP FAILURE message".
           - { type: send, message: InitialContextSetupFailure }
   wait_reaction:
-    # THE ABSENCE WINDOW, AND IT NO LONGER DECIDES ANYTHING BY ITSELF. §8.3.1.3
+    # THE ABSENCE WINDOW, AND IT DOES NOT DECIDE ANYTHING BY ITSELF. §8.3.1.3
     # imposes no positive duty on the AMF, so an abandoned procedure emits
     # nothing and that IS the substance of the pass — but silence on its own
     # cannot be told apart from a core that was never there, so falling out of
@@ -152,16 +152,12 @@ states:
       # Provisioning user-plane resources onto a UE whose AS security context
       # was never installed — the §6.7.3.0 consequence of ignoring the failure.
       #
-      # TWO OF THESE THREE NAMES WERE DEAD (found 2026-08-13 by
-      # TestRxEventVocabCoversEveryTemplateEvent). The event resolver emits
-      # `PDUSessionModifyRequest` and `PDUSessionReleaseCommand`
-      # (event_resolver.go: ngapEventMap); the spec-shaped
-      # `PDUSessionResource…` spellings this branch used to carry are names
-      # nothing produces, so two thirds of the FINDING branch of a negative row
-      # could never fire — a core that did exactly what §6.7.3.0 forbids would
-      # have been refused by the bus and read as silent. Only
-      # `PDUSessionResourceSetupRequest` was right, because that one IS the
-      # mapped name.
+      # Runik names the modify and release events `PDUSessionModifyRequest` and
+      # `PDUSessionReleaseCommand`, not the `PDUSessionResource…` spellings of
+      # the NGAP procedures, and `PDUSessionResourceSetupRequest` for the setup.
+      # These are the names an event in this branch must carry for the FINDING
+      # branch to fire at all; a name Runik never emits would read a forbidden
+      # message as silence.
       - event:
           or:
             - PDUSessionResourceSetupRequest
@@ -191,16 +187,16 @@ states:
       # SETUP REQUEST message was not delivered" exercised: the AMF is treating the
       # setup as NOT having succeeded, which is precisely what this flow asserts.
       #
-      # Both spellings are needed: ResolveEventString emits the dotted form when
-      # the retry carries a decodable NAS PDU and the bare form when it does not,
-      # and EventDef.Matches compares the whole string.
+      # Both spellings are needed: Runik names the event in the dotted form when
+      # the retry carries a decodable NAS PDU and in the bare form when it does
+      # not, and an event name matches only as a whole string.
       - event:
           or:
             - InitialContextSetupRequest.RegistrationAccept
             - InitialContextSetupRequest
         target: rejected
         actions:
-          # The retry must still be the security context install this row is
+          # The retry must still be the security context install this flow is
           # about, not an unrelated message that happens to share a procedure
           # code.
           - { type: check, field: security_key, op: ie_present }
@@ -208,9 +204,10 @@ states:
   probe_channel_alive:
     # Silence to an NG SETUP REQUEST is silence to a message §8.7.1.2 obliges the
     # AMF to answer with either a RESPONSE or a FAILURE. At that point nothing
-    # about this row has been established — including whether the core was ever
-    # reached — so `unproven` is the verdict, and reached on this timer DEFENCE 11
-    # renders it `inconclusive` with no rule needing to know its name.
+    # about this flow has been established — including whether the core was ever
+    # reached — so `unproven` is the verdict, and because it is reached on this
+    # timer Runik reports it as `inconclusive` with no rule needing to know its
+    # name.
     on_timeout: { duration: 8s, target: unproven }
     transitions:
       # THE DISCRIMINATOR FIRING. No UE-scoped success signalling followed the
@@ -218,9 +215,9 @@ states:
       # and reachable over the whole window — so the absence is a real absence
       # and the pass is earned rather than assumed. The three checks are the
       # §9.2.6.2 mandatory IEs that are genuinely missing from the decoded view
-      # when omitted (the same set REG-802 asserts, minus Relative AMF Capacity,
-      # which is decoded into a non-pointer int32 and so is always "present" —
-      # see ng_setup_response_mandatory_ies.yaml).
+      # when omitted (the same set ng_setup_response_mandatory_ies.yaml asserts,
+      # minus Relative AMF Capacity, which Runik decodes as a plain integer that
+      # is always "present"; see that flow).
       - event: NGSetupResponse
         target: rejected
         actions:
@@ -248,9 +245,9 @@ states:
         target: rejected
         actions: [{ type: check, field: security_key, op: ie_present }]
       # An NG SETUP FAILURE, or an ERROR INDICATION in answer to the NG SETUP
-      # REQUEST, proves the AMF is alive but not that the channel this row's
+      # REQUEST, proves the AMF is alive but not that the channel this flow's
       # absence was measured over was healthy — and nothing separates a refusal
-      # caused by this row from one the AMF would have given anyway.
+      # caused by this flow from one the AMF would have given anyway.
       - event:
           or:
             - NGSetupFailure
@@ -260,10 +257,9 @@ any_state_transitions:
   - { event: Error, target: failed }
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-483 (negative, expected_terminal: rejected) —
-# After the gNB answers INITIAL CONTEXT SETUP REQUEST with INITIAL CONTEXT SETUP
+# THE CLAIM (negative, expected terminal `rejected`): After the gNB answers INITIAL CONTEXT SETUP REQUEST with INITIAL CONTEXT SETUP
 # FAILURE, no further downlink NAS or PDU session resource signalling for that UE is
 # sent as if setup had succeeded; a UEContextReleaseCommand, a REGISTRATION REJECT or a
 # RETRIED INITIAL CONTEXT SETUP REQUEST within the budget is the expected observation.
@@ -272,7 +268,7 @@ any_state_transitions:
 # association draws an NG SETUP RESPONSE carrying the mandatory IEs of TS 38.413
 # §9.2.6.2. Absence with nothing behind it is inconclusive, not a pass.
 #
-# REG-483's criterion has two halves and both land on `rejected`: a
+# The criterion has two halves and both land on `rejected`: a
 # UEContextReleaseCommand, a REGISTRATION REJECT or a retried INITIAL CONTEXT SETUP
 # REQUEST is "the expected observation", and where the AMF says nothing the absence is
 # the pass ONLY once an NG SETUP REQUEST on the same association has drawn its RESPONSE
@@ -282,9 +278,9 @@ any_state_transitions:
 # criterion calls inconclusive in as many words.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `rejected` — the terminal this row claims
     metric: final_state_counts.rejected

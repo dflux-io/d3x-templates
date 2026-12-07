@@ -3,31 +3,29 @@
 #
 #   ./bin/rk run-flow -flow e2e_cycle \
 #       -templates . \
-#       -c matrix/cores/tinycore/gnb-2gnb.yaml \
-#       -s matrix/e2e/subscribers-10.yaml \
+#       -c <config>.yaml \
+#       -s <subscribers>.yaml \
 #       -repetitions 10 -rate 2 -timeout 90s
 #
-# WHAT THIS IS FOR, AND WHY IT IS NOT A REGISTER ROW.
+# WHAT THIS IS FOR.
 #
 # Every other gnb/ template isolates one procedure so a verdict names one
 # behaviour. This one deliberately does the opposite: it is a fleet exercise.
 # It answers "can N UEs, spread over the declared gNBs, each complete a full
 # session lifecycle against this core" — the question you ask before a demo, a
-# capacity run, or a core upgrade, and the one no single-procedure row asks.
-# It is bound to no REG-id and should not be: a failure here says "something in
-# the cycle broke", and the register rows are what then say WHICH thing.
+# capacity run, or a core upgrade, and the one no single-procedure flow asks.
+# A failure here says "something in the cycle broke", and the single-procedure
+# flows are what then say WHICH thing.
 #
-# THE UEs SPREAD ACROSS gNBs BY THEMSELVES. Engine.createUE picks each UE's gNB
-# at random from the pool (`gnbCtxs[rand.Intn(len(gnbCtxs))]`), so declaring two
-# gNBs in the env config is the whole of the configuration. Expect a binomial
-# split, not an exact halving — 6 UEs over 2 gNBs lands 4/2 about as often as
-# 3/3, and neither is a fault.
+# THE UEs SPREAD ACROSS gNBs BY THEMSELVES. Runik assigns each UE to a gNB picked
+# at random from the declared pool, so declaring two gNBs in the env config is
+# the whole of the configuration. Expect a binomial split, not an exact halving:
+# 6 UEs over 2 gNBs lands 4/2 about as often as 3/3, and neither is a fault.
 #
 # ONE GTP-U SOCKET SERVES ALL OF THEM. gNBs that answer on the same N3 address
-# share one executor (runik/engine/uplane_n3.go), so a two-gNB env needs one
-# host address, not two. Each UE's downlink TEID is allocated, not aliased from
-# its RAN-UE-NGAP-ID, which is what makes them distinguishable on that one
-# socket.
+# share one GTP-U endpoint in Runik, so a two-gNB env needs one host address, not
+# two. Each UE's downlink TEID is allocated, not aliased from its RAN-UE-NGAP-ID,
+# which is what makes them distinguishable on that one socket.
 #
 # TIMEOUTS ARE DELIBERATELY LOOSER THAN THE SINGLE-PROCEDURE TEMPLATES. Those
 # budget for one UE against an idle core. Here the tail UE of a paced fleet is
@@ -147,16 +145,13 @@ states:
         target: uplane_running
         actions:
           # The three things the user-plane leg cannot run without, asserted
-          # here rather than discovered as a nil inside uplane_start: the
+          # here rather than discovered as a missing value inside uplane_start: the
           # session id, the UPF's uplink TEID, and the UE address the core
           # allocated.
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -177,7 +172,7 @@ states:
           - type: uplane_start
 
   uplane_running:
-    # Generous: the executor is shared, and this state also absorbs the
+    # Generous: the GTP-U endpoint is shared, and this state also absorbs the
     # configured traffic duration (gnb.uplane.duration in the env config).
     on_timeout:
       duration: 120s
@@ -189,11 +184,10 @@ states:
           # PKT_RX IS THE GATE. pkt_tx counts calls to send on an unconnected
           # UDP socket — it says the generator ran, and nothing about whether
           # anything on the far end exists. See uplane_traffic.yaml, which
-          # carries the full reasoning and the measurement behind it.
+          # carries the full reasoning.
           #
-          # Since per-UE accounting landed these are THIS UE's numbers rather
-          # than the executor's roll-up, so a fleet run cannot pass on one UE's
-          # packets standing in for another's.
+          # These are THIS UE's numbers rather than a roll-up over all UEs, so a
+          # fleet run cannot pass on one UE's packets standing in for another's.
           - type: check
             field: ue.UplaneReport
             op: not_empty
@@ -281,8 +275,8 @@ any_state_transitions:
 # END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

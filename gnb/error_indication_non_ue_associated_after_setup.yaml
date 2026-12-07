@@ -70,7 +70,7 @@ states:
       - event: Start
         target: wait_tolerance
         actions:
-          # No registration: UE-NGAP-IDs are zero, so the enricher emits a
+          # No registration: UE-NGAP-IDs are zero, so Runik sends a
           # non-UE-associated ErrorIndication (Cause only).
           - type: send
             message: ErrorIndication
@@ -88,7 +88,7 @@ states:
     transitions:
       # The AMF bouncing an ERROR INDICATION back is a spec-valid reaction (§8.7.5.1 permits
       # either node to initiate the procedure) and it proves the AMF is alive — but it does not
-      # prove the interface is still USABLE, which is what this row claims. So it does not end
+      # prove the interface is still USABLE, which is what this flow claims. So it does not end
       # the flow: it goes straight to the probe, which is the observation that does.
       - event: ErrorIndication
         target: probe_interface_answers
@@ -108,11 +108,10 @@ states:
       # is up, our messages arrive, and the AMF is still configuring the interface after the
       # association-scoped ERROR INDICATION.
       #
-      # The three checks are the mandatory IEs of §9.2.6.2 that are genuinely absent from the
-      # decoded view when omitted (they carry `omitempty`), so none of them can pass by
-      # accident — the same three REG-802 asserts, minus Relative AMF Capacity, which is
-      # decoded into a non-pointer int32 and is therefore present whether or not the AMF sent
-      # it (see ng_setup_response_mandatory_ies.yaml's KNOWN LIMIT note).
+      # The three checks are the mandatory IEs of §9.2.6.2 that Runik reports as absent when
+      # the AMF omits them, so none of them can pass by accident. They are the same three
+      # ng_setup_response_mandatory_ies.yaml asserts, minus Relative AMF Capacity, which Runik
+      # reports as present whether or not the AMF sent it (see that file's KNOWN LIMIT note).
       - event: NGSetupResponse
         target: tolerated
         actions:
@@ -122,7 +121,7 @@ states:
       # AN ANSWER THAT PROVES LIVENESS AND NOTHING ELSE. An NG SETUP FAILURE means the AMF is
       # alive and reached us, so it is not the outage branch — but "the interface stays up" is
       # not satisfied by a refusal, and nothing on the wire separates a refusal caused by the
-      # ERROR INDICATION from one the AMF would have given anyway. Named so the bus never has
+      # ERROR INDICATION from one the AMF would have given anyway. Named so Runik never has
       # to refuse the message; scored `unproven` because that is what it is.
       - event: NGSetupFailure
         target: unproven
@@ -136,20 +135,19 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — and note WHICH state this row claims.
+# END-OF-FLOW ASSERTIONS — and note WHICH state this flow claims.
 #
-# The correct terminal here is `tolerated`, on a row whose category is
-# `negative`. Any rule of the form "negative rows should end in `rejected`", or
-# "`tolerated` means the core misbehaved", gets this row backwards: §8.7.5
+# The correct terminal here is `tolerated`, on a flow whose category is
+# `negative`. Any rule of the form "negative flows should end in `rejected`", or
+# "`tolerated` means the core misbehaved", gets this flow backwards: §8.7.5
 # places no positive duty on the receiver, so absorbing the ERROR INDICATION
-# and still serving the interface IS the conformant outcome. That is the second
-# half of why the verdict has to be pinned per template rather than derived
-# from the FSM or from the category.
+# and still serving the interface IS the conformant outcome. That is why the
+# verdict is pinned per template rather than derived from the FSM or from the
+# category.
 #
-# The three counts below are the ones this row was measured emitting on
-# 2026-08-12 (tx NGAP_ERROR_INDICATION 1, rx {}), plus the probe the same
-# investigation added. The rx assertion is what turns "we heard nothing" from a
-# pass into a failure.
+# The counts below are the ERROR INDICATION this flow sends, the NG SETUP probe
+# that follows it, and the answer to the probe. The rx assertion is what turns
+# "we heard nothing" from a pass into a failure.
 final_checks:
   - name: the interface still answered after the ERROR INDICATION
     metric: final_state_counts.tolerated

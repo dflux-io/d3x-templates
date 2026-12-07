@@ -1,7 +1,6 @@
-# REG-802 — NG SETUP RESPONSE carries all four mandatory IEs.
+# NG SETUP RESPONSE carries all four mandatory IEs.
 #
-# Clause: TS 38.413 §9.2.6.2 (NG SETUP RESPONSE), retrieved with
-#   matrix/scripts/spec-clause.py 38.413 9.2.6.2
+# Clause: TS 38.413 §9.2.6.2 (NG SETUP RESPONSE).
 # The IE table marks exactly four IEs "M" besides Message Type:
 #
 #   AMF Name              M   9.3.3.21
@@ -12,27 +11,22 @@
 #                             >>PLMN Identity M 9.3.3.5, >>Slice Support List M 9.3.1.17
 #                             ("Supported S-NSSAIs per PLMN or per SNPN")
 #
-# Why a separate flow from `ng_setup`: the engine treats the flow literally
-# NAMED "ng_setup" as non-UE-associated (runik/engine/engine.go
-# isUEAssociatedFSM). Any other name consumes a subscriber, which is harmless
-# here — nothing UE-associated is sent — and is what ng_setup_failure.yaml and
-# ng_setup_missing_supported_ta.yaml already do.
+# Why a separate flow from `ng_setup`: Runik treats the flow literally NAMED
+# "ng_setup" as non-UE-associated. Any other name consumes a subscriber, which is
+# harmless here — nothing UE-associated is sent — and is what ng_setup_failure.yaml
+# and ng_setup_missing_supported_ta.yaml already do.
 #
-# NG Setup also runs once at ASSOCIATION time inside the transport
-# (runik/engine/transport.go), before any flow starts. That NG Setup is not
-# observable from a flow. The NGSetupRequest sent below is a second, in-flow
-# NG Setup on the established association, and its NG SETUP RESPONSE arrives on
-# the bus as a normal RX event — measured, not assumed.
+# Runik also runs NG Setup once at ASSOCIATION time, before any flow starts. That
+# NG Setup is not observable from a flow. The NGSetupRequest sent below is a
+# second, in-flow NG Setup on the established association, and its NG SETUP
+# RESPONSE arrives as a normal RX event.
 #
-# KNOWN LIMIT, stated rather than papered over: Relative AMF Capacity is
-# decoded into a non-pointer int32 with a json tag that has no `omitempty`
-# (proto/ngap5g/messages.go NGAPNgSetupResponse.RelativeAmfCapacity), so the
-# field is present in the JSON view whether or not the AMF sent IE 86. The
-# check below is therefore a VALUE check within the §9.3.1.32 range
-# INTEGER (0..255), not a presence check — presence of this one IE is not
-# observable without a Runik change. The other three mandatory IEs are
-# genuinely absent from the JSON when omitted (they carry `omitempty`), so
-# their assertions below do fail when the AMF omits them.
+# KNOWN LIMIT, stated rather than papered over: Runik always reports a value for
+# Relative AMF Capacity, whether or not the AMF sent IE 86. The check below is
+# therefore a VALUE check within the §9.3.1.32 range INTEGER (0..255), not a
+# presence check: presence of this one IE is not observable. The other three
+# mandatory IEs are absent from the decoded message when omitted, so their
+# assertions below do fail when the AMF omits them.
 
 kind: flow
 name: ng_setup_response_mandatory_ies
@@ -41,7 +35,7 @@ detail: |
   Sends an NG SETUP REQUEST and asserts every mandatory IE of the NG SETUP
   RESPONSE named in TS 38.413 §9.2.6.2, including that the advertised Slice
   Support List contains the S-NSSAI the gNB itself advertised in its
-  Supported TA List (SST 1 in both matrix core configs).
+  Supported TA List (SST 1).
 category: functional
 type: client
 protocol: ngap
@@ -61,7 +55,7 @@ states:
             message: NGSetupRequest
 
   wait_ng_setup_response:
-    # Row budget is 10s. Landing on `failed` is mandatory: a timeout here means
+    # Landing on `failed` is mandatory: a timeout here means
     # no NG SETUP RESPONSE arrived at all.
     on_timeout:
       duration: 8s
@@ -74,8 +68,8 @@ states:
           - { type: check, field: amf_name, op: not_empty }
 
           # --- Mandatory IE 2: Served GUAMI List (range 1, >=1 item) ------
-          # `served_guami_list` carries `omitempty`, so an omitted IE makes the
-          # path miss and `.length greater_or_equal 1` fails.
+          # An omitted Served GUAMI List is absent from the decoded message, so
+          # the path misses and `.length greater_or_equal 1` fails.
           - { type: check, field: served_guami_list.length, op: greater_or_equal, expected: 1 }
           # The Served GUAMI Item's own mandatory child is GUAMI (9.3.3.3):
           # assert its parts rather than the item envelope, so an item present
@@ -95,10 +89,10 @@ states:
           - { type: check, field: plmn_support_list.0.plmn_identity.mcc, op: not_empty }
           - { type: check, field: plmn_support_list.0.plmn_identity.mnc, op: not_empty }
           # >>Slice Support List is itself M inside the PLMN Support Item and
-          # must contain the S-NSSAI the gNB advertised. Both matrix gNB
-          # configs advertise SST 1 (matrix/cores/*/gnb.yaml supported_tas),
-          # so the AMF that answers them must support SST 1 for this PLMN or
-          # the gNB has nothing it can select.
+          # must contain the S-NSSAI the gNB advertised. The gNB config is
+          # expected to advertise SST 1 in its supported_tas, so the AMF that
+          # answers it must support SST 1 for this PLMN or the gNB has nothing
+          # it can select.
           - { type: check, field: plmn_support_list.0.slice_support_list.length, op: greater_or_equal, expected: 1 }
           - { type: check, field: plmn_support_list.0.slice_support_list.0.nssai_sst, op: equals, expected: 1 }
 
@@ -109,15 +103,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-802).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-802 — NGSetupResponse decodes with a non-empty AMF Name, at least one Served GUAMI
+# NGSetupResponse decodes with a non-empty AMF Name, at least one Served GUAMI
 # Item, a Relative AMF Capacity IE, and a PLMN Support List whose Slice Support List
 # contains the S-NSSAI the gNB advertised
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
