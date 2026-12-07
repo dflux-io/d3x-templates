@@ -1,28 +1,26 @@
-# OAUTH-ENF-01 — OAuth2 enforcement on protected endpoints (full). See
-# d3x-core docs/nrf/sanity-tests.md §4.7.10 (OAUTH-ENF-01).
+# OAuth2 enforcement on protected endpoints (full).
 #
-# Proves the -oauth2 middleware both REJECTS unauthenticated calls to
+# Proves an NRF that requires OAuth2 both REJECTS unauthenticated calls to
 # protected services AND ACCEPTS a valid bearer token, while leaving
 # bootstrap + the token endpoint public:
 #
 #   1. GET /nnrf-nfm/v1/nf-instances     (no auth)  → 401 + ProblemDetails
 #   2. GET /nnrf-bstr/v1/bootstrapping    (no auth)  → 200  (bstr public)
 #   3. POST /nnrf-oauth/v1/oauth2/token   (no auth)  → 200 + access_token
-#      (token endpoint public; requester is a PRE-REGISTERED consumer —
-#      see below — so issuance succeeds)
+#      (token endpoint public; requester is a PRE-REGISTERED consumer,
+#      see below, so issuance succeeds)
 #   4. GET /nnrf-nfm/v1/nf-instances  Bearer <token> → 200  (token accepted)
 #
-# The chicken-and-egg (under -oauth2 the NFM register endpoint is itself
-# gated, so a consumer can't self-register to get its first token) is
-# resolved WITHOUT any SUT change: scripts/nrf-oauth-enforced.sh registers
-# the consumer against a sqlite-backed NRF *without* -oauth2, then restarts
-# it *with* -oauth2 against the same DB (the profile survives — same
-# mechanism as the persistence class). This flow then runs against the
-# -oauth2 NRF with the consumer already present.
+# The chicken-and-egg (with OAuth2 required, the NFM register endpoint is
+# itself gated, so a consumer can't self-register to get its first token)
+# is resolved in the setup: register the consumer against an NRF
+# with persistent storage and OAuth2 off, then restart the NRF with OAuth2
+# required against the same storage (the profile survives, as in the
+# persistence flows). This flow then runs against the restarted NRF with
+# the consumer already present.
 #
-# REQUIRES: NRF restarted with -oauth2 -jwt-key, consumer
-# cccc0009-0000-4000-8000-000000000009 pre-registered. Run via
-# scripts/nrf-oauth-enforced.sh.
+# REQUIRES: the NRF restarted with OAuth2 required and a token signing
+# key, consumer cccc0009-0000-4000-8000-000000000009 pre-registered.
 
 kind: flow
 name: nrf_oauth_required_mode
@@ -81,8 +79,8 @@ states:
             op: equals
             expected: 200
           # Token endpoint is public; the consumer is pre-registered
-          # (harness-seeded) so issuance succeeds. Form params go in query
-          # (the handler reads r.FormValue; Runik serializes body as JSON).
+          # (seeded before the restart) so issuance succeeds. Form params go
+          # in query (see the comment in oauth_token.yaml).
           - type: send
             message: GetToken
             peer: nrf-peer

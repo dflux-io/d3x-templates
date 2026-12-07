@@ -1,25 +1,22 @@
-# NRF smoke suite — CI gate.
+# NRF smoke suite.
 #
 # Picks one happy-path flow per Nnrf service so a green run proves the
 # basic protocol contract is intact. Cheapest "is the NRF reachable"
 # check (bstr_get) runs first; lifecycle smoke runs next; register
 # variations and OAuth round out the suite. Every step is gated with
-# stop_on_failure: true so a CI report points at the first broken
+# stop_on_failure: true so the report points at the first broken
 # contract instead of cascading failures masking the root cause.
 #
-# Coverage maps to d3x-core/docs/nrf/sanity-tests.md §2.7.1:
-#   Nnrf_Bootstrapping  — bstr_get                       (BSTR-01)
-#   Nnrf_NFManagement   — nfm_register_then_deregister   (NFM-01)
-#   Nnrf_NFManagement   — nfm_register_201_location      (NFM-02)
-#   Nnrf_NFManagement   — nfm_list_hal                   (NFM-15)
-#   Nnrf_AccessToken    — oauth_token                    (OAUTH-01)
-#   Nnrf_AccessToken    — oauth_token_headers            (OAUTH-02)
-#
-# Renamed from nrf_sanity_tranche_a as part of the per-service reorg.
+# Coverage:
+#   Nnrf_Bootstrapping  bstr_get
+#   Nnrf_NFManagement   nfm_register_then_deregister
+#   Nnrf_NFManagement   nfm_register_201_location
+#   Nnrf_NFManagement   nfm_list_hal
+#   Nnrf_AccessToken    oauth_token
+#   Nnrf_AccessToken    oauth_token_headers
 
 kind: suite
 name: nrf_smoke
-# CI gate — must stay green on main.
 description: One happy-path call per Nnrf service.
 
 steps:

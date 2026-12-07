@@ -1,4 +1,4 @@
-# CONC-04 — register ∥ discover (Layer B burst).
+# Register in parallel with discover, run as a concurrent burst.
 #
 # Each UE registers a fresh SMF, then immediately discovers SMFs. Bursting
 # N=100 makes register and discover handlers run concurrently against the
@@ -9,10 +9,8 @@
 # The discover MUST at least see this UE's own just-registered SMF, so the
 # result is never empty for this flow. Per-UE checks: register is 201;
 # discover is 200 and its body carries an nfInstances array (the substring
-# guards against a handler that drops the key when the slice is nil). The
-# count==100 cross-UE invariant is Runik's curl step.
-#
-# Layer A counterpart: TestConcurrency_CONC04_RegisterParallelDiscover.
+# guards against an NRF that drops the key when the list is empty). The
+# per-UE flow does not check the total count across all UEs.
 
 kind: flow
 name: nrf_conc_register_discover

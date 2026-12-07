@@ -1,9 +1,8 @@
-# SUB-04 — DELETE non-existent subscription → 404 + ProblemDetails.
+# DELETE non-existent subscription → 404 + ProblemDetails.
 #
-# Uses a fresh UUID that has never been created. Pre-PR-#224 the NRF
-# silently returned 204 (store.DeleteSubscription is idempotent and
-# does not signal not-found). PR #224 added a GetSubscription probe
-# in RemoveSubscription that surfaces 404 + RFC 7807 ProblemDetails.
+# Uses a fresh UUID that has never been created. The NRF must answer
+# 404 + RFC 7807 ProblemDetails, not a silent 204 that would tell the
+# caller an unknown subscription was removed.
 
 kind: flow
 name: nrf_sub_delete_unknown

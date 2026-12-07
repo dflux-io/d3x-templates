@@ -1,4 +1,4 @@
-# OAUTH-07b — true concurrent token-issuance burst (in-flow parallel send).
+# True concurrent token-issuance burst (in-flow parallel send).
 #
 # This is the concurrent-burst counterpart to oauth_token_serial_burst.yaml.
 # Instead of 5 sequential POSTs, a single `parallel_send` action fires 100
@@ -10,14 +10,13 @@
 # What this exercises:
 #   - issuer throughput / state-leak under a simultaneous burst
 #   - SCP-style rate limiting: a 429 split shows up directly in the
-#     report's rx status tally, making the rate-limit scene punchy and
-#     self-contained.
+#     report's rx status tally.
 #
 # parallel_send is a SYNCHRONOUS, self-contained step: the burst completes
 # (all count round-trips, bounded by concurrency) before the flow advances,
 # and the responses are tallied rather than demuxed back into the FSM — so the
-# whole storm is a single FSM step. The CLI -rate / -repetitions path is
-# unchanged and still available for cross-flow volume on top of this.
+# whole storm is a single FSM step. The CLI -rate / -repetitions options
+# remain available for cross-flow volume on top of this.
 
 kind: flow
 name: nrf_oauth_token_burst_parallel

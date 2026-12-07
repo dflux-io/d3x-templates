@@ -1,17 +1,16 @@
 # OAuth2 client-credentials token request.
 #
 # The NRF's token endpoint requires the requester nfInstanceId to be a
-# registered NF (nrf/handler_token.go:71 "requester NF not registered" →
-# 400), so the flow registers an SMF profile first, requests the token
-# against that nfInstanceId, then deregisters as cleanup.
+# registered NF (an unknown requester gets 400), so the flow registers
+# an SMF profile first, requests the token against that nfInstanceId,
+# then deregisters as cleanup.
 #
-# Form-urlencoded body workaround: Runik's REST enricher serializes the
-# `body` field as JSON (RESTMessageProto.Body json.RawMessage), so raw
-# application/x-www-form-urlencoded payloads cannot be authored. The NRF
-# handler uses r.FormValue, which reads both URL query and form body, so
-# the POST carries the grant_type / nfInstanceId / scope / targetNfType
-# parameters in the URL query string with no request body. The wire
-# behaviour is identical for r.FormValue's purposes.
+# Token parameters in the URL query: Runik sends a REST `body` as JSON,
+# so a raw application/x-www-form-urlencoded payload cannot be authored.
+# The POST therefore carries the grant_type / nfInstanceId / scope /
+# targetNfType parameters in the URL query string with no request body.
+# This relies on an NRF that reads the token request parameters from the
+# URL query as well as from a form body.
 
 kind: flow
 name: nrf_oauth_token

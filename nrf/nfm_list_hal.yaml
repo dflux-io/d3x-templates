@@ -1,4 +1,4 @@
-# NFM-15 — NFListRetrieval default shape (3gppHal UriList + _links paging).
+# NFListRetrieval default shape (3gppHal UriList + _links paging).
 #
 # Register one AMF, then GET the collection with NO Accept header and assert the
 # spec-compliant default per 3GPP TS 29.510 §5.2.2.6:
@@ -6,10 +6,11 @@
 #   - body._links.item is an array of nf-instance URIs (>= 1)
 #   - body._links.self.href points back at the collection
 #   - body.totalItemCount is present (>= 1)
-# Catches a regression to the legacy bare-array default (which the console and
-# scripts still get by sending Accept: application/json — see NFM-04).
+# Catches a bare profile array returned as the default (a client gets that
+# representation only by sending Accept: application/json; see
+# nfm_list_filtered.yaml).
 #
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-15. Runs in nrf_smoke.
+# Runs in nrf_smoke.
 
 kind: flow
 name: nrf_nfm_list_hal

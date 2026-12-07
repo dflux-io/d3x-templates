@@ -1,4 +1,4 @@
-# OAUTH-03 — grant_type validation.
+# grant_type validation.
 #
 # Two negative sub-cases over the same registered consumer:
 #   1. grant_type=password (a real OAuth2 grant type, not allowed in
@@ -8,9 +8,7 @@
 # Catches a server that silently accepts any grant type and issues a
 # token, opening up password-grant attack vectors.
 #
-# Form-urlencoded body workaround: see comment in oauth_token.yaml.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.4 OAUTH-03.
+# Token parameters travel in the URL query: see comment in oauth_token.yaml.
 
 kind: flow
 name: nrf_oauth_invalid_grant_type

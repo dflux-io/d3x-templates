@@ -1,14 +1,12 @@
-# LONG-04 — heartbeat-timeout FSM. See d3x-core
-# docs/nrf/sanity-tests.md §4.7.9 (LONG-04) and §2.14-adjacent longrun
-# notes.
+# Heartbeat-timeout FSM.
 #
 # Proves the NRF actually times out NFs that stop heart-beating, walking
 # the status FSM REGISTERED → SUSPENDED → DEREGISTERED (resource gone).
 # Catches a monitor that never ticks, or that flips state in memory but
 # never persists it.
 #
-# Timing (verified against the SUT):
-#   NRF runs with -heartbeat 20  → the heartbeat monitor ticks every 20s.
+# Timing:
+#   The NRF heartbeat monitor ticks every 20s.
 #   Register with heartBeatTimer=10 → the NF's heartbeat expires at t≈10s.
 #   First monitor tick after expiry (t≈20s):  REGISTERED → SUSPENDED.
 #   Next tick (t≈40s):                         SUSPENDED  → DELETE (404).
@@ -21,7 +19,7 @@
 # with no driving event. We probe at t≈28s (well inside the SUSPENDED
 # window) and again at t≈50s (well past the DELETE tick).
 #
-# REQUIRES the NRF to run with `-heartbeat 20`. Run with a per-flow
+# REQUIRES an NRF heartbeat monitor interval of 20s. Run with a per-flow
 # timeout > 55s (e.g. -timeout 90s).
 
 kind: flow

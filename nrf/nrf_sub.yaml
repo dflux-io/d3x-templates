@@ -5,14 +5,15 @@
 # missing 4xx doesn't mask the other; suite-level gating is via
 # flows_failed + checks_failed in final_checks.
 #
-# SUB-05 (notify_roundtrip) is deferred — needs Runik rest-listen
-# background-flow features to observe NRF-initiated POSTs.
+# The notification round-trip is not in this suite: its receiver half
+# (notify_receiver.yaml) is a server flow that must run alongside a
+# client that subscribes and then registers an NF.
 #
-# Coverage map (d3x-core docs/nrf/sanity-tests.md §4.2.5):
-#   SUB-01  create_patch_delete   POST → PATCH validityTime → DELETE
-#   SUB-02  get                   POST → GET → body round-trips
-#   SUB-03  create_bad_callback   POST with invalid URI → 400
-#   SUB-04  delete_unknown        DELETE unknown UUID → 404 + ProblemDetails
+# Coverage map:
+#   create_patch_delete   POST → PATCH validityTime → DELETE
+#   get                   POST → GET → body round-trips
+#   create_bad_callback   POST with invalid URI → 400
+#   delete_unknown        DELETE unknown UUID → 404 + ProblemDetails
 
 kind: suite
 name: nrf_sub

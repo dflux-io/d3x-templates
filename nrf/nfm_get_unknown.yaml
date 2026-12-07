@@ -1,8 +1,8 @@
-# NFM-06 — GET on never-registered nfInstanceId returns 404 + ProblemDetails.
+# GET on never-registered nfInstanceId returns 404 + ProblemDetails.
 #
 # Catches a server that returns 200 with empty body, or 404 without
 # Content-Type: application/problem+json, or any 4xx without RFC 7807
-# keys. Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-06.
+# keys.
 #
 # Uses an inline {{$uuid}} that has never been PUT — vanishingly small
 # probability of collision with any existing registration. No setup, no

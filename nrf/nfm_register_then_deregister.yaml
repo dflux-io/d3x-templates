@@ -1,12 +1,11 @@
 # Full NFM lifecycle: PUT (register) → GET (fetch) → PATCH (heartbeat) → DELETE.
 #
-# The RegisterNFInstance enricher mints a fresh UUID on the first PUT and
+# Runik mints a fresh UUID for the first RegisterNFInstance PUT and
 # stores it on the UE, so GET / PATCH / DELETE reuse the same instance id
 # without a URL template. Each transition asserts the HTTP status and then
 # dispatches the next request, so the FSM only ever waits on a response event.
 #
-# Producer profile is the "minimal SMF" fixture from
-# docs/nrf/sanity-tests.md §2.6.0 (d3x-core).
+# Producer profile is a minimal SMF.
 #
 # Typed SBI: every send goes to `peer: nrf`, the env's `role: nrf` NF on an
 # sbi transport (the REST flows in this directory use `peer: nrf-peer`).
@@ -93,7 +92,7 @@ states:
         actions:
           # TS 29.510 §5.2.2.3.2: a heart-beat is answered 204 No Content, or
           # 200 OK with the full profile. The PATCH restates nfStatus only, so
-          # tinycore answers 204; either is conformant.
+          # the NRF may answer 204; either is conformant.
           - type: check
             field: sbi.status
             op: in

@@ -1,16 +1,15 @@
-# OAUTH-08 (cross-listed LONG-03) — access-token expiry. See d3x-core
-# docs/nrf/sanity-tests.md §4.7.4 (OAUTH-08) / §4.7.9 (LONG-03).
+# Access-token expiry.
 #
 # Proves the issuer honours the configured token lifetime: the advertised
-# `expires_in` matches the NRF's `-token-expiry`, and the JWT's own `exp`
-# claim is in the future at issue but in the past after the window passes.
-# Uses the `$jwt_decode` template op (Runik) to read `exp` client-side — the
-# NRF has no token-introspection endpoint, so this is the only way to
+# `expires_in` matches the NRF's configured token lifetime, and the JWT's
+# own `exp` claim is in the future at issue but in the past after the
+# window passes. Uses the `$jwt_decode` template op (Runik) to read `exp`
+# client-side: without a token-introspection endpoint, this is the way to
 # inspect the claim without a protected endpoint to replay against.
 #
-# REQUIRES the NRF launched with `-token-expiry 30s -jwt-key <pem>`. Run
-# with a per-flow timeout > 40s (Runik uses 60s). Form params go in
-# `query` (the token handler reads r.FormValue; Runik serializes body as JSON).
+# REQUIRES the NRF configured with a 30s token lifetime and a token signing
+# key. Run with a per-flow timeout > 40s (e.g. 60s). Form params go in
+# `query` (see the comment in oauth_token.yaml).
 
 kind: flow
 name: nrf_oauth_token_expired
@@ -79,7 +78,7 @@ states:
             field: rest.status
             op: equals
             expected: 200
-          # Advertised lifetime matches the NRF's -token-expiry 30s.
+          # Advertised lifetime matches the NRF's configured 30s.
           - type: check
             field: rest.body.expires_in
             op: equals

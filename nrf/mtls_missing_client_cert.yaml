@@ -1,7 +1,6 @@
-# MTLS-06 — missing client cert when the server requires one. See
-# d3x-core docs/nrf/sanity-tests.md §4.7.7 (MTLS-06).
+# Missing client cert when the server requires one.
 #
-# NRF launched `-tls-client-auth require`. The client (peer nrf-tls)
+# The NRF requires a client certificate. The client (peer nrf-tls)
 # trusts the server CA but presents NO client cert, so the server aborts
 # the handshake. Catches a server wrongly set to "request" (optional)
 # when it should be "require".
@@ -12,11 +11,10 @@
 # observes is inherently nondeterministic: the server writes a TLS alert and
 # then tears the connection down, so the client races between reading the
 # alert and hitting a transport error on its own in-flight write. The same
-# correct server rejection has been observed client-side as
-# `remote error: tls: certificate required`, as `write: broken pipe`, and as
-# `http2: client conn could not be established` — three renderings of one
-# outcome. Asserting on one of them made this test flake on a CORRECT result,
-# which trains everyone to re-run rather than investigate. (xp-168 #1.)
+# correct server rejection can reach the client as
+# `remote error: tls: certificate required`, as `write: broken pipe`, or as
+# `http2: client conn could not be established`: three renderings of one
+# outcome. Asserting on only one of them would fail on a CORRECT result.
 #
 # So the two branches out of `getting` are the actual binary:
 #   Error  -> the handshake was refused. Accept the SET of client-visible
@@ -27,13 +25,14 @@
 #             uncertified client. That is the regression this test exists to
 #             catch, so it fails unconditionally.
 #
-# NOTE this reasoning is specific to MTLS-06/07. MTLS-02/03/04 assert on the
-# CLIENT's own certificate verification, which the client completes locally
-# before any teardown race exists — their literal `contains` assertions are
-# deterministic and are deliberately left alone.
+# NOTE this reasoning is specific to a server-side refusal. The
+# tls_handshake_bad_ca, tls_handshake_bad_san and tls_handshake_expired_cert
+# flows assert on the CLIENT's own certificate verification, which the client
+# completes locally before any teardown race exists, so their literal
+# `contains` assertions are deterministic.
 #
-# The negative control (server set to `request` instead of `require`, this
-# flow expected to FAIL) is run as MTLS-06N by scripts/nrf-mtls.sh.
+# Negative control: against a server set to `request` instead of `require`,
+# this flow is expected to FAIL.
 
 kind: flow
 name: nrf_mtls_missing_client_cert
@@ -68,7 +67,7 @@ states:
             expected: "(?i)(certificate required|bad certificate|handshake failure|certificate unknown|broken pipe|connection reset|client conn could not be established|unexpected EOF|use of closed network connection|EOF)"
           # A refusal is not the same thing as never having reached the NRF.
           # Without these two the test would pass against a server that never
-          # started — the wave-1 disease in miniature.
+          # started.
           - type: check
             field: ue.LastError.Cause
             op: not_contains

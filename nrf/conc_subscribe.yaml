@@ -1,4 +1,4 @@
-# CONC-06 — 100 concurrent subscription POSTs (Layer B burst).
+# 100 concurrent subscription POSTs, run as a concurrent burst.
 #
 # Subscriptions are the one NRF resource whose ID is SERVER-assigned (POST
 # returns it in the Location header + body). Firing N=100 concurrent POSTs
@@ -8,11 +8,9 @@
 #
 # Per-UE invariant checked here: 201 + Location + a non-empty
 # subscriptionId. There is no GET-collection endpoint for subscriptions
-# (only GET /subscriptions/{id}), so DISTINCTNESS is verified by the
-# Runik, which scrapes every subscriptions/<uuid> out of the burst's
-# -trace output and asserts `sort -u | wc -l == 100`.
-#
-# Layer A counterpart: TestConcurrency_CONC06_DistinctSubscriptionIDs.
+# (only GET /subscriptions/{id}), so DISTINCTNESS is verified after the
+# burst: collect every subscriptions/<id> from the run's -trace output
+# and check that all 100 are unique.
 
 kind: flow
 name: nrf_conc_subscribe

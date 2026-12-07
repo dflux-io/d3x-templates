@@ -1,12 +1,9 @@
-# DISC-05 — target-nf-type not in NFType enum → 400 + ProblemDetails.
+# target-nf-type not in the NFType enum → 400 + ProblemDetails.
 #
-# Same family as NFM-10 (invalid nfType on registration), but for the
-# discovery query. The handler today falls back to NFType1 (free-form
-# vendor string) when NFType0 enum parse fails, so "BOGUS" is silently
-# accepted as a vendor type and the response is 200 + empty list. That
+# Same family as nfm_register_invalid_nftype.yaml (invalid nfType on
+# registration), but for the discovery query. An NRF that accepts
+# "BOGUS" as a free-form vendor type answers 200 + an empty list, which
 # masks a typo from the consumer: they'd think their filter applied.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.3 DISC-05.
 
 kind: flow
 name: nrf_disc_invalid_target_nf_type

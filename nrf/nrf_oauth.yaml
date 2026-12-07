@@ -1,24 +1,24 @@
 # Nnrf_AccessToken service suite — happy path + headers + negatives + structural JWT.
 #
 # 7 flows total. Positives use stop_on_failure: true so the first broken
-# contract halts the suite for clear CI signal. Negatives use
-# stop_on_failure: false so a single missing 400 doesn't mask the others
-# — they're informational and the suite still gates pass/fail via
+# contract halts the suite with a clear signal. Negatives use
+# stop_on_failure: false so a single missing 400 doesn't mask the others;
+# they're informational and the suite still gates pass/fail via
 # flows_failed + checks_failed in final_checks.
 #
-# OAUTH-08 (token_expired ~35 s wall-clock) is omitted — cross-listed
-# in nrf_longrun. Full claim-level OAUTH-06 and concurrent-burst
-# OAUTH-07 are partial here pending Runik JWT-decode + parallel-send
-# features (see flow-level comments).
+# oauth_token_expired (~35 s wall-clock) is not in this suite.
+# jwt_structure checks the token's JWT shape rather than every claim, and
+# token_serial_burst requests its tokens one after another rather than
+# concurrently (see flow-level comments).
 #
-# Coverage map (d3x-core docs/nrf/sanity-tests.md §4.2.4):
-#   OAUTH-01  token                    happy-path token issuance
-#   OAUTH-02  token_headers            Cache-Control: no-store + invalid_client
-#   OAUTH-03  invalid_grant_type       400 on password / empty grant_type
-#   OAUTH-04  invalid_scope            400 invalid_scope on scope=BOGUS
-#   OAUTH-05  missing_client_id        400 on omitted nfInstanceId / nfType
-#   OAUTH-06  jwt_structure            access_token has JWT shape (partial)
-#   OAUTH-07  token_serial_burst       5 tokens; distinct from prior (partial)
+# Coverage map:
+#   token                    happy-path token issuance
+#   token_headers            Cache-Control: no-store + invalid_client
+#   invalid_grant_type       400 on password / empty grant_type
+#   invalid_scope            400 invalid_scope on scope=BOGUS
+#   missing_client_id        400 on omitted nfInstanceId / nfType
+#   jwt_structure            access_token has JWT shape (partial)
+#   token_serial_burst       5 tokens; distinct from prior (partial)
 
 kind: suite
 name: nrf_oauth

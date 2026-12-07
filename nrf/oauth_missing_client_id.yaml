@@ -1,4 +1,4 @@
-# OAUTH-05 — required form-parameter validation.
+# Required form-parameter validation.
 #
 # Two negative sub-cases over the same registered consumer:
 #   1. Omit nfInstanceId → 400 invalid_request
@@ -8,9 +8,7 @@
 # claims, which downstream NFs would either reject or treat as
 # wildcard (both are bad).
 #
-# Form-urlencoded body workaround: see comment in oauth_token.yaml.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.4 OAUTH-05.
+# Token parameters travel in the URL query: see comment in oauth_token.yaml.
 
 kind: flow
 name: nrf_oauth_missing_client_id

@@ -1,12 +1,11 @@
-# PERSIST-01 (flow A — register). See d3x-core docs/nrf/sanity-tests.md
-# §2.14 and §4.7.6.
+# NF profile persistence, flow A: register.
 #
 # Registers one SMF profile under a FIXED, client-chosen nfInstanceId.
 # NF instances are client-named (the UUID lives in the PUT path), so the
 # verify flow (B) can GET the same UUID after the restart without any
-# cross-process ID handoff — there is no sidecar fixture for this pair.
-# The harness (scripts/nrf-restart.sh) runs this flow, restarts the NRF
-# against the same -db-dsn, then runs persistence_nfm_verify_registered.
+# cross-process ID handoff; this pair needs no extra fixture.
+# Run this flow, restart the NRF against the same database, then run
+# persistence_nfm_verify_registered.
 #
 # The fixed UUID below MUST stay in lock-step with the one in
 # persistence_nfm_verify_registered.yaml.

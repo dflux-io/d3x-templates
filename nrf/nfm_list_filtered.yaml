@@ -1,4 +1,4 @@
-# NFM-04 — collection GET with nf-type filter + limit boundary checks.
+# Collection GET with nf-type filter + limit boundary checks.
 #
 # Register 3 SMFs + 2 UDMs as fixtures, then probe the list endpoint:
 #   - ?nf-type=SMF → exactly the 3 SMFs
@@ -8,10 +8,8 @@
 # Catches a broken filter implementation (returns wrong nfType),
 # missing limit bounds checking, and silent truncation at the cap.
 #
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-04.
-#
 # Note: the NRF list endpoint defaults to a 3gppHal UriList (see
-# nfm_list_hal.yaml / NFM-15). This flow asserts on full-profile content
+# nfm_list_hal.yaml). This flow asserts on full-profile content
 # (fqdn substrings), so every GET here sends `Accept: application/json` to
 # opt into the plain profile-array representation. We check substring
 # presence on the serialized body rather than array arithmetic.

@@ -1,16 +1,14 @@
-# OAUTH-04 — scope validation.
+# scope validation.
 #
 # scope=BOGUS → 400 invalid_scope. Catches a server that issues a token
 # with a vendor-typo scope, which downstream producer NFs would then
 # refuse to honour (or worse, honour with implicit "any" semantics).
 #
 # Multi-scope ("nnrf-disc nausf-auth") is in the spec but requires the
-# consumer profile to advertise allowedNfTypes; that's left for a future
-# flow once the SUT models allow-scope policy (see §3.5 SUT roadmap).
+# consumer profile to advertise allowedNfTypes; this flow does not
+# cover it.
 #
-# Form-urlencoded body workaround: see comment in oauth_token.yaml.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.4 OAUTH-04.
+# Token parameters travel in the URL query: see comment in oauth_token.yaml.
 
 kind: flow
 name: nrf_oauth_invalid_scope

@@ -1,12 +1,10 @@
-# NFM-11 — PATCH with bogus JSON-Patch path or op → 400 + ProblemDetails.
+# PATCH with bogus JSON-Patch path or op → 400 + ProblemDetails.
 #
 # Two probes against a registered SMF:
 #   1. path="/no/such/field" — replace on a non-existent field
 #   2. op="invalid" — unknown JSON-Patch operation
 # Both must fail with 400 + ProblemDetails. Catches a server that
 # applies invalid patches silently (no-op) and returns 200.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-11.
 
 kind: flow
 name: nrf_nfm_patch_invalid_path
