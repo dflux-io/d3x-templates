@@ -9,7 +9,7 @@
 # 0x0100) towards TEID 0x5678 at 192.0.2.10.
 #
 # Pair: upf_pfcp_session_establish_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_dl_tunnel_activate

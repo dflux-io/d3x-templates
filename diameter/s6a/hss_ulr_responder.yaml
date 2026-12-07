@@ -2,18 +2,18 @@
 # Update-Location-Request/Answer (3GPP TS 29.272 §7.2.3).
 #
 # The far end for diameter_s6a_mme_ulr: the MME sends ULR, this flow answers
-# ULA with Result-Code 2001 and ULA-Flags 0x1 (separation indication) —
-# EnrichULA, the same answer the SCP-echo flow diameter_s6a_ulr_ula_success
-# builds for its own reflected ULR. No Subscription-Data is returned.
+# ULA with Result-Code 2001 and ULA-Flags 0x1 (separation indication), the
+# same answer the SCP-echo flow diameter_s6a_ulr_ula_success builds for its
+# own reflected ULR. No Subscription-Data is returned.
 #
 # Ambient responder, like diameter_s6a_hss_air_responder: one server UE
 # answers every ULR and completes once the MME has been quiet for 5s. Start it
 # first, in its own rk process:
 #
 #   rk run-flow -flow diameter_s6a_hss_ulr_responder -templates . \
-#       -c <d3x>/runik/config/lab-diameter-hss.yaml -timeout 60s
+#       -c <hss-config>.yaml -timeout 60s
 #   rk run-flow -flow diameter_s6a_mme_ulr -templates . \
-#       -c <d3x>/runik/config/lab-diameter-mme-hss.yaml -subscriber-seed 1
+#       -c <mme-config>.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_s6a_hss_ulr_responder

@@ -9,7 +9,7 @@
 # and ends without waiting for a deletion that will not come.
 #
 # Pair: smf_pfcp_report_unknown_session_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml). This flow is the listener: in a suite
+# listens (set in `<config>.yaml`). This flow is the listener: in a suite
 # it goes under `background_flows:`.
 #
 kind: flow

@@ -7,7 +7,7 @@
 # QER because a rule may not outlive what it points at.
 #
 # Pair: upf_pfcp_session_establish_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_qos_flow_remove

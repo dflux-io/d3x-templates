@@ -1,17 +1,16 @@
 # S6a ULR/ULA 4-step echo flow.
 #
-# Drives the dsr-sim style "echo proxy" pattern (the default SCP test mode):
-# rk originates a ULR, SCP echoes it back as if it were a fresh
-# request, rk replies with a ULA, SCP echoes that back. Each
-# echo arrives as an inbound diameter message and fires a same-named FSM
-# event ("ULR" then "ULA"). Both message-build steps are plain `send:`
-# actions — request vs answer is a per-enricher concern (EnrichULR generates
-# fresh correlation IDs; EnrichULA copies them from ue.Diameter.LastMsg).
+# Drives the "echo proxy" pattern (the default SCP test mode): rk originates
+# a ULR, SCP echoes it back as if it were a fresh request, rk replies with a
+# ULA, SCP echoes that back. Each echo arrives as an inbound diameter message
+# and fires a same-named flow event ("ULR" then "ULA"). Both message-build
+# steps are plain `send:` actions. Runik knows a ULR is a request and gives it
+# fresh correlation IDs, and knows a ULA is an answer and copies them from the
+# last message the UE received.
 #
 # Run with:
-#   ./bin/rk run \
-#       -flow template/diameter/s6a/ulr_ula_success.yaml \
-#       -c config/lab-diameter.yaml -trace
+#   rk run-flow -flow diameter_s6a_ulr_ula_success -templates . \
+#       -c <config>.yaml -trace
 
 kind: flow
 name: diameter_s6a_ulr_ula_success

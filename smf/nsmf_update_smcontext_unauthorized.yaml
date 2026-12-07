@@ -2,10 +2,10 @@
 # 3GPP TS 29.500 §6.7.3; TS 33.501 §13.4.1.
 #
 # Runik (AMF) POSTs a modify with a bogus OAuth2 bearer token. When the SMF
-# enforces OAuth2 it MUST reject with 401/403 and stay up. If the lab runs with
-# token verification disabled, the SMF answers on the operation's merits
-# (typically 404 for the fabricated ref); either way a clean 4xx + liveness is
-# the spec-correct outcome.
+# enforces OAuth2 it MUST reject with 401/403 and stay up. If the deployment
+# runs with token verification disabled, the SMF answers on the operation's
+# merits (typically 404 for the fabricated ref); either way a clean 4xx +
+# liveness is the spec-correct outcome.
 kind: flow
 name: smf_nsmf_update_smcontext_unauthorized
 description: AMF Update SM context with forged token — expect 401/403/4xx rejection

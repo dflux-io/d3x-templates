@@ -6,7 +6,7 @@
 # (0xDEADBEEF) the UPF never allocated — modelling a replayed/double delete or
 # a stale SEID. A spec-correct UPF must REJECT with Cause "Session context not
 # found" (TS 29.244 §8.2.1, value 65) and stay up. We supply the header in
-# message_body so the enricher does not overwrite the SEID.
+# message_body so Runik does not overwrite the SEID.
 #
 # Spec-correct success = a SessionDeletionResponse whose Cause is "Session
 # context not found".

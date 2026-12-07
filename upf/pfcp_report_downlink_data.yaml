@@ -18,10 +18,10 @@
 #   SMF -> Session Deletion Request        UPF -> Response
 #
 # The report's header carries the SMF's SEID, which the UPF learned from the CP
-# F-SEID of the establishment; the engine fills it.
+# F-SEID of the establishment; Runik fills it.
 #
 # Pair: smf_pfcp_report_downlink_data_responder is the SMF. Env: the SMF dials,
-# the UPF listens (runik/config/lab-pfcp.yaml). This flow is the listener: in a
+# the UPF listens (set in `<config>.yaml`). This flow is the listener: in a
 # suite it goes under `background_flows:`.
 #
 kind: flow

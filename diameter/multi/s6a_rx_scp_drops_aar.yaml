@@ -1,16 +1,16 @@
 # Multi-application S6a + Rx flow with mid-flow Rx drop.
 #
-# Mirrors dsr-sim's s6a_rx_edge_drops_aar.json: the S6a half (ULR/ULA)
-# completes normally, then we send AAR but SCP is configured to drop
-# Rx requests. The Rx receive-step times out — `on_timeout` routes to
-# `completed` so the timeout is treated as the expected outcome rather
-# than a flow failure.
+# The S6a half (ULR/ULA) completes normally, then we send AAR but SCP is
+# configured to drop Rx requests. The Rx receive-step times out; `on_timeout`
+# routes to `completed` so the timeout is treated as the expected outcome
+# rather than a flow failure.
 #
 # When SCP is in default echo mode, the AAR comes back as expected and
 # the AAR transition fires, taking the flow through AAA echo to completion.
 # Either path lands at `completed`; the doc-string is what marks intent.
 #
-# Run with config/lab-diameter-multiapp.yaml so CER advertises both apps.
+# Run with a `<config>.yaml` whose SCP peer declares both application ids
+# (16777251, 16777236), so CER advertises both apps.
 
 kind: flow
 name: diameter_s6a_rx_scp_drops_aar

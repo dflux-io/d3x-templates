@@ -9,7 +9,7 @@
 # Graceful Release Period timer_unit 1 is "multiples of 2 seconds".
 #
 # Pair: smf_pfcp_graceful_release_responder is the SMF. Env: the SMF dials, the
-# UPF listens (runik/config/lab-pfcp.yaml). This flow is the listener: in a
+# UPF listens (set in `<config>.yaml`). This flow is the listener: in a
 # suite it goes under `background_flows:`.
 #
 kind: flow

@@ -13,7 +13,7 @@
 # in for the period) releases.
 #
 # Pair: upf_pfcp_graceful_release is the UPF. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_graceful_release_responder

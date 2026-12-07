@@ -6,7 +6,7 @@
 # that: a refusal with that cause. An SMF that accepts fails it.
 #
 # Pair: smf_pfcp_reject_association_responder. Env: the UPF dials, the SMF
-# listens (runik/config/lab-pfcp-upf-dials.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: upf_pfcp_association_setup_rejected

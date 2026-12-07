@@ -2,7 +2,7 @@
 #
 # A relay that finds its own Origin-Host already present in the request's
 # Route-Record AVP must reject with Result-Code 3005 rather than forward
-# (RFC 6733 §6.1.8). Mirrors dsr-sim's S6a_ULR_RouteRecordLoop_3005.json.
+# (RFC 6733 §6.1.8).
 #
 # This flow doesn't manipulate Route-Record itself — it just exercises the
 # answer-side handling: build a ULA carrying Result-Code=3005 and assert

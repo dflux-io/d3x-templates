@@ -9,7 +9,7 @@
 # An SMF uses the first to pick UPFs and must obey the second.
 #
 # Pair: upf_pfcp_overload_responder. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_load_control_info

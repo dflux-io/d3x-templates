@@ -11,7 +11,7 @@
 # messages it carries no Node ID.
 #
 # Pair: upf_pfcp_responder. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_pfd_provision

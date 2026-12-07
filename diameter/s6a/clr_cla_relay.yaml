@@ -1,6 +1,6 @@
 # S6a CLR/CLA 4-step echo flow (relay scenario).
 # Cancel-Location-Request/Answer (3GPP TS 29.272 §7.2.7).
-# HSS-initiated subscriber cancellation; mirrors dsr-sim's clr_cla_relay.
+# HSS-initiated subscriber cancellation.
 
 kind: flow
 name: diameter_s6a_clr_cla_relay

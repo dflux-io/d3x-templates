@@ -5,9 +5,9 @@
 # (3GPP TS 29.272 §7.4.5). The standard top-level Result-Code AVP is
 # absent — Experimental-Result wins for 3GPP-specific errors.
 #
-# Mirrors dsr-sim's ulr_user_unknown.json. The check on the answer leg
-# resolves the nested AVP path Experimental-Result.Experimental-Result-Code
-# via the diameter resolver's grouped-AVP unfold (Phase 3).
+# The check on the answer leg reads the nested AVP path
+# Experimental-Result.Experimental-Result-Code: Runik unfolds grouped AVPs
+# when it resolves a check path.
 
 kind: flow
 name: diameter_s6a_ulr_ula_user_unknown

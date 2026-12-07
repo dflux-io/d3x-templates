@@ -9,7 +9,7 @@
 # Spec-correct success = a SessionEstablishmentResponse whose Cause is
 # "No established PFCP Association".
 #
-# Robustness note: some UPFs instead silently drop the orphan request; the
+# Robustness note: a UPF may instead silently drop the orphan request; the
 # on_timeout path is therefore modelled as a tolerated fallback so the suite
 # can score liveness even when no typed reject is returned.
 

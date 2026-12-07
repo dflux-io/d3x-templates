@@ -1,6 +1,6 @@
 # S6a NOR/NOA 4-step echo flow (relay scenario).
 # Notify-Request/Answer (3GPP TS 29.272 §7.2.17).
-# MME-initiated notification to HSS; mirrors dsr-sim's nor_noa_relay.
+# MME-initiated notification to HSS.
 
 kind: flow
 name: diameter_s6a_nor_noa_relay

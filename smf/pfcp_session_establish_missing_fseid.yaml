@@ -2,7 +2,7 @@
 # (3GPP TS 29.244 §7.5.2.1 / §7.6 / §8.2.1).
 #
 # Security/negative: the CP F-SEID is a MANDATORY IE on Session Establishment.
-# The `suppress_cp_fseid: true` enricher knob omits the auto-filled CP F-SEID
+# The `suppress_cp_fseid: true` send parameter omits the auto-filled CP F-SEID
 # so the request reaches the UPF without it. A spec-correct UPF must REJECT
 # with Cause "Mandatory IE missing" (TS 29.244 §8.2.1, value 66) and stay up.
 #
@@ -45,7 +45,7 @@ states:
             op: equals
             expected: "Request accepted"
           # suppress_cp_fseid drops the mandatory CP F-SEID IE from the
-          # encoded request (params overlay read by the enricher).
+          # encoded request.
           - type: send
             message: PFCPSessionEstablishmentRequest
             params:

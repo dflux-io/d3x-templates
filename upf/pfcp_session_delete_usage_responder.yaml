@@ -5,7 +5,7 @@
 # Report for URR 1: trigger TERMR, 700 kB (280 kB up, 420 kB down).
 #
 # Pair: smf_pfcp_session_delete_usage. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml). This flow is the listener: in a suite it goes
+# (set in `<config>.yaml`). This flow is the listener: in a suite it goes
 # under `background_flows:`.
 #
 kind: flow

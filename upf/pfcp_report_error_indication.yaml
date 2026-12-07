@@ -8,7 +8,7 @@
 # so the SMF can release the session or page the UE.
 #
 # Pair: smf_pfcp_session_report_responder is the SMF. Env: the SMF dials, the
-# UPF listens (runik/config/lab-pfcp.yaml). This flow is the listener: in a
+# UPF listens (set in `<config>.yaml`). This flow is the listener: in a
 # suite it goes under `background_flows:`.
 #
 kind: flow
