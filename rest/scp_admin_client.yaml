@@ -1,12 +1,11 @@
 # REST smoke — client side.
 # Generic REST client that POSTs a JSON config to a vendor-style admin
-# endpoint. The template is data-driven — the FSM author writes the
-# method/url/body in message_body without any Go-side per-endpoint code.
+# endpoint. The template is data-driven: the flow author writes the
+# method/url/body in message_body, and Runik needs no per-endpoint support.
 #
-# NOTE: this template used to point at SCP's HTTP admin API. SCP's admin
-# plane is now gRPC-only (see scp/README.md); drive it with d3x-scpctl.
+# NOTE: this is not a client for SCP's admin API, which is gRPC.
 # The example endpoint below (`/generic/config-rules`) targets a mock so
-# the REST transport shape can still be demonstrated end-to-end via the
+# the REST transport shape can be demonstrated end-to-end via the
 # paired scp_admin_server.yaml server template.
 
 kind: flow

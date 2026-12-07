@@ -1,9 +1,9 @@
 # Unauthenticated emergency services — the IMEI-only UE, granted.
 #
-# Needs an AMF configured with -emergency-allow-unauth=imei (TS 23.501
-# §5.16.4.1, TS 33.501 §10.2.2) — NOT the lab default, because it grants
-# service under NULL NAS security. e2e-gnb-run.sh recreates the lab AMF with
-# AMF_EMERGENCY_UNAUTH=imei for this suite only and restores the default after.
+# Needs an AMF configured to grant unauthenticated emergency service to an
+# IMEI-only UE (TS 23.501 §5.16.4.1, TS 33.501 §10.2.2). That is not a usual
+# default, because it grants service under NULL NAS security: enable it for
+# this suite only and restore the AMF's normal configuration after.
 #
 #   1. emergency_unauth_imei — IMEI-only emergency registration under
 #      NIA0/NEA0, an emergency PDU session with the emergency 5QI / ARP, and an
@@ -11,7 +11,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite gnb-emergency-unauth \
-#       -templates <templates-dir> -c <lab.yaml> -s <subscribers.yaml> -trace
+#       -templates <templates-dir> -c <config>.yaml -s <subscribers>.yaml -trace
 kind: suite
 name: gnb-emergency-unauth
 description: Unauthenticated (IMEI-only) emergency registration under NULL security, emergency PDU, ordinary PDU refused.

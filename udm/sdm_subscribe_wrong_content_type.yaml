@@ -1,7 +1,7 @@
 # Nudm_SDM Subscribe with a non-JSON Content-Type — security/negative.
 # 3GPP TS 29.500 §6.1; RFC 7231 (415 Unsupported Media Type / 4xx).
 # Uses SBI_Request headers override (Content-Type: application/xml) with a
-# JSON-shaped body — unlocked by the new generic SBI message.
+# JSON-shaped body.
 # UDM must reject the unsupported media type and stay live.
 
 kind: flow

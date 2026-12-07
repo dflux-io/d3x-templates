@@ -1,40 +1,34 @@
 # SBI load baseline — the workload half of `load_nudm_sdm_get`.
 #
 # A flow template cannot declare a workload: `rate` / `duration` /
-# `repetitions` are properties of the RUN (`Workload`, runik/engine/engine.go),
-# set either by the `-rate` / `-repetitions` flags on `run-flow` or by a suite
-# step (runik/engine/fsm/suite.go). This suite is where the numbers live, so
-# the flow stays runnable at any workload and this file states the one it was
-# characterised at.
+# `repetitions` are properties of the RUN, set either by the `-rate` /
+# `-repetitions` flags on `run-flow` or by a suite step. This suite is where
+# the numbers live, so the flow stays runnable at any workload and this file
+# states the one it was characterised at.
 #
 #   ./bin/rk run-suite -suite sbi_load_baseline \
-#       -templates . -c runik/config/lab-sbi.yaml \
+#       -templates . -c <config>.yaml \
 #       -gen-subscriber
 #
-# SELF-CONTAINED. With the shipped `runik/config/lab-sbi.yaml` both ends are in
-# one Runik process: `sbi_nudm_sdm_get_server` runs as a background flow and
-# binds 127.0.0.1:18443, and the load flow dials it. No core, no lab, no
-# network — which is the point. Run it on a new host to find out what the
-# Runik's own floor is there BEFORE reading any number it produces against a
-# real UDM as a fact about that UDM.
+# SELF-CONTAINED. With a config that runs both ends in one Runik process,
+# `sbi_nudm_sdm_get_server` runs as a background flow and binds a loopback
+# port, and the load flow dials it. No core and no network, which is the
+# point. Run it on a new host to find out what Runik's own floor is there
+# BEFORE reading any number it produces against a real UDM as a fact about
+# that UDM.
 #
 # THIS IS NOT A CAMPAIGN. 2,000 requests over ten seconds is a smoke test of the
 # load path itself: it proves the workload scheduler drove the flow, the HDR
 # histograms filled, and the thresholds are comparable. Characterising a target
-# means minutes of traffic and 2-3 runs on record; see
-# `scp/test/load/suites/` for what that shape looks like.
+# means minutes of traffic and 2-3 runs on record.
 #
 # THE BURST FLOW IS THE SECOND STEP. `load_nudm_sdm_get_burst` fires a fixed
 # burst from one UE via `parallel_send`, the concurrency half of the load
-# vocabulary to the first step's sustained rate. It used to be excluded: every
-# copy in a burst carried one correlation id, and a Runik listener keyed its
-# pending-answer map on that id, so simultaneous arrivals collided and all but
-# one got a 504 — a self-contained burst would have been asserting against that
-# defect, not the target. Runik fixed both ends (each round-trip restamps its
-# own id; the listener falls back to a fresh pending key on a held value), so
-# the loopback responder now answers all 100 concurrent requests. Measured on
-# this host: concurrency 20 / count 100 -> 100x200, 0x504, p95 ~4.5ms. See that
-# flow file's header for the mechanism.
+# vocabulary to the first step's sustained rate. Each round-trip in a burst
+# carries its own correlation id, and a Runik listener keeps a separate
+# pending answer for each concurrent request, so the loopback responder
+# answers all 100 concurrent requests. See that flow file's header for the
+# mechanism.
 #
 # EVERY THRESHOLD IN THIS FILE IS A TRIPWIRE. The derivation lives in the flow —
 # read the comment blocks in sbi/load_nudm_sdm_get.yaml before
@@ -52,9 +46,8 @@ description: |
 steps:
   # 200 starts/s for 10s = ~2,000 flows, each one a request and its answer. The
   # rate is chosen to sit comfortably inside what a loopback responder absorbs
-  # (the derivation run in the flow file was at this rate and showed a p95 of
-  # 0.9ms), so a breach means something changed rather than that the target was
-  # saturated on purpose. Saturation testing is a different exercise: raise
+  # (the flow file derives its thresholds at this rate), so a breach means
+  # something changed rather than that the target was saturated on purpose. Saturation testing is a different exercise: raise
   # `rate` until success_rate moves, and do it in a suite of its own rather than
   # by editing this one.
   - name: sustained_rate
@@ -74,7 +67,7 @@ steps:
       # thresholds in the flow could be met by a run that started 3 flows.
       # greater_or_equal, not equals: the spawn loop stops ON the duration, so
       # the last tick is a partial one and the count lands at 2000 or a little
-      # under (measured: 2000, and 1999 on the run before it). A floor of 1900
+      # under. A floor of 1900
       # is 95% of nominal — tight enough to catch a scheduler that stalled,
       # loose enough not to fail on the tick.
       - name: ~2000 flows started at 200/s for 10s
@@ -100,7 +93,7 @@ steps:
 
 final_checks:
   # Merged across the cycle. Percentiles here come from the MERGED HDR
-  # histograms (the suite loader's own comment, runik/engine/fsm/suite.go), not
+  # histograms, not
   # from averaging per-step percentiles — so on a multi-step suite this is a
   # real p99 over every sample. It is the strictest statement in the file.
   - name: nothing failed across the whole baseline
@@ -114,9 +107,8 @@ final_checks:
   # p99, and a HIGHER bound than the flow asserts on its own p95. Both
   # differences are deliberate: this line answers "did the tail blow out" while
   # the flow's p95 line answers "did the typical request stay quick". 100ms is
-  # the flow's 50ms head-room doubled for the tail. Measured on the derivation
-  # run: sbi_p99_rtt_ms 2.49. Like every number here it is a tripwire, and
-  # re-deriving it wants 2-3 runs on the host in question.
+  # the flow's 50ms head-room doubled for the tail. Like every number here it
+  # is a tripwire, and re-deriving it wants 2-3 runs on the host in question.
   - name: p99 SBI round-trip across the whole baseline stayed bounded
     metric: sbi_p99_rtt_ms
     op: less_than

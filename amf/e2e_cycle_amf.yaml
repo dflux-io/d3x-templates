@@ -13,7 +13,7 @@
 #     a `role: upf` NF on a gtpu transport with a `reflector:` block — and
 #     the inline SMF grants every session on it and installs each session's
 #     tunnel there (UL TEID → the gNB's DL TEID from the setup response),
-#     removing it on release (runik/engine/enrichers_amf_upf.go). With no UPF
+#     removing it on release. With no UPF
 #     in the env the session is announced on 127.0.0.1 and nothing answers:
 #     that gNB flow fails at its pkt_rx check and this one waits it out in
 #     `connected`.

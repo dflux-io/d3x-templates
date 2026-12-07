@@ -3,8 +3,7 @@
 #   (PATCH /nudm-uecm/v1/{ueId}/registrations/amf-3gpp-access, Amf3GppAccessRegistrationModification).
 # Register (PUT) then PATCH the registration with an
 # Amf3GppAccessRegistrationModification (merge-patch; guami is its one
-# mandatory member), not an RFC 6902 json-patch. Both legs via SBI_Request — unlocked
-# by the new generic SBI message (PATCH was previously unsupported from YAML).
+# mandatory member), not an RFC 6902 json-patch. Both legs via SBI_Request.
 
 kind: flow
 name: udm_uecm_amf_3gpp_update_ok

@@ -6,11 +6,10 @@
 # THE UDM VARIANT. TS 29.509 §4.1 makes the UDM the consumer of
 # Nausf_SoRProtection, so an AUSF that checks the caller's NF type answers any
 # other consumer 403 before it reads the body. This copy sends through the
-# `ausf_udm` binding, which a config gives a UDM credential
-# (tinycore/deploy/lab/config/lab-pentest-sbi.yaml). pentest-sbi runs this
-# variant so the probe reaches the body check. The plain flow (peer `ausf`)
-# stays in ausf-security and ausf-compliance, which also run against cores with
-# no OAuth2. Keep the two in step.
+# `ausf_udm` binding, which a config gives a UDM credential. pentest-sbi runs
+# this variant so the probe reaches the body check. The plain flow (peer `ausf`)
+# stays in ausf-security and ausf-compliance, which also run against an AUSF
+# that does not use OAuth2. Keep the two in step.
 
 kind: flow
 name: ausf_sor_protection_missing_ackind_rejected_as_udm

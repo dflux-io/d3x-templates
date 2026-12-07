@@ -3,12 +3,10 @@
 # SmPolicyUpdateContextData → 200 + SmPolicyDecision).
 #
 # Create, extract Location, then POST .../update with a minimal
-# repPolicyCtrlReqTriggers report (the trigger contract is A1's;
-# SmPolicyUpdateContextData is schemaless in d3xproto, so the body stays
-# minimal — Risk 6). Asserts the update answers 200 and the decision survives
-# the round (bare decision in the update response, no policy. prefix per E6).
-# Two update rounds: the first reports RES_MO_RE, the second a newly-armed
-# mobility trigger (PLMN_CH) from the broadened armed set (PCF-5).
+# repPolicyCtrlReqTriggers report. Asserts the update answers 200 and the
+# decision survives the round (bare decision in the update response, no
+# policy. prefix). Two update rounds: the first reports RES_MO_RE, the second
+# the mobility trigger PLMN_CH from the armed set.
 
 kind: flow
 name: npcf_smpolicy_update_trigger_ok
@@ -90,16 +88,15 @@ states:
           # `.length greater_or_equal 1`, NOT `not_empty`: `sessRules` is a JSON
           # object/array, and `not_empty` is `value != nil && value != "" &&
           # value != 0.0` — an EMPTY `{}` / `[]` satisfies all three, so
-          # `not_empty` passed on a decision carrying NO session rules, which is
+          # `not_empty` would pass on a decision carrying NO session rules, which is
           # precisely the answer this row exists to reject.
           - type: check
             field: sbi.body.sessRules.length
             op: greater_or_equal
             expected: 1
-          # Second update round with a NEWLY-armed mobility trigger (PLMN_CH,
-          # broadened from the original RES_MO_RE/DEF_QOS_CH/SE_AMBR_CH set):
-          # the PCF now subscribes to and acts on it, still answering 200 with
-          # the decision intact.
+          # Second update round with the mobility trigger PLMN_CH, armed with
+          # RES_MO_RE/DEF_QOS_CH/SE_AMBR_CH: the PCF subscribes to and acts on
+          # it, still answering 200 with the decision intact.
           - type: send
             message: SBI_Request
             peer: pcf
@@ -132,7 +129,7 @@ states:
             op: greater_or_equal
             expected: 1
           # Suite-isolation cleanup: release this (supi,dnn) association so a
-          # later N5 app-session install binds unambiguously (ruling R6). Reuses
+          # later N5 app-session install binds unambiguously. Reuses
           # the sm_policy_loc extracted on create.
           - type: send
             message: SBI_Request

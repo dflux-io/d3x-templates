@@ -7,8 +7,8 @@
 #
 # SCOPE: SBI surface ONLY — the subscription create/delete round-trip. The
 # actual TrafficInfluDataNotif fan-out to a subscriber's notificationUri is the
-# influence→SMF leg (cross-protocol, docker-lab) and stays Go-gated; here we
-# only assert the subscription resource is minted (201 + Location) and removed
+# influence→SMF leg (cross-protocol) and is not covered here; this flow
+# only asserts the subscription resource is minted (201 + Location) and removed
 # (204). The notificationUri is a sink we never drive.
 #
 # Drives the UDR role against the seeded UDR (peer: udr). The {subscriptionId}

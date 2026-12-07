@@ -4,11 +4,11 @@
 #
 # Drives the SMF role: POST an SmPolicyContextData for the seeded subscriber
 # imsi-001010000000001 on dnn=internet, slice {sst:1,sd:"000001"} (the
-# udr/seed.go positive case: SessionAmbr 200/400 Mbps, SmPolicySnssaiData
-# provisions "01000001"). Asserts the decision is the *dynamic* surface A1
-# computes from sm-data — not the old hardcoded default.
+# seeded positive case: SessionAmbr 200/400 Mbps, SmPolicySnssaiData
+# provisions "01000001"). Asserts the decision is the *dynamic* one the PCF
+# computes from sm-data, not a fixed default.
 #
-# Contract pins (seam S1, post-A1):
+# Contract pins:
 #   sessRules["sess-rule-default"].authSessAmbr.{uplink,downlink} = seed strings
 #   sessRules["sess-rule-default"].authDefQos.{5qi:9, arp.priorityLevel}
 #   pccRules["rule-default"], qosDecs["qos-default"].5qi = 9
@@ -67,7 +67,7 @@ states:
           - type: check
             field: sbi.headers.Location
             op: not_empty
-          # Dynamic-decision pins (seam S1) — exact map keys are the contract.
+          # Dynamic-decision pins: exact map keys are the contract.
           - type: check
             field: sbi.body.sessRules.sess-rule-default.authSessAmbr.uplink
             op: equals
@@ -90,7 +90,7 @@ states:
             field: sbi.body.qosDecs.qos-default.5qi
             op: equals
             expected: 9
-          # PCF-3 charging + gating decisions: the default rule references a
+          # Charging + gating decisions: the default rule references a
           # ChargingData (rating group + offline) and a TrafficControlData
           # (flowStatus ENABLED), and both decision maps are populated.
           - type: check
@@ -112,8 +112,8 @@ states:
             op: equals
             expected: "ENABLED"
           # Suite-isolation cleanup: release this (supi,dnn) association so a
-          # later N5 app-session install finds exactly ONE binding (ruling R6 —
-          # ambiguous (supi,dnn) → 500 PDU_SESSION_NOT_AVAILABLE). The smPolicyId
+          # later N5 app-session install finds exactly ONE binding (an
+          # ambiguous (supi,dnn) is answered 500 PDU_SESSION_NOT_AVAILABLE). The smPolicyId
           # comes verbatim from the create Location header; keeps the flow
           # self-contained and idempotent.
           - type: extract

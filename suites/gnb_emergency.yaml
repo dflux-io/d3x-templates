@@ -2,10 +2,9 @@
 #
 # Drives the TS 23.501 §5.16.4 / TS 24.501 §5.5.1.2/§6.4.1 emergency procedures
 # gNB-side against a full core whose AMF is configured for emergency service
-# (-emergency -emergency-dnn internet, -emergency-allow-unauth none — the lab
-# default) and whose SMF serves the emergency DNN (-emergency-dnn internet; the
-# lab reuses its one DNN/UPF pool, and an emergency session on it is never
-# charged):
+# with "internet" as the emergency DNN and unauthenticated emergency service
+# not allowed, and whose SMF serves that emergency DNN (it may share the DNN's
+# UPF pool; an emergency session on it is never charged):
 #
 #   1. emergency_registration_and_pdu — an authenticated UE registers with 5GS
 #      registration type = emergency (Emergency registered, EMC=1) and
@@ -16,13 +15,13 @@
 #   3. emergency_unauth_refused       — an IMEI-only emergency registration is
 #      refused #5, because this AMF does not allow unauthenticated emergency.
 #
-# The unauthenticated-ALLOWED case needs the AMF with -emergency-allow-unauth
-# =imei and is its own suite, gnb-emergency-unauth (e2e-gnb-run.sh recreates
-# the AMF for it).
+# The unauthenticated-ALLOWED case needs an AMF that grants unauthenticated
+# emergency service to an IMEI-only UE and is its own suite,
+# gnb-emergency-unauth.
 #
 # Run:
 #   ./bin/rk run-suite -suite gnb-emergency \
-#       -templates <templates-dir> -c <lab.yaml> -s <subscribers.yaml> -trace
+#       -templates <templates-dir> -c <config>.yaml -s <subscribers>.yaml -trace
 kind: suite
 name: gnb-emergency
 description: "Emergency services — authenticated emergency registration + emergency PDU, a normal UE's emergency PDU, and an IMEI-only emergency registration refused with 5GMM cause #5."

@@ -1,8 +1,7 @@
 # Nudm_UEAU DeleteAuth — compliance.
 # 3GPP TS 29.503 §6.3.3.4 (PUT /nudm-ueau/v1/{supi}/auth-events/{authEventId}).
 # The DeleteAuth operation is modelled in TS 29.503 as a PUT that removes the
-# stored auth status. Uses SBI_Request PUT with an AuthEvent body — unlocked by
-# the new generic SBI message (PUT was previously unsupported from YAML).
+# stored auth status. Uses SBI_Request PUT with an AuthEvent body.
 
 kind: flow
 name: udm_ueau_delete_auth_ok

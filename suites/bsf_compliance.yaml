@@ -1,6 +1,6 @@
 # Runik -> BSF Nbsf_Management SBI compliance suite (TS 29.521). Runik as the
-# AF/NEF consumer against the BSF. Run as 07-bsf-compliance in
-# the d3x-core BSF sanity run (tinycore/scripts). Empty expected-fail list — every step must pass.
+# AF/NEF consumer against the BSF. Empty expected-fail list: every step must
+# pass.
 kind: suite
 name: bsf-compliance
 description: Nbsf_Management register/discover/deregister conformance for Runik as SBI consumer against the BSF.

@@ -1,13 +1,11 @@
-# Standalone-UPF N4 smoke suite — the portable Class A CI gate.
+# Standalone-UPF N4 smoke suite: a portable quick check.
 #
 # The minimal "is the standalone UPF alive and speaking PFCP correctly"
-# pass. Targets the standalone UPF (d3x-core `cmd/upf -datapath stub`)
-# over loopback. Runs on any OS with no privileges, so it is the suite
-# wired into CI.
+# pass. Targets a standalone UPF over loopback; it needs no user plane.
+# Runs on any OS with no privileges, so it suits a CI job.
 #
-# Covers the plan's smoke set: F-01 heartbeat, F-02 association setup,
-# F-03 session lifecycle (establish → modify → delete), and F-12 the
-# unknown-SEID modify negative. Each session flow is self-contained (it
+# Covers heartbeat, association setup, the session lifecycle
+# (establish → modify → delete), and the unknown-SEID modify negative. Each session flow is self-contained (it
 # opens its own association before its session work), so there is no
 # cross-step state dependency; order is a diagnostic gate, not a
 # requirement.
@@ -24,10 +22,9 @@
 # result. Pass condition for the gate is `checks_failed == 0` with every
 # step reaching its spec-correct terminal pinned in success_when.
 #
-# NOTE: requires a Runik binary built from current source — the PFCP
-# read-side field resolver (pfcp.cause / node_id / recovery_timestamp)
-# must be present, else every check resolves <missing>. Build with
-# `go build -o bin/rk ./cmd/rk` before running.
+# NOTE: requires a Runik version that reads PFCP response fields back
+# (pfcp.cause / node_id / recovery_timestamp), else every check resolves
+# <missing>.
 
 kind: suite
 name: upf_smoke
@@ -51,7 +48,7 @@ steps:
     success_when:
       at_least_one_final_state: completed
 
-  # --- session lifecycle (F-03): establish → modify → delete -------------
+  # --- session lifecycle: establish → modify → delete -------------------
   - name: session_establish
     flow: smf_pfcp_session_establish
     repetitions: 1
@@ -76,7 +73,7 @@ steps:
     success_when:
       at_least_one_final_state: deleted
 
-  # --- negative (F-12): modify on a bogus SEID must be rejected ----------
+  # --- negative: modify on a bogus SEID must be rejected -----------------
   - name: session_modify_unknown_seid
     flow: smf_pfcp_session_modify_unknown_fseid
     repetitions: 1

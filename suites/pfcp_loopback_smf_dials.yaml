@@ -17,7 +17,7 @@
 #
 # Run:
 #   rk run-suite -suite pfcp_loopback_smf_dials \
-#       -templates . -c <d3x>/runik/config/lab-pfcp.yaml
+#       -templates . -c <config>.yaml
 #
 # No `success_when:` on any step, on purpose: it overrides the verdict, and a
 # step that reached its terminal with a failed check would then pass.

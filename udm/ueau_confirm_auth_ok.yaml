@@ -1,8 +1,8 @@
 # Nudm_UEAU ConfirmAuth (auth result) — compliance.
 # 3GPP TS 29.503 §6.3.3.3 / §5.4.2.3 (POST /nudm-ueau/v1/{supi}/auth-events).
-# Uses SBI_Request POST with a typed AuthEvent body — unlocked by the new
-# generic SBI message (the typed UEAU enricher carries AuthenticationInfoRequest
-# only, so AuthEvent must travel via SBI_Request.body).
+# Uses SBI_Request POST with a typed AuthEvent body. Runik's typed UEAU message
+# carries AuthenticationInfoRequest only, so AuthEvent travels via
+# SBI_Request.body.
 
 kind: flow
 name: udm_ueau_confirm_auth_ok

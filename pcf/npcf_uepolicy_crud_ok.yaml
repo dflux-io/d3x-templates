@@ -5,26 +5,22 @@
 # URSP bytes ride in on the CREATE, via uePolReq — the production path, where
 # the caller is supplying policy for the association it is creating.
 #
-# The step in the middle is a NEGATIVE assertion, and it is the point of this
-# flow being kept rather than shortened (W4-F, xp-201 class A). There used to be
-# a POST /policies/{id}/deliver route that took opaque URSP bytes for ANY
-# association and pushed them at that subscriber's UE over namf-comm
-# N1N2MessageTransfer, which the AMF NAS-wraps and hands to the UE. Its own
-# comment called it a lab-only admin seam and it was mounted on the production
-# router. It is gone; the capability lives at Server.DeliverUePolicy for
-# operator tooling. This flow asserts the route stays gone, because "we removed
-# it" is the kind of claim that quietly stops being true.
+# The step in the middle is a NEGATIVE assertion. A PCF must not expose a
+# POST /policies/{id}/deliver route that takes opaque URSP bytes for ANY
+# association and pushes them at that subscriber's UE over namf-comm
+# N1N2MessageTransfer, which the AMF NAS-wraps and hands to the UE. Such an
+# admin route would let any caller of the SBI push URSP to any UE, so the flow
+# asserts the path is not routed.
 #
 # SCOPE: the Npcf_UEPolicyControl SBI surface ONLY. Against a PCF with no
-# -amf peer wired, create-with-bytes persists them without pushing. The
-# actual URSP NAS-delivery leg — PCF → AMF namf-comm N1N2MessageTransfer
-# (N1MessageClass=UPDP) → UE over N1 — needs the docker lab and stays Go-gated;
-# the PCF→AMF push client lives at tinycore/amfclient.
+# AMF peer, create-with-bytes persists them without pushing. The actual URSP
+# NAS-delivery leg (PCF → AMF namf-comm N1N2MessageTransfer
+# (N1MessageClass=UPDP) → UE over N1) is not exercised here.
 #
 # Drives the PCF role (peer: pcf). The create body is a
-# minimal PolicyAssociationRequest for seed SUPI imsi-001010000000001; v1 reads
-# supi + notificationUri + uePolReq and stores them, echoing the request back
-# inside the PolicyAssociation response (resp.Request). The {id} for the
+# minimal PolicyAssociationRequest for seed SUPI imsi-001010000000001; the PCF
+# stores supi + notificationUri + uePolReq, and the flow expects the request
+# echoed back inside the PolicyAssociation response. The {id} for the
 # probe and the DELETE comes verbatim from the create Location header.
 
 kind: flow
@@ -76,8 +72,8 @@ states:
           - type: check
             field: sbi.headers.Location
             op: not_empty
-          # v1 echoes the create request inside the PolicyAssociation
-          # (resp.Request) — assert the supi round-trips.
+          # The PCF echoes the create request inside the PolicyAssociation;
+          # assert the supi round-trips.
           - type: check
             field: sbi.body.request.supi
             op: equals
@@ -113,10 +109,9 @@ states:
       - event: sbi.SBI_Request_Answer
         target: wait_delete
         actions:
-          # THE NEGATIVE ASSERTION. The lab-only admin seam is not on the
-          # router: chi matches no route for this path, so 404. If this ever
-          # reads 200 again, an unauthenticated caller can push arbitrary URSP
-          # bytes at any subscriber's UE.
+          # THE NEGATIVE ASSERTION. No route serves this path, so 404. A 200
+          # here means an unauthenticated caller can push arbitrary URSP bytes
+          # at any subscriber's UE.
           - type: check
             field: sbi.status
             op: equals

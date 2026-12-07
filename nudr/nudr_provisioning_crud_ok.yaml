@@ -1,6 +1,6 @@
 # Nudr_DataRepository runtime subscriber provisioning — create → read-back →
-# delete over SBI (UDM-1 + UDR-1). Exercises the write leaves the facade
-# gained for runtime provisioning (TS 29.504/29.505):
+# delete over SBI. Exercises the Nudr write resources used for runtime
+# provisioning (TS 29.504/29.505):
 #   PUT .../authentication-data/authentication-subscription       → 201
 #   PUT .../provisioned-data/am-data (carries the full nssai)     → 201
 #   PUT .../provisioned-data/smf-selection-subscription-data      → 201
@@ -11,16 +11,15 @@
 #   GET .../provisioned-data/am-data (after delete)               → 404
 #   GET /nudm-sdm/v2/{supi}/nssai (after delete)                  → 404
 #
-# The SDM nssai legs pin the UDR-1 derivation: the subscribed NSSAI has no
+# The SDM nssai legs pin how the NSSAI is derived: the subscribed NSSAI has no
 # standalone Nudr leaf (TS 29.505 carries it inside am-data), so the UDM SDM
 # /nssai read must serve — and stop serving — an API-provisioned subscriber
 # purely off its am-data writes.
 #
-# SCOPE (be honest): this validates the Nudr provisioning WRITE round-trip
-# ONLY. The create→AUTHENTICATE→delete leg (the freshly provisioned SUPI
-# generating a real 5G-AKA vector through the AUSF) is covered by the Go
-# integration test core/e2e TestProvision_Auth_Delete_E2E — it needs the
-# UE-side Milenage crypto Runik AUSF flow doesn't drive here.
+# SCOPE: this validates the Nudr provisioning WRITE round-trip ONLY. The
+# create→AUTHENTICATE→delete leg (the freshly provisioned SUPI generating a
+# real 5G-AKA vector through the AUSF) is not covered here: it needs the
+# UE-side Milenage crypto, which this flow does not drive.
 #
 # A fresh SUPI (imsi-001010000000042) not in the canonical seed is used so the
 # create starts from a clean 404 and the delete fully removes it. Credentials
@@ -181,8 +180,8 @@ states:
             field: sbi.body.amData.gpsis.0
             op: equals
             expected: "msisdn-14155550042"
-          # UDR-1: the subscribed NSSAI is derived from the am-data write —
-          # the UDM SDM /nssai leaf must serve the API-provisioned subscriber.
+          # The subscribed NSSAI is derived from the am-data write: the UDM
+          # SDM /nssai leaf must serve the API-provisioned subscriber.
           - type: send
             message: SBI_Request
             peer: udm
@@ -282,7 +281,7 @@ states:
             op: equals
             expected: 404
           # With the am-data gone, the derived SDM nssai read must 404 too —
-          # no stale NSSAI may survive the delete (UDR-1).
+          # no stale NSSAI may survive the delete.
           - type: send
             message: SBI_Request
             peer: udm

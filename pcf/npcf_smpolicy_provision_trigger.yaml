@@ -1,8 +1,8 @@
 # Npcf_SMPolicyControl — provisioning-driven UpdateNotify trigger (client half).
-# The PCF-2 counterpart to npcf_smpolicy_notify_trigger: instead of driving the
+# The provisioning counterpart to npcf_smpolicy_notify_trigger: instead of driving the
 # decision change through an AF app-session PATCH, it changes the subscriber's
-# SM SUBSCRIPTION DATA through the Nudr provisioning API and lets the co-located
-# PCF re-evaluate on its own — no SMF-asserted trigger.
+# SM SUBSCRIPTION DATA through the Nudr provisioning API and lets the PCF
+# re-evaluate on its own, with no SMF-reported trigger.
 #
 # Steps: (1) create an SM policy whose notificationUri points at Runik REST
 # listener (http://127.0.0.1:39998/sm-policy-notify); (2) PUT the subscriber's
@@ -12,10 +12,9 @@
 # SmPolicyNotification to {notificationUri}/update. The assertion of record is
 # in the receiver flow (npcf_smpolicy_provision_notify_receiver).
 #
-# Notify is async/fire-and-forget (R14): these client steps assert only their
-# own immediate SBI statuses. Runs foreground while the receiver listens;
-# the d3x-core PCF sanity run (tinycore/scripts) step 06-pcf-notify orchestrates both halves.
-# supi is the dash-less seed form (E15).
+# Notify is async/fire-and-forget: these client steps assert only their
+# own immediate SBI statuses. Run it in the foreground while the receiver
+# listens. supi is the dash-less form the UDR stores.
 
 kind: flow
 name: npcf_smpolicy_provision_trigger

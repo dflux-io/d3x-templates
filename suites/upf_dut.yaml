@@ -6,19 +6,18 @@
 # (smf/dut_session_and_traffic.yaml — read its header for the claim and for
 # what the env must provide).
 #
-# NEEDS A UPF WITH A USER PLANE. Against tinycore that is `-datapath userspace`
-# (a TUN on N6 => CAP_NET_ADMIN, or a user+network namespace) — NOT the `stub`
-# datapath the other upf_* suites target: the stub accepts the session and
+# NEEDS A UPF WITH A USER PLANE that actually forwards (typically a TUN on N6,
+# which needs CAP_NET_ADMIN or a user+network namespace). A UPF that only
+# answers PFCP, as the other upf_* suites allow, accepts the session and
 # forwards nothing, so step 2 fails there on pkt_rx. That is the correct result.
 #
-# Env: an SMF on a pfcp client transport plus a gNB on a `gtpu` transport —
-# runik/config/lab-upf-dut.yaml in the d3x repo, with its addresses and
-# gnb.uplane.target_addr set for the lab. NOT config/lab-upf.yaml (no gNB, so
-# uplane_start has no N3 to start).
+# Env: an SMF on a pfcp client transport plus a gNB on a `gtpu` transport, with
+# their addresses and gnb.uplane.target_addr set for your network. An env with
+# only the SMF is not enough: with no gNB, uplane_start has no N3 to start.
 #
 # Run:
 #   ./bin/rk run-suite -suite upf_dut \
-#       -templates . -c config/lab-upf-dut.yaml \
+#       -templates . -c <config>.yaml \
 #       -gen-subscriber
 #
 # GATE: association setup (stop_on_failure: true) — with no node-level

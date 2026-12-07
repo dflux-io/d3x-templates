@@ -2,7 +2,7 @@
 # 3GPP TS 29.500 §6.1; RFC 7231 406 Not Acceptable.
 # GET am-data with Accept: application/xml — UDM either returns 406 or ignores
 # the header and serves JSON (200); either way it must answer and stay live.
-# Uses SBI_Request headers override — unlocked by the new generic SBI message.
+# Uses the SBI_Request headers override to set the Accept header.
 
 kind: flow
 name: udm_sbi_accept_not_acceptable

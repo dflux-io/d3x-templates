@@ -1,7 +1,7 @@
 # Nudm_UECM AMF 3GPP-access Get (register-then-get) — compliance (multi-step).
 # 3GPP TS 29.503 §6.2.3.4 (GET /nudm-uecm/v1/{ueId}/registrations/amf-3gpp-access).
 # PUT to establish the registration precondition, then GET it back. Both legs
-# via SBI_Request — unlocked by the new generic SBI message.
+# via SBI_Request.
 
 kind: flow
 name: udm_uecm_amf_3gpp_get_ok

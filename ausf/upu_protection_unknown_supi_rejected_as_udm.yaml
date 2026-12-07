@@ -6,12 +6,11 @@
 # THE UDM VARIANT. TS 29.509 §4.1 makes the UDM the consumer of
 # Nausf_UPUProtection, so an AUSF that checks the caller's NF type answers any
 # other consumer 403 before it looks the SUPI up. This copy sends through the
-# `ausf_udm` binding, which a config gives a UDM credential
-# (tinycore/deploy/lab/config/lab-pentest-sbi.yaml), so the probe reaches the
-# unknown-SUPI check. It asserts the 404 that check answers: a 403 from the
-# NF-type guard (the plain flow's answer to a rogue AMF) no longer passes here.
-# The plain flow (peer `ausf`, any 4xx) stays in ausf-security, which also runs
-# against cores with no OAuth2. Keep the two in step.
+# `ausf_udm` binding, which a config gives a UDM credential, so the probe
+# reaches the unknown-SUPI check. It asserts the 404 that check answers: a 403
+# from the NF-type guard (the plain flow's answer to a rogue AMF) does not pass
+# here. The plain flow (peer `ausf`, any 4xx) stays in ausf-security, which also
+# runs against an AUSF that does not use OAuth2. Keep the two in step.
 
 kind: flow
 name: ausf_upu_protection_unknown_supi_rejected_as_udm

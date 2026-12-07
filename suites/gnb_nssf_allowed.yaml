@@ -1,12 +1,11 @@
 # gNB registration with NSSF-derived Allowed NSSAI content check.
 #
-# Drives registration_nssf_allowed against the full docker lab with NSSF up.
-# Empty expected-fail list — the single step must pass. Wired as
-# 09-nssf-allowed in scripts/e2e-gnb-run.sh.
+# Drives registration_nssf_allowed against a full core with the NSSF up.
+# Empty expected-fail list: the single step must pass.
 #
 # Run:
 #   ./bin/rk run-suite -suite gnb-nssf-allowed \
-#       -templates <templates-dir> -c <lab-gnb.yaml> -s <subscribers.yaml> -trace
+#       -templates <templates-dir> -c <config>.yaml -s <subscribers>.yaml -trace
 
 kind: suite
 name: gnb-nssf-allowed
