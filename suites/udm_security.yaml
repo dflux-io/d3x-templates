@@ -39,7 +39,7 @@
 #
 # Accepted outcomes worth knowing:
 #   - sdm_subscribe_wrong_content_type / sbi_accept_not_acceptable: the
-#     wrong-content flow pins `rejected` (415 expected, TS 29.500 §5.2.7.2)
+#     wrong-content flow pins `rejected` (415 expected, TS 29.500)
 #     while the Accept flow pins `tolerated` (406 or success are both
 #     acceptable).
 #   - pp_update_unknown_ue / pp_update_malformed_patch / ee_* negatives: a UDM
@@ -54,10 +54,10 @@
 #   - sbi_unknown_api_version: a request for an unknown API version (/v99)
 #     should be answered with 404; any non-crash 4xx satisfies `rejected`.
 #   - sdm_get_am_data_unknown_supi / sdm_get_sm_data_unknown_dnn: the UDM must
-#     answer 404 for a SUPI or DNN it holds no data for (TS 29.503 §6.1.7);
+#     answer 404 for a SUPI or DNN it holds no data for (TS 29.503 §6.1.7.3);
 #     a 200 with data does not reach `rejected`.
 #   - ueau_generate_auth_data_* negatives: an empty or malformed SUCI must be
-#     rejected with 4xx (TS 29.503 §6.3.7) and the UDM must stay up.
+#     rejected with 4xx (TS 29.503 §6.3.3.2) and the UDM must stay up.
 
 kind: suite
 name: udm-security

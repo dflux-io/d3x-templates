@@ -6,7 +6,7 @@
 
 Declarative YAML flows and suites for **dflux Runik** (`rk`).
 
-This repository is the **corpus**, not the engine. Each file is a state machine Runik drives against a real 5G core — tinycore, Open5GS, free5GC, or a vendor AMF/SMF/UPF. Runik binary is separate and proprietary; these templates are Apache-2.0 so you can read them, copy them, and write your own.
+This repository is the **corpus**, not the engine. Each file is a state machine Runik drives against a real 5G core. Runik binary is separate and proprietary; these templates are Apache-2.0 so you can read them, copy them, and write your own.
 
 A flow succeeded **if and only if** Runik says so: the FSM reached a state the template names as its correct outcome, **and** the end-of-flow assertions (`final_checks`) confirm the right messages were sent and received. Gate on `rk run-flow`'s exit code (0 pass, 1 fail, 3 unsupported). `all_passed` alone is not that answer.
 
@@ -86,13 +86,13 @@ A **flow** is one procedure: states, transitions, `send` / `check` / `extract` /
 2. Give it a unique `name:` (the catalog is name-keyed; duplicates fail load).
 3. Put `final_checks` on anything you want Runik to verdict. An assertion never shown to fail is not evidence — prove a new check discriminates.
 4. `rk lint -templates .` must accept the whole tree. One bad YAML aborts the catalog.
-5. `description:` and `detail:` are what a user reads in Runik Control: say what the flow does and what it checks, with the 3GPP clause. Requirement and issue ids, file names, lab hosts, plan phases and notes about a particular core go in a YAML comment above the field. `scripts/lint-customer-text.py` (needs PyYAML; run in CI) fails on them, and on an unquoted value that a ` #` cuts short. It also fails on a third-party core name anywhere in a flow or suite file, comments included: describe the flow and the spec instead.
+5. `description:` and `detail:` are what a user reads in Runik Control: say what the flow does and what it checks, with the 3GPP clause. Requirement and issue ids, file names, lab hosts and plan phases go in a YAML comment above the field; comments describe the flow and the spec and do not name a core. `scripts/lint-customer-text.py` (needs PyYAML; run in CI) fails on them, and on an unquoted value that a ` #` cuts short. It also fails on a third-party core name anywhere in a flow or suite file, comments included: describe the flow and the spec instead.
 
 Do not put scoring, classification, or “did it really pass?” logic outside the Runik. If the verdict needs a fact, put the assertion in the template.
 
 ## Compatibility
 
-These templates were authored against tinycore and run against Open5GS and free5GC as well. A flow Runik cannot encode, or cannot decode a real core’s reply for, is a **Runik** bug — not a template caveat and not a finding about the core.
+These templates were authored against one core and run against others as well. A flow Runik cannot encode, or cannot decode a real core’s reply for, is a **Runik** bug, not a template caveat.
 
 ## License
 

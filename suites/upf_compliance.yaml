@@ -35,7 +35,7 @@
 #
 # Expected outcomes worth knowing:
 #   - pfcp_association_update: asserts Cause "Request accepted" on the PFCP
-#     Association Update Response (TS 29.244 §6.2.7). With no answer the step
+#     Association Update Response (TS 29.244). With no answer the step
 #     times out.
 #   - pfcp_session_establish: sends a rule-bearing Create PDR/FAR set and
 #     expects Cause "Request accepted". A UPF that finds an IE in the request
@@ -44,7 +44,7 @@
 #   - pfcp_session_modify / pfcp_session_delete: each self-establishes first,
 #     so read them together with the establish result.
 #   - cleanup (association_release): asserts the PFCP Association Release
-#     Response (TS 29.244 §6.2.8). With no answer the step times out.
+#     Response (TS 29.244). With no answer the step times out.
 #
 # NOT included here (situational / negative — see upf_security.yaml):
 #   the stray-heartbeat, missing-IE, no-association and unknown-rule probes.

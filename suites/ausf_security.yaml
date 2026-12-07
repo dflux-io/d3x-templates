@@ -34,7 +34,7 @@
 #     accept the ~2MB body or close the connection; the flow passes as long as
 #     the AUSF reacts gracefully and stays up. A crash or hang fails the step.
 #   - ausf_ueauth_unsupported_media_type_rejected: expects 415 for a
-#     text/plain Content-Type (TS 29.500 §5.2.7.2).
+#     text/plain Content-Type (TS 29.509 §6.1.7.3).
 #   - ausf_ueauth_stale_ctx_liveness_rejected (chained): initiate -> DELETE
 #     confirmation -> PUT confirmation on the now-stale ctx. If the AUSF does
 #     not offer DELETE on the confirmation sub-resource, the flow cannot set up
