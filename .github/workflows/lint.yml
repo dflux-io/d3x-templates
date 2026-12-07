@@ -49,6 +49,7 @@ jobs:
       - name: Install rk
         run: |
           curl -fsSL https://get.dflux.io/runik/install.sh -o "$RUNNER_TEMP/install-rk.sh"
+          mkdir -p "$RUNNER_TEMP/bin"
           D3X_INSTALL_DIR="$RUNNER_TEMP/bin" sh "$RUNNER_TEMP/install-rk.sh"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: rk lint -templates .
