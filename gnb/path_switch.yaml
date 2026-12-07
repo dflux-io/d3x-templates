@@ -218,7 +218,7 @@ any_state_transitions:
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
-  - name: the flow reached `path_switch_acknowledged` — the terminal this row claims
+  - name: the flow reached `path_switch_acknowledged` — the terminal this flow claims
     metric: final_state_counts.path_switch_acknowledged
     op: equals
     value: 1

@@ -125,11 +125,11 @@ final_states:
 unsupported_states:
   - state: old_session_survived
     reason: >-
-      REG-374, verbatim: "A core that instead answers with a resource setup or an
-      establishment accept has not implemented the Request type IE and the row is
-      UNDECIDED on that core, not failed" (TS 24.501 §6.4.1.6 d) — without the Request
+      A core that instead answers with a resource setup or an establishment accept
+      has not implemented the Request type IE, and the flow is UNDECIDED on that core,
+      not failed (TS 24.501 §6.4.1.6 d) — without the Request
       type IE the core cannot distinguish this probe from an ordinary establishment, so
-      the question the row asks was never put to it)
+      the question the flow asks was never put to it)
 
 states:
   idle:
@@ -334,7 +334,7 @@ any_state_transitions:
 # WHAT THIS FLOW CLAIMS (positive, expected terminal `old_session_gone`): after the UE
 # context release and a fresh initial registration, a PDUSessionEstablishmentRequest
 # with request type 'existing PDU session' for the old PDU session ID is answered EITHER
-# with a PDUSessionEstablishmentReject carrying 5GSM cause #54 (TS 24.501 §6.4.1.7 d):
+# with a PDUSessionEstablishmentReject carrying 5GSM cause #54 (TS 24.501 §6.4.1.6 d):
 # the SMF holds no information about that PDU session) OR with a DLNASTransport
 # returning the unforwarded 5GSM message, the PDU session ID IE set to that id and 5GMM
 # cause #90 (TS 24.501 §5.4.5.2.5 a) 3) with §5.4.5.3.1 case e): the AMF holds no

@@ -24,7 +24,7 @@
 
 kind: flow
 name: registration_nssf_allowed
-description: Registration + assert Registration Accept Allowed NSSAI matches NSSF plan (2 slices)
+description: Registration + assert Registration Accept Allowed NSSAI matches the NSSF plan
 category: functional
 type: client
 protocol: ngap

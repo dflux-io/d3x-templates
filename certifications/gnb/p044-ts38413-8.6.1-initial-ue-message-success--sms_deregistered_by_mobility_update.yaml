@@ -212,7 +212,7 @@ states:
           message: SMSSubmit
           params:
             destination: "19995550123"
-            text: "d3x REG-607 submit after SMS de-registration"
+            text: "submit after SMS de-registration"
 
   wait_sms_silence:
     on_timeout:
@@ -265,7 +265,7 @@ any_state_transitions:
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
-  - name: the flow reached `sms_deregistered` — the terminal this row claims
+  - name: the flow reached `sms_deregistered` — the terminal this flow claims
     metric: final_state_counts.sms_deregistered
     op: equals
     value: 1

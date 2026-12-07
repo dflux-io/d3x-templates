@@ -74,7 +74,7 @@ detail: |
 
   A core that serves a single data network answers the second request with a
   PDU SESSION ESTABLISHMENT REJECT (or with a session on the same DNN); both
-  land on the failure terminal, which is the finding this row exists to make.
+  land on the failure terminal, which is the finding this flow exists to make.
 category: functional
 type: client
 protocol: ngap

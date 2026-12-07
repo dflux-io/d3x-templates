@@ -127,7 +127,7 @@ any_state_transitions:
 # Counts below are derived from this FSM's own transitions and from the clauses named
 # above.
 final_checks:
-  - name: the flow reached `rejected` — the terminal this row claims
+  - name: the flow reached `rejected` — the terminal this flow claims
     metric: final_state_counts.rejected
     op: equals
     value: 1

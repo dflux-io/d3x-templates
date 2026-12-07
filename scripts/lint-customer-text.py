@@ -10,8 +10,9 @@ The repository is public, so its comments are read too. A comment describes
 the flow and the spec: what is sent, what the clause requires, which outcomes
 the assertions accept and why. It carries no requirement or ticket id, no
 issue number, no file or path of a private source tree, no lab reference, no
-dated result, no to-do marker and no plan phase. A third-party core is not
-named anywhere in a flow or suite file.
+dated result, no to-do marker and no plan phase. The same holds for the names
+of `final_checks` and the reasons of `unsupported_states`, which a report
+shows. A third-party core is not named anywhere in a flow or suite file.
 
 Usage: scripts/lint-customer-text.py [DIR]   (default: the repository root)
 Exit status: 0 clean, 1 a field breaks a rule, 2 a file does not parse.
@@ -88,6 +89,16 @@ def fields(doc):
             yield f"steps[{i}].description", None, step["description"]
 
 
+def report_fields(doc):
+    """(label, value) of the values a report shows: check names and reasons."""
+    for i, c in enumerate(doc.get("final_checks") or []):
+        if isinstance(c, dict) and isinstance(c.get("name"), str):
+            yield f"final_checks[{i}].name", c["name"]
+    for i, u in enumerate(doc.get("unsupported_states") or []):
+        if isinstance(u, dict) and isinstance(u.get("reason"), str):
+            yield f"unsupported_states[{i}].reason", u["reason"]
+
+
 def line_of(lines, key):
     for n, l in enumerate(lines, 1):
         if l.startswith(key + ":"):
@@ -129,6 +140,11 @@ def main():
                     m = rx.search(value)
                     if m:
                         problems.append(f'{where}: {label} carries {what}: "{m.group(0).strip()}"')
+            for label, value in report_fields(doc):
+                for what, rx in COMMENT_RULES:
+                    m = rx.search(value)
+                    if m:
+                        comments.append(f'{rel}: {label} carries {what}: "{m.group(0).strip()}"')
         # A plain (unquoted) one-line value is cut at " #": the rest is a YAML
         # comment, so the reader sees half a sentence ("... cause").
         for n, l in enumerate(lines, 1):

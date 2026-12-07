@@ -160,7 +160,7 @@ states:
           message: SMSSubmit
           params:
             destination: "19995550123"
-            text: "d3x REG-622 unauthorised submit"
+            text: "unauthorised submit"
 
   # (2) + (3). The check runs on the way in and proves the CP-DATA was really
   # encoded; the six transitions are the flow's assertion.
@@ -224,7 +224,7 @@ any_state_transitions:
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
-  - name: the flow reached `sms_aborted` — the terminal this row claims
+  - name: the flow reached `sms_aborted` — the terminal this flow claims
     metric: final_state_counts.sms_aborted
     op: equals
     value: 1

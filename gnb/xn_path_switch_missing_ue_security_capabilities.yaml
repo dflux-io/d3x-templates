@@ -50,7 +50,7 @@ detail: |
   A PATH SWITCH REQUEST ACKNOWLEDGE is accepted only if it carries a Security
   Context IE and the UE Security Capabilities the AMF has stored for this UE
   (0xFE00 in each NR bitmap — the algorithms the UE advertised at
-  registration); an empty or null-algorithm echo fails the row. A PATH SWITCH
+  registration); an empty or null-algorithm echo fails the flow. A PATH SWITCH
   REQUEST FAILURE or an ERROR INDICATION is also a conformant answer and has
   its own terminal. A timeout is a failure.
 category: robustness

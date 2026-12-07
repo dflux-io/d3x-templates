@@ -37,13 +37,13 @@ detail: |
   Tolerance is a design goal: this flow must never block suite teardown, so a
   missing reaction always resolves on a timer rather than hanging. What it does
   NOT do is call a missing reaction a success. There are two non-failure
-  terminals and the difference between them is the row's whole finding:
+  terminals and the difference between them is the flow's whole finding:
 
     clean     — the AMF ANSWERED the de-registration: a DEREGISTRATION ACCEPT
                 and/or a UE CONTEXT RELEASE COMMAND arrived. Every route to this
                 terminal runs through one of those two messages.
     unproven  — nothing arrived in the window. The cleanup completed, the suite
-                proceeds, and the row reports that it proved nothing.
+                proceeds, and the flow reports that it proved nothing.
 
   Sequence: register (auth, security, context setup) -> send
   PDUSessionReleaseRequest and wait briefly for a PDUSessionReleaseCommand

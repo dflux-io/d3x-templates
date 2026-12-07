@@ -25,7 +25,7 @@
 
 kind: flow
 name: npcf_uepolicy_crud_ok
-description: POST policies with uePolReq (201+Location) → the removed /deliver seam is unrouted (404) → DELETE (204) — Npcf_UEPolicyControl SBI round-trip
+description: POST policies with uePolReq (201+Location) → POST to the unrouted /deliver path is refused (404) → DELETE (204) — Npcf_UEPolicyControl SBI round-trip
 category: functional
 type: client
 protocol: sbi

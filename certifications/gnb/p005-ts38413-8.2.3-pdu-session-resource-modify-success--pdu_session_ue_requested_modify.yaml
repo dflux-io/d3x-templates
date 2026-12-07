@@ -265,7 +265,7 @@ any_state_transitions:
 # not fail the reject path. checks_total is a FLOOR: the reject path runs 9 checks
 # (5 on the way to the probe, 4 on the reject) and the command path runs 11.
 final_checks:
-  - name: the flow reached `modified` (REG-350 command) or `modification_rejected` (cause #32)
+  - name: the flow reached `modified` (a modification command) or `modification_rejected` (cause #32)
     metric: final_state_counts.modified
     op: equals
     value: 1

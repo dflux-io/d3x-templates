@@ -291,7 +291,7 @@ any_state_transitions:
 final_checks:
   # PER UE: a `value` beside `value_metric: flows_started` is a multiplier, so each
   # count below is per UE and the block holds for one UE and for a fleet alike.
-  - name: the flow reached `rejected` — the terminal this row claims
+  - name: the flow reached `rejected` — the terminal this flow claims
     metric: final_state_counts.rejected
     op: equals
     value: 1
