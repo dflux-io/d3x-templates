@@ -102,7 +102,7 @@
 #      crossing it. That is what carries the positive.
 #
 # NOT ASSERTED: "no accompanying PDU session reactivation result error cause
-# IE". The decoder does not model that IE (IEI 0x72), so any check naming it
+# IE". Runik does not decode that IE (IEI 0x72), so any check naming it
 # would resolve to <missing> and pass vacuously.
 #
 # ============================================================================
@@ -254,18 +254,15 @@ states:
             message: ServiceRequestNasContainer
             params:
               uplink_data_status_psi: "1"
-              # ENUM SVC_TYPE_DATA = 2, and the enum is NOT the wire value.
-              # proto/nas5g/enums.go: SVC_TYPE_NONE=0, SVC_TYPE_SIGNALLING=1,
-              # SVC_TYPE_DATA=2; svcTypeToWire returns 0x00 for anything <=
-              # SVC_TYPE_NONE, so the `0` this line used to carry reached the
-              # wire as 0000 = SIGNALLING while its comment claimed "DATA". TS
-              # 24.501 §5.6.1.2.1 b) requires "the service type IE in the
-              # SERVICE REQUEST message shall be set to 'data'" for the case
-              # this row stages, so the probe was non-conformant in the one
-              # field the AMF branches on. The enricher's own default was
-              # already SVC_TYPE_DATA; this states it rather than relying on it.
+              # 2 = data, and the parameter is NOT the wire value: 0 = none,
+              # 1 = signalling, 2 = data, and Runik subtracts one when it
+              # encodes, so 2 reaches the wire as 0001 = "data". TS 24.501
+              # §5.6.1.2.1 b) requires "the service type IE in the SERVICE
+              # REQUEST message shall be set to 'data'" for the case this flow
+              # stages, and it is the one field the AMF branches on. Data is
+              # also Runik's default; this states it rather than relying on it.
               service_type: 2
-      # Some AMFs reallocate the GUTI on the way to idle; absorb it and keep
+      # The AMF may reallocate the GUTI on the way to idle; absorb it and keep
       # waiting for the release command rather than failing on an unrelated
       # downlink.
       - event: NASDownlinkTransport.ConfigurationUpdateCommand
@@ -297,9 +294,9 @@ states:
           # THE N2 HALF, read out of THIS message. PDU Session Resource Setup
           # List CxtReq, TS 38.413 §9.2.2.1.
           - { type: check, field: pdu_session_resource_setup_list_cxt_req.0.pdu_session_id, op: equals, expected: 1 }
-          # `greater_than 0`, never `not_empty`: not_empty is `value != 0.0`
-          # against an interface holding a uint32, which is TRUE for zero and
-          # would pass on the one value TS 29.281 §5.1 forbids.
+          # `greater_than 0`, never `not_empty`: `not_empty` on this numeric
+          # field does not fail on zero, so it would pass on the one value
+          # TS 29.281 §5.1 forbids.
           - { type: check, field: pdu_session_resource_setup_list_cxt_req.0.pdu_session.connection_info.remote_teid, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - { type: send, message: InitialContextSetupResponse }
@@ -311,13 +308,12 @@ states:
         actions:
           - { type: check, field: nas.pdu_session_reactivation_result, op: ie_present }
           - { type: check, field: nas.pdu_session_reactivation_result.psi_1, op: equals, expected: 0 }
-      # REORDER SAFETY, and it is not hypothetical — TestFlowsAreNotReorderExposed
-      # caught this state the moment carrier two was split out. The EventBus does
-      # not preserve per-UE RX order, so with the accept on N1 and the N2 setup as
-      # a second frame the bus is free to present them the other way round. In
-      # that order the setup arrives while the FSM is still here, is not consumed,
-      # and is GONE — the row then waits out its timeout for a message it threw
-      # away and reds for a harness reason wearing a core's clothes. Same N2
+      # REORDER SAFETY. Runik does not guarantee per-UE receive order across
+      # frames, so with the accept on N1 and the N2 setup as a second frame the
+      # two may be presented the other way round. In that order the setup
+      # arrives while the FSM is still here. Without this transition it would
+      # not be consumed and would be GONE, and the flow would wait out its
+      # timeout and fail for a reason that has nothing to do with the core. Same N2
       # assertions, reached from the other order; wait_service_accept then waits
       # for the accept itself.
       - event: PDUSessionResourceSetupRequest
@@ -347,7 +343,7 @@ states:
           # the trace says WHICH refusal, not just "not accepted".
           - { type: check, field: nas.gmm_cause, op: not_empty }
 
-  # Reached only when the bus delivered the N2 setup FIRST. The N2 half is
+  # Reached only when Runik delivered the N2 setup FIRST. The N2 half is
   # already asserted and answered; §5.6.1.4.1 completion still requires the
   # SERVICE ACCEPT, so the N1 half is asserted here with the same two checks.
   wait_service_accept:
@@ -385,9 +381,8 @@ states:
         actions:
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
           # The re-signalled CN tunnel endpoint. `greater_than 0`, never
-          # `not_empty`: not_empty is `value != 0.0` against an interface
-          # holding a uint32, which is TRUE for zero and would pass on the one
-          # value TS 29.281 §5.1 forbids.
+          # `not_empty`: `not_empty` on this numeric field does not fail on
+          # zero, so it would pass on the one value TS 29.281 §5.1 forbids.
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.connection_info.remote_teid, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - type: send
@@ -396,7 +391,7 @@ states:
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
           - type: uplane_start
       # ...or in a context setup carrying no NAS at all, which is a distinct
-      # event string (the resolver appends the NAS type only when there is one).
+      # event string (Runik appends the NAS type only when there is one).
       # Same two assertions, read out of the CxtReq list.
       - event: InitialContextSetupRequest
         target: uplane_after_reactivation
@@ -407,8 +402,8 @@ states:
           - { type: send, message: InitialContextSetupResponse }
           - type: uplane_start
 
-  # WINDOW TWO — the row's n3 half. Driven against the UPF TEID taken off the
-  # SECOND setup request, on a fresh teidStats.
+  # WINDOW TWO: the N3 half of the claim. Driven against the UPF TEID taken
+  # off the SECOND setup request, with fresh counters.
   uplane_after_reactivation:
     on_timeout: { duration: 12s, target: failed }
     transitions:
@@ -417,7 +412,7 @@ states:
         actions:
           - { type: check, field: ue.UplaneReport, op: not_empty }
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
-          # ---- THE ROW. TS 24.501 §5.6.1.4.1 a) / TS 23.502 §4.2.3.2: the
+          # ---- THE CLAIM. TS 24.501 §5.6.1.4.1 a) / TS 23.502 §4.2.3.2: the
           # user-plane resources are RE-ESTABLISHED, and a re-established
           # tunnel is one that carries packets. ----
           - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
@@ -426,27 +421,27 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-201 (positive, expected_terminal:
-# user_plane_reactivated) — PDUSessionResourceSetupRequest (or
+# THE CLAIM (positive, expected terminal: user_plane_reactivated):
+# PDUSessionResourceSetupRequest (or
 # InitialContextSetupRequest carrying the PDU session list) received on N2 with a
 # downlink GTP-U TEID, and the SERVICE ACCEPT carries a PDU session reactivation result
 # IE whose bit for the requested session is 0 with no accompanying PDU session
 # reactivation result error cause IE. Per TS 24.501 table 9.11.3.42.1, 0 is
 # 'establishment of user-plane resource of the PDU session is successful' and 1 is the
 # FAILURE code; because 0 is also the value for 'not requested', the bit alone is not
-# the positive — the IE's presence carries the claim that the container was read, and
+# the positive: the IE's presence carries the claim that the container was read, and
 # the N2 setup with its TEID carries the claim that the tunnel came back
 #
-# REG-201: the N2 setup with a downlink GTP-U TEID, and a PDU session reactivation
+# In short: the N2 setup with a downlink GTP-U TEID, and a PDU session reactivation
 # result IE in the SERVICE ACCEPT whose bit for the requested session is 0 with no
 # accompanying error cause IE. `user_plane_reactivated` is reached only after the user-
 # plane leg completes; `service_rejected` is a SERVICE REJECT.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

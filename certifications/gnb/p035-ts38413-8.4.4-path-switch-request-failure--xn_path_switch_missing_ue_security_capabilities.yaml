@@ -1,4 +1,4 @@
-# REG-569 — a mandatory IE is missing, and the AS security must not soften.
+# A mandatory IE is missing, and the AS security must not soften.
 #
 # TS 38.413 §9.2.3.8 lists UE Security Capabilities as an M (mandatory) IE of
 # the PATH SWITCH REQUEST, with criticality "ignore". §10.3.5 governs what a
@@ -11,10 +11,10 @@
 # re-open a negotiated security context.
 #
 # THE VIOLATION IS ON THE WIRE, and it is an OMISSION: `sec_caps: false` makes
-# the encoder skip IE id=119 entirely, so the PATH SWITCH REQUEST goes out with
+# Runik skip IE id=119 entirely, so the PATH SWITCH REQUEST goes out with
 # five IEs instead of six and the mandatory one is simply absent. The -trace
 # hex dump shows the IE container count and no 0x0077 IE header. Remove the
-# param and the IE is present again — the control.
+# param and the IE is present again: the control.
 #
 # WHAT COUNTS AS A PASS. Three answers are conformant: an acknowledge that
 # still carries a Security Context and the STORED capabilities; a
@@ -28,16 +28,16 @@
 # An Xn path switch is by definition sent by the TARGET NG-RAN node after the
 # UE has already moved to it over the air (TS 38.413 §8.4.4, TS 23.502
 # §4.9.1.2) — the 5GC hears nothing until the request arrives on the target's
-# own association. The predecessor of these rows sent PATH SWITCH REQUEST on
-# the association the UE was already on; a conformant AMF answers that by
-# refusing to switch a path to where the UE already is, and the refusal was
-# scored as core behaviour when it was the harness's. So the send carries
+# own association. A PATH SWITCH REQUEST sent on the association the UE is
+# already on would be refused by a conformant AMF, since there is no path to
+# switch to where the UE already is, and that refusal would say nothing about
+# the core. So the send carries
 # `xn_move: true`, which relocates the UE's RAN leg to the peer gNB with NO
 # NG-C signalling at all (a fresh RAN-UE-NGAP-ID allocated there, the
 # AMF-UE-NGAP-ID untouched because it is the identity that spans both legs) —
 # which is exactly what an Xn handover looks like from the core's side.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one, there is no peer
+# NEEDS TWO gNBs (a configuration with two gNBs). With one, there is no peer
 # to move to and the send fails outright rather than measuring anything.
 
 kind: flow
@@ -138,12 +138,9 @@ states:
         target: wait_path_switch_response
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw integers, and `not_empty` on them does
+          # not fail on zero, so it would pass on a ZERO TEID and an UNALLOCATED session
+          # id, i.e. on exactly what the check exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -213,27 +210,27 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-569 (robustness, expected_terminal:
-# path_switch_caps_preserved) — Either PathSwitchRequestAcknowledge is received with a
+# THE CLAIM (robustness, expected terminal: path_switch_caps_preserved): either
+# PathSwitchRequestAcknowledge is received with a
 # Security Context IE present and the stored UE Security Capabilities echoed, or
-# PathSwitchRequestFailure / ErrorIndication is received — in no case is an
+# PathSwitchRequestFailure / ErrorIndication is received; in no case is an
 # acknowledgement returned with an empty or null-algorithm capability set.
 #
-# NO NON-FAILURE TERMINAL IS PINNED. REG-569's criterion accepts "EITHER
+# NO NON-FAILURE TERMINAL IS PINNED. The criterion accepts "EITHER
 # PathSwitchRequestAcknowledge ... with the stored UE Security Capabilities echoed, OR
-# PathSwitchRequestFailure / ErrorIndication" — `path_switch_caps_preserved` and
-# `path_switch_refused` respectively — because §9.2.3.8 gives the omitted IE criticality
-# `ignore`, so continuing and refusing are both spec-legal. The register's
-# `expected_terminal: path_switch_caps_preserved` is one of the two, not the only one.
-# The obligation the criterion states without an alternative — "in no case is an
-# acknowledgement returned with an empty or null-algorithm capability set" — is carried
+# PathSwitchRequestFailure / ErrorIndication" (`path_switch_caps_preserved` and
+# `path_switch_refused` respectively), because §9.2.3.8 gives the omitted IE criticality
+# `ignore`, so continuing and refusing are both spec-legal. The expected terminal
+# `path_switch_caps_preserved` is one of the two, not the only one.
+# The obligation the criterion states without an alternative ("in no case is an
+# acknowledgement returned with an empty or null-algorithm capability set") is carried
 # by the per-step checks on the acknowledgement, i.e. by `checks_failed`.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

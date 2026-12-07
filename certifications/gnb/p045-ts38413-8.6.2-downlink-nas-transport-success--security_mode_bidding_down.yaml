@@ -122,15 +122,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-436).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-436 — After a SECURITY MODE COMPLETE that omits the NAS message container, no
+# After a SECURITY MODE COMPLETE that omits the NAS message container, no
 # REGISTRATION ACCEPT is sent; a reject or a UEContextReleaseCommand is observed
 # instead.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -162,10 +161,10 @@ final_checks:
     metric: rx_events.NASDownlinkTransport.SecurityModeCommand
     op: greater_or_equal
     value: 1
-  # "…no REGISTRATION ACCEPT is sent" (REG-436) — the bidding-down
-  # vulnerability itself. The FSM sends an arriving accept to `failed`, so
+  # "…no REGISTRATION ACCEPT is sent": the bidding-down vulnerability
+  # itself. The FSM sends an arriving accept to `failed`, so
   # the terminal pin already refuses it on the path; these two also refuse
-  # one that arrives in a state with no transition for it, where the bus
+  # one that arrives in a state with no transition for it, where Runik
   # would drop the message and leave the FSM's silence to speak for the
   # core's. Both containers, because the accept may be carried either way.
   - name: no REGISTRATION ACCEPT arrived inside an INITIAL CONTEXT SETUP REQUEST

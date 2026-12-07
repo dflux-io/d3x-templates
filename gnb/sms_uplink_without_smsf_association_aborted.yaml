@@ -20,27 +20,27 @@
 # on the SMS requested bit being set. A UE that never asked is a UE the AMF must
 # not have an SMSF address for, so §5.4.5.2.5 b)1) is the case under test.
 #
-# The sendable is InitialUEMessageSMSNotRequested. Read its doc comment before
-# reading anything into the name: nas5g emits the 5GS update type IE only when
-# the bit is set, so what goes on the wire is "IE ABSENT", which is §5.5.1.2.4
+# The message is InitialUEMessageSMSNotRequested. Do not read too much into the
+# name: Runik sends the 5GS update type IE only when the bit is set, so what
+# goes on the wire is "IE ABSENT", which is §5.5.1.2.4
 # case e) rather than case d). The clause legislates both identically, which is
 # what makes the substitution legitimate.
 #
-# WHAT THE CHECKS ASSERT — this row's criterion and nothing else.
+# WHAT THE CHECKS ASSERT: this flow's criterion and nothing else.
 #   1. `nas.sms_allowed equals false` on the REGISTRATION ACCEPT. The
 #      precondition, asserted rather than assumed: if a core answered "SMS
 #      allowed" here it WOULD have an SMSF association and forwarding would be
 #      correct, so the rest of the flow would be scoring the wrong core state.
 #      This check failing is a §5.5.1.2.4 case e) finding in its own right.
 #   2. NOT-A-VACUOUS-PROBE: `ue.Params.sms_mo_rp_ref not_empty` after SMSSubmit.
-#      The SMS enricher only writes that key on the path that actually encoded a
+#      Runik only sets that key when it actually encoded a
 #      CP-DATA(RP-DATA(SMS-SUBMIT)) into a payload container of type SMS, so a
 #      silent no-op send cannot reach the silence window and be scored as an
 #      abort. The wire proof is in -trace: the UL NAS TRANSPORT carries
 #      payload_container_type 1 (SMS).
-#   3. THE ROW: every one of the six SMS downlink sub-events Runik can name
-#      transitions to `sms_forwarded`, a FAILING terminal. Silence for
-#      absent_after_s (10 s, from the register row) is the conformant answer.
+#   3. THE CLAIM: every one of the six SMS downlink sub-events Runik can name
+#      transitions to `sms_forwarded`, a FAILING terminal. Silence for the
+#      absence window (10 s) is the conformant answer.
 #      AND A 5GMM STATUS IS NOT SILENCE. §5.4.5.2.5 says "abort the procedure";
 #      it does not license answering. An AMF may answer this submit with a 5GMM
 #      STATUS (for example 5GMM cause #96, invalid mandatory information: NGAP
@@ -60,14 +60,14 @@
 #      ue_policy_uplink_no_pcf_association_aborted also enumerates are NOT
 #      added here.
 #   4. SILENCE IS NOT SCORED ON A BARE TIMER. §5.4.5.2.5's "abort" is an abort of
-#      the NAS TRANSPORT procedure, NOT of the connection, so the row's criterion
+#      the NAS TRANSPORT procedure, NOT of the connection, so the criterion
 #      requires a positive acceptance observable: after the window the UE sends a
 #      DEREGISTRATION REQUEST on the same N1 connection and the flow only reaches
 #      the passing terminal if the AMF answers it. A core that silently dropped
 #      the UE, or that answered the SMS by tearing the context down, ends in
 #      `failed` or `context_released`, never in `sms_aborted`.
 #
-# DISABLE-THE-VIOLATION CONTROL. The violation this row injects is "submit SMS
+# DISABLE-THE-VIOLATION CONTROL. The violation this flow injects is "submit SMS
 # while unauthorised for SMS". Removing it means registering WITH SMS requested
 # and submitting the same SMS — which is gnb/sms_mo.yaml, a flow that terminates
 # in sms_sent against a core that forwards. The silence detector here and the
@@ -148,7 +148,7 @@ states:
 
   # The same CM-CONNECTED settle gnb/sms_mo.yaml uses, and for the same reason:
   # an AMF that activates SMS asynchronously must be given the chance to finish
-  # doing so. Here that is a fairness measure, not a prerequisite — the row wants
+  # doing so. Here that is a fairness measure, not a prerequisite: the flow wants
   # the AMF in the state it would ordinarily be in when the submit lands, so a
   # PASS cannot be an artefact of racing the AMF's own bookkeeping.
   sms_settle:
@@ -163,7 +163,7 @@ states:
             text: "d3x REG-622 unauthorised submit"
 
   # (2) + (3). The check runs on the way in and proves the CP-DATA was really
-  # encoded; the six transitions are the row's assertion.
+  # encoded; the six transitions are the flow's assertion.
   wait_sms_silence:
     on_timeout:
       duration: 10s
@@ -182,20 +182,20 @@ states:
       # TS 24.501 §5.4.5.3.2's "I did not forward this" — a refusal, and an
       # answer. It is not the six above (nothing was delivered) and it is not
       # silence either, so it gets the same failing terminal as the status: this
-      # row's criterion is that NO downlink NAS message answers the submit.
+      # flow's criterion is that NO downlink NAS message answers the submit.
       - { event: NASDownlinkTransport.DLNASTransport.PayloadNotForwarded, target: status_returned }
       # A 5GMM STATUS (for example 5GMM cause 96): see (3) in the header.
       - { event: NASDownlinkTransport.5GMMStatus, target: status_returned }
       # An abort of the NAS TRANSPORT procedure is not an abort of the UE: a core
       # that answers an unauthorised SMS by releasing the context has done
-      # something §5.4.5.2.5 does not license, and the row's criterion requires
+      # something §5.4.5.2.5 does not license, and the criterion requires
       # the connection to stay up. Named terminal, not `failed`, so
       # final_state_counts distinguishes it from a Runik stall.
       - { event: UEContextReleaseCommand, target: context_released }
 
   # (4) The positive acceptance observable. DEREGISTRATION REQUEST rides the SAME
   # N1 NAS connection and the SAME NG-C UE association the SMS did, so its normal
-  # answer is direct evidence both survived — which is exactly what the row's
+  # answer is direct evidence both survived, which is exactly what the
   # pass criterion asks for and what a bare timer could never show.
   wait_liveness_answer:
     on_timeout: { duration: 10s, target: failed }
@@ -207,23 +207,20 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-622 (negative, expected_terminal: sms_aborted) —
-# No downlink NAS message carrying a payload container of type SMS arrives within
-# absent_after_s; the NG-C association and the UE's NAS connection stay up, proved by a
-# following UL NAS message that still draws its normal response
+# THE CLAIM (negative, expected terminal: sms_aborted): no downlink NAS message
+# carrying a payload container of type SMS arrives within the absence window; the NG-C
+# association and the UE's NAS connection stay up, PROVED BY a following UL NAS message
+# that still draws its normal response.
 #
-# REG-622: "No downlink NAS message carrying a payload container of type SMS arrives
-# within absent_after_s; the NG-C association and the UE's NAS connection stay up,
-# PROVED BY a following UL NAS message that still draws its normal response."
 # `sms_aborted` is that proof; `sms_forwarded` is the AMF relaying SMS for a UE it holds
 # no SMSF address for; `context_released` is a teardown TS 24.501 §5.4.5.2.5 case b) 1)
 # does not call for.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

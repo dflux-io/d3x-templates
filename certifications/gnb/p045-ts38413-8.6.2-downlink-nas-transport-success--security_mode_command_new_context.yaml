@@ -25,12 +25,11 @@
 #
 # WHY nas.security.* AND NOT nas.header.security_header_type
 # ----------------------------------------------------------
-# DecodeSecure strips the outer header and hands back the INNER plaintext
-# message, whose own header.security_header_type is therefore always the plain
-# enum. Asserting on it would pass against a core that sent the SMC entirely in
-# the clear — precisely the defect this row exists to catch. nas.security.* is
-# the OUTER header read off the wire (TS 24.501 §9.3 values, not the +1 internal
-# enum).
+# Runik strips the outer security header and exposes the INNER plaintext
+# message, whose own header.security_header_type therefore always reads plain.
+# Asserting on it would pass against a core that sent the SMC entirely in the
+# clear, which is precisely what this flow exists to catch. nas.security.* is
+# the OUTER header read off the wire (TS 24.501 §9.3 values).
 
 kind: flow
 name: security_mode_command_new_context
@@ -135,24 +134,19 @@ states:
           # --- "a plaintext (unciphered) NAS payload": the inner SMC parsed
           # --- without a decipher step, so its mandatory IEs are readable.
           #
-          # `>= 1` and NOT `ie_present` for the algorithm half-octet (xp-255).
-          # SelectedNasSecurityAlgorithmsIntegrity is a non-pointer scalar enum
-          # whose ZERO value is the decoder's IA_NONE "IE was absent" sentinel;
-          # a real selection is 1..8 (wire nibble + 1). It used to carry
-          # `,omitempty`, so absence dropped the key and `ie_present` failed.
-          # xp-255 removed `,omitempty` from non-pointer fields, so the key is
-          # now always emitted and `ie_present` can never fail on it — which
-          # would silently void the READABILITY claim this check exists to
-          # make. `>= 1` still fails on a payload that did not parse as a
-          # plaintext SMC.
+          # `>= 1` and NOT `ie_present` for the algorithm half-octet. The field
+          # always resolves: 0 means the IE was absent, and a real selection
+          # reads 1..8 (wire nibble + 1). `ie_present` could therefore never
+          # fail on it, which would silently void the READABILITY claim this
+          # check exists to make. `>= 1` fails on a payload that did not parse
+          # as a plaintext SMC.
           - type: check
             field: nas.selected_nas_security_algorithms_integrity
             op: greater_or_equal
             expected: 1
-          # This one stays `ie_present`: ReplayedUeSecurityCapabilities is a
-          # POINTER field and keeps `,omitempty` under the xp-255 rule, so a
-          # missing IE is still a nil pointer, still an omitted key, and still
-          # a `<missing>` resolution that fails the check.
+          # This one stays `ie_present`: a missing Replayed UE security
+          # capabilities IE leaves the field unresolved (`<missing>`), which
+          # fails the check.
           - type: check
             field: nas.replayed_ue_security_capabilities
             op: ie_present
@@ -179,16 +173,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-430).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-430 — The SECURITY MODE COMMAND has security header type 3 (0011, 'integrity
+# The SECURITY MODE COMMAND has security header type 3 (0011, 'integrity
 # protected with new 5G NAS security context'), downlink NAS sequence number 0, a
 # plaintext (unciphered) NAS payload, and a MAC that verifies under KNASint derived from
 # the KAMF of this authentication run.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

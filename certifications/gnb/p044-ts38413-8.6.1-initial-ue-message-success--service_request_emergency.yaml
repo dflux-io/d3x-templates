@@ -88,19 +88,19 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-205 (positive, expected_terminal: null) — SERVICE
-# ACCEPT received on N1 and, where non-emergency sessions were locally released, the PDU
-# session status IE clears only the non-emergency session bits
+# THE CLAIM (positive, no single expected terminal): SERVICE ACCEPT received on N1 and,
+# where non-emergency sessions were locally released, the PDU session status IE clears
+# only the non-emergency session bits
 #
-# REG-205 declares `expected_terminal: null`; its criterion names one anyway: "SERVICE
+# The claim names no single terminal; its criterion names one anyway: "SERVICE
 # ACCEPT received on N1". `service_attempted` is the bare 12 s timer, which is the AMF
 # not answering a service request for an emergency PDU session.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

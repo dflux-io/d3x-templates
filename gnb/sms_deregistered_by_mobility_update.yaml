@@ -16,13 +16,12 @@
 # That sentence is why RegistrationUpdateSMSNotRequested is legitimate even
 # though what it puts on the wire is "IE ABSENT" rather than "IE present, bit
 # clear": the clause names both encodings and imposes the same two obligations
-# on each. (nas5g cannot encode the second form at all — see the enricher's doc
-# comment. If a row ever needs to DISTINGUISH the two, the encoder must grow
-# first; this row does not.)
+# on each. (Runik sends only the first form; this flow does not need to
+# DISTINGUISH the two.)
 #
-# Obligation b) is directly observable — it is the SMS allowed bit of the second
-# accept. Obligation a) is a statement about internal context state, and the
-# register makes it observable through TS 24.501 §5.4.5.2.5 case b) 1): "If the
+# Obligation b) is directly observable: it is the SMS allowed bit of the second
+# accept. Obligation a) is a statement about internal context state, and it is
+# made observable through TS 24.501 §5.4.5.2.5 case b) 1): "If the
 # Payload container type IE is set to 'SMS' and 1) the AMF does not have an SMSF
 # address associated with the UE … then the AMF shall abort the procedure." A UE
 # marked not available for SMS is a UE with no live SMSF association, so a
@@ -34,20 +33,20 @@
 # does, run the update WITHOUT the 5GS update type IE, then submit an SMS.
 #
 # WHAT THE CHECKS ASSERT.
-#   1. `nas.sms_allowed equals false` on the SECOND accept — §5.5.1.3.4 b), and
-#      the first half of the row's pass criterion verbatim.
+#   1. `nas.sms_allowed equals false` on the SECOND accept: §5.5.1.3.4 b), and
+#      the first half of the flow's pass criterion verbatim.
 #   2. `ue.Params.sms_mo_rp_ref not_empty` — the SMS really was encoded, so the
 #      silence below cannot be the silence of a send that never happened.
 #   3. Every SMS downlink sub-event Runik can name transitions to
 #      `sms_relayed_after_deregistration`, a FAILING terminal. Silence for
-#      absent_after_s (10 s, from the register row) is the conformant answer —
-#      §5.4.5.2.5's abort is silent by construction.
+#      the absence window (10 s) is the conformant answer: §5.4.5.2.5's abort
+#      is silent by construction.
 #   4. Silence is NOT scored on a bare timer: the passing terminal is reached
 #      only after a DEREGISTRATION REQUEST on the same N1 connection draws its
 #      normal answer. A core that vanished, or that answered the SMS by tearing
 #      the context down, cannot reach `sms_deregistered`.
 #
-# TWO HONEST LIMITS OF THIS ROW, both about the FIRST registration rather than
+# TWO HONEST LIMITS OF THIS FLOW, both about the FIRST registration rather than
 # the update:
 #   - The first accept's SMS allowed bit is deliberately NOT checked. §5.5.1.3.4
 #     imposes its obligations on the update unconditionally, whatever the prior
@@ -55,7 +54,7 @@
 #     not have and would fail this flow for the wrong reason on any core that
 #     fails sms_requested_registration_sms_allowed.
 #   - Consequently, on a core that never granted SMS to begin with, the bit in
-#     check (1) was already clear and that half of the row is weak. The half
+#     check (1) was already clear and that half of the flow is weak. The half
 #     that does the work on such a core is (3): whether the AMF still has an SMSF
 #     association it should not have.
 #
@@ -171,8 +170,8 @@ states:
               }
 
   # The AMF may answer the update directly, or re-run authentication and the
-  # security mode procedure first — §5.5.1.3.2 permits both and neither is what
-  # this row scores, so both loop back here. (1) rides on whichever form of
+  # security mode procedure first; §5.5.1.3.2 permits both and neither is what
+  # this flow scores, so both loop back here. (1) rides on whichever form of
   # REGISTRATION ACCEPT arrives.
   wait_update_reaction:
     on_timeout: { duration: 15s, target: failed }
@@ -247,23 +246,22 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-607 (negative, expected_terminal:
-# sms_deregistered) — The second RegistrationAccept has the SMS allowed bit clear, and a
-# following UL NAS TRANSPORT with payload container type SMS draws no SMS downlink
-# within absent_after_s
+# THE CLAIM (negative, expected terminal: sms_deregistered): the second
+# RegistrationAccept has the SMS allowed bit clear, and a following UL NAS TRANSPORT with
+# payload container type SMS draws no SMS downlink within the absence window
 #
-# REG-607's pass is an absence — "a following UL NAS TRANSPORT with payload container
-# type SMS draws no SMS downlink" — and `sms_deregistered` is that absence turned into a
+# The pass is an absence ("a following UL NAS TRANSPORT with payload container
+# type SMS draws no SMS downlink"), and `sms_deregistered` is that absence turned into a
 # message: after the window the flow proves the NAS connection is still alive and gets
 # its answer. `sms_relayed_after_deregistration` is any SMS payload container coming
 # back after the UE said SMS over NAS was not supported; `context_released` is the AMF
 # tearing the connection down instead of answering.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

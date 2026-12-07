@@ -1,8 +1,8 @@
 # Registration + PDU session + user-plane GTP-U traffic.
 #
-# YAML mirror of the built-in `uplane_traffic` flow defined in
-# runik/flows/gnb/flow_uplane_traffic.go. Composes registrationStates +
-# pduSessionStates(uplane_running, uplane_start) + uplaneStates.
+# YAML form of Runik's built-in `uplane_traffic` flow: the registration
+# states, the PDU session states (ending in uplane_start), and the user-plane
+# states.
 
 kind: flow
 name: uplane_traffic
@@ -102,12 +102,9 @@ states:
         target: uplane_running
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw integers, and `not_empty` on them does
+          # not fail on zero, so it would pass on a ZERO TEID and an UNALLOCATED session
+          # id, i.e. on exactly what the check exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -135,40 +132,34 @@ states:
       - event: UplaneComplete
         target: completed
         actions:
-          # REG-900 (uplink traverses the N3 tunnel and reaches N6) and REG-901
-          # (downlink is delivered on the DL TEID we signalled).
+          # Uplink traverses the N3 tunnel and reaches N6, and downlink is
+          # delivered on the DL TEID we signalled.
           #
           # PKT_RX IS THE ONLY REAL GATE HERE. Read that before adding another.
           #
-          # `ue.UplaneReport not_empty` — the only user-plane check this flow
-          # originally made — asserted that a report OBJECT existed, not that a
-          # single packet moved. Measured 2026-08-10: tinycore passed it with
-          # pkt_tx=3, pkt_rx=0, because its UPF ran `-datapath stub` and had
-          # no user plane at all. The row that exists to prove the user plane
-          # worked scored green against a core with none.
+          # `ue.UplaneReport not_empty` asserts that a report OBJECT exists, not
+          # that a single packet moved: a core with no user plane at all passes
+          # it. So it is never the verdict.
           #
-          # `pkt_tx > 0` was then added as "REG-900's half", and that claim was
-          # WRONG in the same way. UspaceExecutor.startWriter
-          # (runik/engine/uplane_uspace.go) increments cumPktTx immediately
-          # after WriteToGTP on an UNCONNECTED UDP socket: it counts "we called
+          # `pkt_tx > 0` is not a verdict either. Runik counts a packet as sent
+          # when it writes it to an UNCONNECTED UDP socket: it counts "we called
           # send", not "a G-PDU crossed N3". Nothing on the far end has to
-          # exist. It therefore passed against the stub too, and would pass
-          # against no UPF at all. It is kept below ONLY as a liveness check on
-          # our own generator — pkt_tx == 0 means the executor never ran, which
-          # is a harness fault and not a core verdict — and it can never carry
-          # a row on its own because pkt_rx sits beside it.
+          # exist, so it would pass against no UPF at all. It is kept below ONLY
+          # as a liveness check on our own generator (pkt_tx == 0 means Runik
+          # never sent, which is a Runik fault and not a core verdict), and it
+          # can never carry the claim on its own because pkt_rx sits beside it.
           #
           # pkt_rx > 0 is the assertion that cannot be faked from this side:
-          # the reader increments PktRx only when an inbound G-PDU's TEID
-          # matches the localTeid this Runik put in the DL GTP Tunnel IE of
-          # its setup response, on a socket bound to the gNB N3 address. A
-          # non-zero pkt_rx IS "the packet reached N6, something answered, and
-          # the core delivered the answer on the DL TEID and address we
-          # signalled" — i.e. REG-900 and REG-901 both, end to end.
+          # Runik counts a received packet only when an inbound G-PDU's TEID
+          # matches the TEID Runik put in the DL GTP Tunnel IE of its setup
+          # response, on a socket bound to the gNB N3 address. A non-zero
+          # pkt_rx IS "the packet reached N6, something answered, and the core
+          # delivered the answer on the DL TEID and address we signalled",
+          # i.e. both halves, end to end.
           - type: check
             field: ue.UplaneReport
             op: not_empty
-          # Liveness of OUR generator only. Proves the executor sent; proves
+          # Liveness of OUR generator only. Proves Runik sent; proves
           # NOTHING about the core. See the note above before ever citing it.
           - type: check
             field: ue.UplaneReport.pkt_tx
@@ -184,25 +175,24 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-900, REG-901, REG-970, REG-972).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-900 — After PDU session establishment, ICMP echo requests encapsulated in GTP-U on
+# After PDU session establishment, ICMP echo requests encapsulated in GTP-U on
 # the UPF-signalled TEID produce ICMP echo replies observed on n3 on the gNB's own DL
 # TEID; Runik's UplaneReport shows pkt_rx > 0
 #
-# REG-901 — Downlink G-PDUs arrive on n3 at the gNB address and UDP port 2152, with the
+# Downlink G-PDUs arrive on n3 at the gNB address and UDP port 2152, with the
 # GTP-U TEID field equal to the DL TEID Runik put in
 # PDUSessionResourceSetupResponse
 #
-# REG-970 — NUMBER — sustained uplink and downlink bits/s and packets/s at a stated loss
+# Reported: sustained uplink and downlink bits/s and packets/s at a stated loss
 # rate over a stated duration, from Runik's UplaneReport
 #
-# REG-972 — NUMBER — loss rate and min/avg/max/jitter RTT from Runik's
+# Reported: loss rate and min/avg/max/jitter RTT from Runik's
 # UplaneReport, held within a stated band over a stated soak duration
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

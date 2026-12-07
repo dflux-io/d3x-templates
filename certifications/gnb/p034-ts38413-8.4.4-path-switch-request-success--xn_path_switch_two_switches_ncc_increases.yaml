@@ -1,4 +1,4 @@
-# REG-562 — the next-hop chain has to keep moving, hop after hop.
+# The next-hop chain has to keep moving, hop after hop.
 #
 # TS 33.501 §6.9.2.3.2: "Upon reception of the NGAP PATH SWITCH REQUEST, the
 # AMF shall increase its locally kept NCC value by one and compute a new fresh
@@ -6,24 +6,24 @@
 # increment is easy to get right by accident — a constant, a value copied from
 # the initial context — and TS 33.501 §6.9.2.1.1 fixes what the sequence must
 # be: NCC 0 for the initial KgNB, 1 for the first derived NH, and one more per
-# hop. So this row does it TWICE and compares the two acknowledgements against
+# hop. So this flow does it TWICE and compares the two acknowledgements against
 # each other rather than against a constant.
 #
 # BOTH HALVES MATTER. An AMF that increments the counter while re-sending the
 # same NH has advanced nothing: NH is the key material, NCC is only the label
 # that says which one it is. Equally, a fresh NH under a repeated NCC leaves
-# the gNB unable to tell the two apart. The row asserts NCC == 2 (one more than
+# the gNB unable to tell the two apart. The flow asserts NCC == 2 (one more than
 # the first switch's 1) AND that the NH octets differ from the first
 # acknowledgement's, captured with `extract` at the time.
 #
 # THE SECOND SWITCH MOVES BACK. After the first path switch the AMF has the UE
 # on the first target's leg; the second `xn_move` picks a peer that is not the
-# current one, which in a two-gNB lab is the node the UE started on. That is a
-# real second Xn hop as far as the 5GC is concerned — the request arrives on an
+# current one, which with two gNBs is the node the UE started on. That is a
+# real second Xn hop as far as the 5GC is concerned: the request arrives on an
 # association that is not the UE's current leg, which is the condition a path
 # switch is defined by (TS 38.413 §8.4.4).
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2).
+# NEEDS TWO gNBs (a configuration with two gNBs).
 
 kind: flow
 name: xn_path_switch_two_switches_ncc_increases
@@ -120,12 +120,9 @@ states:
         target: wait_first_ack
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw integers, and `not_empty` on them does
+          # not fail on zero, so it would pass on a ZERO TEID and an UNALLOCATED session
+          # id, i.e. on exactly what the check exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -193,7 +190,7 @@ states:
             field: ue.RxGnb
             op: equals
             expected: "{{ue.Params.xn_target_gnb}}"
-          # --- TS 33.501 §6.9.2.3.2, the row's criterion ---
+          # --- TS 33.501 §6.9.2.3.2, the flow's criterion ---
           - type: check
             field: security_context
             op: ie_present
@@ -218,14 +215,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-562).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-562 — The NCC in the second PathSwitchRequestAcknowledge is exactly one greater
+# The NCC in the second PathSwitchRequestAcknowledge is exactly one greater
 # than the NCC in the first, and the NH octets differ between the two acknowledgements.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

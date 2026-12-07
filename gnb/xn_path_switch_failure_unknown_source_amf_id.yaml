@@ -4,15 +4,15 @@
 # ErrorIndication) with no crash.
 #
 # THE REQUEST GOES OUT ON THE UE'S OWN ASSOCIATION, NOT A TARGET'S, AND THAT
-# WEAKENS THIS ROW. A real Xn path switch is sent by the TARGET NG-RAN node after
-# the UE has moved to it (TS 38.413 §8.4.4, TS 23.502 §4.9.1.2). Six sibling
-# templates carry `xn_move: true` on the send for exactly that reason, and
-# path_switch.yaml was fixed to as well. This one cannot: it runs with a
+# WEAKENS THIS FLOW. A real Xn path switch is sent by the TARGET NG-RAN node after
+# the UE has moved to it (TS 38.413 §8.4.4, TS 23.502 §4.9.1.2). The other
+# path switch flows, path_switch.yaml included, carry `xn_move: true` on the
+# send for exactly that reason. This one cannot: it runs with a
 # single gNB, so there is no peer gNB to move to and the send would fail
 # outright rather than measuring anything.
 #
 # WHAT THAT COSTS. A conformant AMF refuses a request to switch a path to where
-# the UE already is, so `handled` can be reached by that refusal alone — with the
+# the UE already is, so `handled` can be reached by that refusal alone, with the
 # bogus Source AMF-UE-NGAP-ID never examined. The terminal is therefore NOT
 # evidence about §10.6 handling of an unknown AP ID; it is evidence that the AMF
 # answered. Closing that gap needs a second gNB and `xn_move: true` on the
@@ -65,12 +65,9 @@ states:
         target: wait_ps_reaction
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw integers, and `not_empty` on them does
+          # not fail on zero, so it would pass on a ZERO TEID and an UNALLOCATED session
+          # id, i.e. on exactly what the check exists to catch.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           - type: send
             message: PDUSessionResourceSetupResponse
@@ -89,15 +86,14 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-568 (robustness, expected_terminal: null) —
-# ErrorIndication or PathSwitchRequestFailure is received; no
+# THE CLAIM (robustness, no single expected terminal): ErrorIndication or PathSwitchRequestFailure is received; no
 # PathSwitchRequestAcknowledge appears, and the UE identified by the real AP IDs still
 # passes traffic on its original tunnel.
 #
-# REG-568 declares `expected_terminal: null`; its criterion names the messages anyway:
+# The claim names no single terminal; its criterion names the messages anyway:
 # "ErrorIndication or PathSwitchRequestFailure is received; no
 # PathSwitchRequestAcknowledge appears". Both are `handled`. `switched` is the
 # acknowledgement the criterion forbids; `tolerated` is the bare 10 s timer, and §10.6
@@ -105,7 +101,7 @@ any_state_transitions:
 # deviation rather than the answer.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

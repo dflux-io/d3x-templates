@@ -15,8 +15,8 @@
 # SERVICE REQUEST is one of the messages the same clause obliges the AMF to
 # process "even if the MAC included in the message fails the integrity check",
 # because it is an INITIAL NAS message on a connection where secure exchange has
-# not yet been established. That is why this row expects an ANSWER and not the
-# silent discard the post-activation rows expect: the AMF is required to look at
+# not yet been established. That is why this flow expects an ANSWER and not the
+# silent discard the post-activation flows expect: the AMF is required to look at
 # the message, fail its MAC, and say so with a specific cause.
 #
 # THE CLAUSE'S CONDITION, AND THE READING TAKEN
@@ -25,7 +25,7 @@
 # PDU sessions, which satisfies "only non-emergency" vacuously and definitively
 # excludes the emergency branch that follows it (that branch is gated on "the UE
 # has an emergency PDU session"). Establishing a session first would add an SMF
-# and a UPF to the dependency set of a NAS-integrity row for no change in which
+# and a UPF to the dependency set of a NAS-integrity flow for no change in which
 # branch applies.
 #
 # WHAT IS ON THE WIRE
@@ -55,7 +55,7 @@
 #   SERVICE REJECT #9, then the genuine resume succeeds   -> rejected  (PASS)
 #   the forged SERVICE REQUEST is ACTED ON (an INITIAL
 #     CONTEXT SETUP REQUEST / SERVICE ACCEPT comes back)  -> tolerated (the core
-#     re-activated a UE context off a forged MAC — the finding this row exists
+#     re-activated a UE context off a forged MAC, the finding this flow exists
 #     for)
 #   SERVICE REJECT #9, but the genuine resume is REFUSED  -> tolerated (the
 #     context did NOT survive: "keep … unchanged" is violated)
@@ -170,8 +170,8 @@ states:
       target: probe_context_survived_discard
       actions:
         # THE PROBE, on the silent path. A fresh RAN-UE-NGAP-ID and a GENUINE,
-        # correctly protected SERVICE REQUEST for the same UE — the second half
-        # of this row's own criterion, which until now ran only after a reject.
+        # correctly protected SERVICE REQUEST for the same UE: the second half
+        # of this flow's own criterion, which also runs after a reject.
         # An AMF that discarded the forgery and kept the context must answer it;
         # a dead one, or one whose context we never reached, cannot.
         - { type: ngap_realloc }
@@ -180,7 +180,7 @@ states:
       - event: NASDownlinkTransport.ServiceReject
         target: probe_context_intact
         actions:
-          # THE ROW'S CRITERION: cause #9, "UE identity cannot be derived by the
+          # THE CRITERION: cause #9, "UE identity cannot be derived by the
           # network". A reject with any other cause fails this check, which ends
           # the flow with a recorded failed assertion — the core answered, just
           # not with what the clause requires.
@@ -188,7 +188,7 @@ states:
           - { type: ngap_realloc }
           - { type: send, message: ServiceRequest }
       # The AMF re-activated the UE context off a message whose MAC does not
-      # verify. That is the security finding this row exists to catch.
+      # verify. That is the security finding this flow exists to catch.
       - event:
           or:
             - InitialContextSetupRequest.ServiceAccept
@@ -228,7 +228,7 @@ states:
       # A release in answer to the genuine resume proves the AMF is alive and
       # reached us, and nothing more: it does not separate "the context is gone"
       # from an overdue teardown of the connection we abandoned two states ago.
-      # Named so the bus never has to refuse it; `unproven` because that is what
+      # Named so Runik never has to drop it; `unproven` because that is what
       # it is worth.
       - { event: UEContextReleaseCommand, target: unproven }
       - { event: ErrorIndication, target: unproven }
@@ -262,13 +262,13 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-455 (negative, expected_terminal: rejected) — A
+# THE CLAIM (negative, expected terminal: rejected): a
 # SERVICE REQUEST carrying a bad MAC draws a SERVICE REJECT with 5GMM cause #9 on N1; a
 # correctly protected SERVICE REQUEST sent afterwards with the same context still
-# succeeds. THAT SECOND HALF IS ALSO WHAT MAKES THE SILENT CASE SCOREABLE — where no
+# succeeds. THAT SECOND HALF IS ALSO WHAT MAKES THE SILENT CASE SCOREABLE: where no
 # SERVICE REJECT arrives at all, the correctly protected SERVICE REQUEST is sent anyway,
 # and the missing reject is recorded as a §4.4.4.3 deviation only when that request IS
 # answered, which proves the AMF was discarding rather than dead, unreached or gone. A
@@ -276,16 +276,16 @@ any_state_transitions:
 # finding, and a genuine SERVICE REQUEST that is REFUSED is the finding on the other
 # half of the clause ('keep the 5GMM-context and 5G NAS security context unchanged').
 #
-# REG-455 has two halves: the bad-MAC SERVICE REQUEST draws a SERVICE REJECT with cause
+# The claim has two halves: the bad-MAC SERVICE REQUEST draws a SERVICE REJECT with cause
 # #9, AND a correctly protected SERVICE REQUEST sent afterwards still succeeds.
 # `rejected` is the only terminal that carries both (probe_context_intact -> the second
 # request answered). `discarded_no_service_reject` is the missing reject with the
-# context still alive — a §4.4.4.3 deviation the criterion records separately;
+# context still alive, a §4.4.4.3 deviation the criterion records separately;
 # `tolerated` is the AMF ACCEPTING the bad-MAC request, or refusing the good one;
 # `unproven` is neither channel answering.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

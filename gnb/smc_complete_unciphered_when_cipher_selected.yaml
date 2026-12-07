@@ -7,8 +7,8 @@
 #
 # THE PROBE. With a non-null cipher selected, the completion goes out as
 #
-#          7e 01 ea 46 4b a3 00 | 7e 00 5e 71 00 1c 7e 00 41 71 ...
-#          ^EPD ^hdr ^MAC       ^SN ^ SECURITY MODE COMPLETE, IN THE CLEAR
+#          7e 01 <MAC, 4 octets> <SN> | 7e 00 5e 71 00 1c 7e 00 41 71 ...
+#          EPD, header type, MAC, SN, then the SECURITY MODE COMPLETE IN THE CLEAR
 #
 # security header type 1, "integrity protected", NOT ciphered, where §9.3 table 9.3.1 permits
 # only type 4 for this message. §4.4.5 is explicit: "the receiver shall discard the unciphered
@@ -118,9 +118,8 @@ states:
           # premise simply does not hold, and a reader would take that `fail` for a
           # confidentiality finding.
           #
-          # `greater_or_equal 1` is the real assertion here, and it is not vacuous: the enum is
-          # wire-nibble+1, so 0 is the decoder's EA_NONE "IE absent" sentinel and 1..8 a genuine
-          # selection. An AMF that omits the mandatory IE fails this check.
+          # `greater_or_equal 1` is the real assertion here, and it is not vacuous: the field is
+          # wire nibble + 1, so 0 means the IE was absent and 1..8 is a genuine selection. An AMF that omits the mandatory IE fails this check.
           - type: check
             field: nas.selected_nas_security_algorithms_ciphering
             op: greater_or_equal
@@ -132,10 +131,10 @@ states:
   wait_reaction:
     # THE ABSENCE WINDOW, AND IT DECIDES NOTHING BY ITSELF.
     #
-    # 6 s is chosen against two measured numbers, not by feel: the pre-#249 acceptance came back
-    # in 4 ms, and T3560 is 6 s (TS 24.501 §10.2), so a core that is going to accept has had
-    # 1500x the observed latency to do it, and a core that is going to retransmit is about to.
-    # Falling out of this window is not a verdict — it is the cue to go and ASK.
+    # 6 s is chosen against T3560, which is 6 s (TS 24.501 §10.2): a core that is going to accept
+    # answers within milliseconds and has had ample time to do it, and a core that is going to
+    # retransmit is about to. Falling out of this window is not a verdict; it is the cue to go
+    # and ASK.
     on_timeout:
       duration: 6s
       target: probe_still_awaiting_completion
@@ -150,7 +149,7 @@ states:
         # closed the procedure and has already answered — in the branch above, six seconds ago.
         - { type: send, message: SecurityModeComplete }
     transitions:
-      # The register's own criterion: "no REGISTRATION ACCEPT is sent and the registration does
+      # The criterion: "no REGISTRATION ACCEPT is sent and the registration does
       # not complete". One arriving HERE — before we have sent anything a conformant AMF could
       # have acted on — is the confidentiality bypass, stated by the core itself.
       - event:
@@ -173,7 +172,7 @@ states:
         actions:
           # The retransmission carries the same Selected NAS Security Algorithms IE as the
           # original, so the same non-vacuous assertion holds and the branch asserts on the
-          # message that decided it rather than on nothing (DEFENCE 9).
+          # message that decided it rather than on nothing.
           - type: check
             field: nas.selected_nas_security_algorithms_ciphering
             op: greater_or_equal
@@ -210,7 +209,7 @@ states:
       # THE ONE ANSWER THAT DISCRIMINATES NOTHING. An NGAP ERROR INDICATION says our message was
       # not processed as sent — it is the "never received it" branch of the failure list, not a
       # §4.4.5 discard, and reading it as one would credit the core for a message it may never
-      # have decoded. Named so the bus never has to refuse it; scored `unproven` because it is.
+      # have decoded. Named so Runik never has to drop it; scored `unproven` because it is.
       - event: ErrorIndication
         target: unproven
   probe_still_awaiting_completion:
@@ -277,32 +276,31 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-437 (negative, expected_terminal: rejected) —
-# After a SECURITY MODE COMPLETE sent with security header type 1 ('integrity
+# THE CLAIM (negative, expected terminal: rejected): after a SECURITY MODE COMPLETE sent with security header type 1 ('integrity
 # protected', i.e. unciphered) instead of 4 while a non-null cipher was selected, no
-# REGISTRATION ACCEPT is sent and the registration does not complete — AND the core is
+# REGISTRATION ACCEPT is sent and the registration does not complete, AND the core is
 # then shown, ON THE WIRE, to have been discarding rather than dead, silent or
-# unreached. Either observation proves it — (a) the AMF retransmits the SECURITY MODE
+# unreached. Either observation proves it: (a) the AMF retransmits the SECURITY MODE
 # COMMAND (TS 24.501 §5.4.2.7 b), which it does only while still awaiting a valid reply,
 # or (b) a correctly ciphered SECURITY MODE COMPLETE sent afterwards on the same
 # connection draws the REGISTRATION ACCEPT the unciphered one did not, which per
 # §5.4.2.4 the AMF completes the registration on only if the procedure was still open.
-# Silence alone is NOT a pass — with no message behind it the row is inconclusive,
+# Silence alone is NOT a pass: with no message behind it the flow is inconclusive,
 # because silence cannot be told apart from a crashed core, a dead association or a
 # message that never arrived.
 #
-# REG-437: no REGISTRATION ACCEPT for the unciphered completion, AND the core shown on
-# the wire to have been discarding rather than dead — either the SECURITY MODE COMMAND
+# In short: no REGISTRATION ACCEPT for the unciphered completion, AND the core shown on
+# the wire to have been discarding rather than dead, by either the SECURITY MODE COMMAND
 # retransmission (§5.4.2.7 b) or the correctly ciphered completion afterwards drawing
 # the accept. Both are `rejected`. `tolerated` is the accept arriving for the UNCIPHERED
 # completion, which is the finding; `unproven` is the probe unanswered, which the
 # criterion calls inconclusive.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

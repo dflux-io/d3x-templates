@@ -88,23 +88,23 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-204 (positive, expected_terminal: null) — SERVICE
-# ACCEPT or InitialContextSetupRequest received on N1/N2 with no SERVICE REJECT carrying
-# 5GMM cause #22
+# THE CLAIM (positive, no single expected terminal): SERVICE ACCEPT or
+# InitialContextSetupRequest received on N1/N2 with no SERVICE REJECT carrying 5GMM
+# cause #22
 #
-# REG-204 declares `expected_terminal: null`; its criterion names one anyway: "SERVICE
+# The claim names no single terminal; its criterion names one anyway: "SERVICE
 # ACCEPT or InitialContextSetupRequest received on N1/N2". `service_attempted` is the
 # bare 12 s timer. NOT ASSERTED: the criterion's second clause is "with no SERVICE
 # REJECT carrying 5GMM cause #22". rx_events counts message identity, not cause values,
 # so `rx_events.NASDownlinkTransport.ServiceReject equals 0` would be STRICTER than the
-# criterion — it would fail a core that refused for some other, permitted reason — and
-# is left out rather than made up.
+# criterion (it would fail a core that refused for some other, permitted reason), so it
+# is left out.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

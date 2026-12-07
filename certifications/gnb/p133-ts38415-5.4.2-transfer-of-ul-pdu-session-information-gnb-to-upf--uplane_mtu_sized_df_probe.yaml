@@ -1,9 +1,9 @@
-# REG-960 — a data path that only works for small packets is not a working data
+# A data path that only works for small packets is not a working data
 # path.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES
 #
-#   TS 23.501 §5.6.10.4 — "In order to avoid data packet fragmentation between
+#   TS 23.501 §5.6.10.4: "In order to avoid data packet fragmentation between
 #   the UE and the UPF acting as PSA, the link MTU size in the UE should be set
 #   to the value provided by the network as part of the IP configuration", and
 #   NOTE 2: "In network deployments that have MTU size of 1500 octets in the
@@ -11,68 +11,62 @@
 #   prevent the IP layer fragmentation within the transport network between the
 #   UE and the UPF."
 #
-#   TS 29.281 §4.2.1 / §4.2.4 — the G-PDU carries the T-PDU whole, and the
+#   TS 29.281 §4.2.1 / §4.2.4: the G-PDU carries the T-PDU whole, and the
 #   fragmentation rules for the tunnel's outer packet.
 #
 # THE SIZE IS 1358 OCTETS OF INNER IP, AND HERE IS THE ARITHMETIC.
-# `payload_size` is the inner payload the ICMP handler asks randomPayload for,
-# after the 8-octet ICMP echo header and the 20-octet IPv4 header:
+# `payload_size` is the inner payload Runik puts in the ICMP echo, after the
+# 8-octet ICMP echo header and the 20-octet IPv4 header:
 #
 #     1330 payload + 8 ICMP + 20 IPv4  = 1358 octets of inner IP packet
 #     1358 + 16 GTP-U (8 base + 4 seq/N-PDU/next-ext + 4 extension header)
 #          +  8 UDP + 20 outer IPv4    = 1402 octets on N3
 #
 # 1402 is inside a 1500-octet transport, which is what makes 1358 the right
-# number per NOTE 2 — and it is also inside go-gtp's 1500-octet receive buffer
-# (gtpv1/u-conn.go), so a failure here is the core's path and not this
-# generator's ceiling. Anything materially larger would start measuring the
-# Runik.
+# number per NOTE 2, and it is also inside Runik's own 1500-octet receive
+# limit, so a failure here is the core's path and not Runik's ceiling.
+# Anything materially larger would start measuring Runik.
 #
 # THE NETWORK ADVERTISES NOTHING HERE, WHICH IS WHY NOTE 2 APPLIES. §5.6.10.4
-# sends the IPv4 link MTU in the PCO. exposePduSessionAcceptParams projects the
-# ePCO container COUNT but not the IPv4 Link MTU container itself, so this flow
-# cannot read an advertised value and size itself to it; it uses NOTE 2's
-# default for a 1500-octet transport, which is the documented fallback and the
-# register's own wording ("or 1358 octets where none is advertised, per
-# TS 23.501 §5.6.10.4 NOTE 2"). Exposing the advertised link MTU is Runik work
-# that has not been done; when it lands, this row should assert the probe size
-# EQUALS the advertised value.
+# sends the IPv4 link MTU in the PCO. Runik exposes the ePCO container COUNT
+# but not the IPv4 Link MTU container itself, so this flow cannot read an
+# advertised value and size itself to it; it uses NOTE 2's default for a
+# 1500-octet transport, which is the documented fallback and the criterion's
+# own wording ("or 1358 octets where none is advertised, per TS 23.501
+# §5.6.10.4 NOTE 2").
 #
 # DF IS THE WHOLE MECHANISM, NOT A DETAIL. Without the Don't Fragment flag an
 # over-large inner packet is fragmented somewhere along the path and still
-# arrives, so the reply proves nothing about the MTU: the row would be green on
+# arrives, so the reply proves nothing about the MTU: the flow would pass on
 # a network that fragments every full-size packet, which is exactly the fault it
 # exists to catch. With DF set (RFC 791), a hop that would have to fragment must
-# drop instead — so an echo REPLY coming back is proof the inner packet
+# drop instead, so an echo REPLY coming back is proof the inner packet
 # traversed whole in BOTH directions. That is how "the inner packet observed at
-# n6 carries no fragmentation" is decided from the gNB end, where this harness
+# n6 carries no fragmentation" is decided from the gNB end, where Runik
 # stands; there is no n6 observer.
 #
 # TWO WINDOWS, BECAUSE "AT THE FULL MTU" IS A COMPARISON. A single window
-# returning pkt_rx == 0 has two utterly different causes — the path cannot carry
-# a full-size packet, or the path cannot carry anything — and this row must not
+# returning pkt_rx == 0 has two utterly different causes (the path cannot carry
+# a full-size packet, or the path cannot carry anything), and this flow must not
 # conflate them. Window one is the ordinary small ICMP probe with no DF; when it
 # is the one that fails, the trace names that check and the sentence is
 # "the datapath is dead", not "the MTU is wrong". The two windows are
-# independent measurements: UspaceExecutor.AddTeid stores a fresh teidEntry with
-# fresh stats on every uplane_start and ReportForTeid prefers the live entry.
+# independent measurements: every uplane_start starts fresh counters, and the
+# report carries the current window's.
 #
 # VACUITY, EVERY CLASS, CHECKED.
-#   * `not_contains` — not used.
-#   * `exists` — not used. `ie_present` is used where presence is the question.
+#   * `not_contains`: not used.
+#   * `exists`: not used. `ie_present` is used where presence is the question.
 #   * pkt_tx is asserted in window two only, and only to prove the MTU-sized
 #     probe was EMITTED. It counts sends on an unconnected socket and is
 #     non-zero with no datapath at all, so it is never the verdict; pkt_rx is.
-#   * `not_empty` on a raw ue.<Scalar> — not used. ue.UplaneReport is a map, so
-#     `not_empty` there is a real nil test; ue.UpfTeid uses `greater_than 0`.
-#   * zero checks evaluated — impossible: `mtu_sized_packet_traversed` is
+#   * `not_empty` on a raw ue.<Scalar>: not used. ue.UplaneReport is an object,
+#     so `not_empty` there is a real absence test; ue.UpfTeid uses `greater_than 0`.
+#   * zero checks evaluated: impossible, `mtu_sized_packet_traversed` is
 #     reachable only through the chain below, ten checks deep.
 #
 # NOT A BARE TIMER: every non-`failed` terminal is reached by a message or an
 # UplaneComplete arriving.
-#
-# NOT VALIDATED AGAINST A LIVE CORE. Authored 2026-08-12 against HEAD; another
-# agent holds Docker (xp-234) and this flow has never been executed.
 
 kind: flow
 name: uplane_mtu_sized_df_probe
@@ -143,8 +137,8 @@ states:
         target: uplane_small_probe
         actions:
           # `greater_than 0`, never `not_empty`: ue.UpfTeid resolves to a raw
-          # uint32 and `any(uint32(0)) != any(float64(0.0))` in Go, so
-          # `not_empty` passes on the zero TS 29.281 §5.1 forbids.
+          # integer and `not_empty` on it does not fail on the zero TS 29.281
+          # §5.1 forbids.
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - { type: check, field: ue.PduAddress, op: not_empty }
           # There is a QoS flow for the packet to belong to. §9.11.4.13: exactly
@@ -154,7 +148,7 @@ states:
             message: PDUSessionResourceSetupResponse
             message_body: |
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
-          # Window one: the executor's configured payload, no DF.
+          # Window one: Runik's configured payload, no DF.
           - type: uplane_start
 
   # WINDOW ONE — the control. When THIS is the window that fails, the finding is
@@ -177,7 +171,7 @@ states:
               payload_size: 1330
               df: true
 
-  # WINDOW TWO — the row.
+  # WINDOW TWO: the claim.
   uplane_mtu_probe:
     on_timeout: { duration: 12s, target: failed }
     transitions:
@@ -187,7 +181,7 @@ states:
           - { type: check, field: ue.UplaneReport, op: not_empty }
           # The MTU-sized probe was emitted at all. Generator liveness only.
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
-          # ---- THE ROW. TS 23.501 §5.6.10.4 / TS 29.281 §4.2.1: a T-PDU at the
+          # ---- THE CLAIM. TS 23.501 §5.6.10.4 / TS 29.281 §4.2.1: a T-PDU at the
           # link MTU is carried whole. With DF set, a reply can only exist if
           # nothing along the path had to fragment it. ----
           - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
@@ -199,15 +193,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-960).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-960 — An ICMP echo request of the advertised link-MTU size with DF set, sent
+# An ICMP echo request of the advertised link-MTU size with DF set, sent
 # inside a G-PDU, produces an echo reply at n6 and back on n3, and the inner packet
 # observed at n6 carries no fragmentation
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

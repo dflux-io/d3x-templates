@@ -1,7 +1,7 @@
 # CM-IDLE → CM-CONNECTED: a SERVICE REQUEST re-establishes the N1 NAS signalling
-# connection after AN Release (REG-202).
+# connection after AN Release.
 #
-# Clauses, operative sentences (retrieved with matrix/scripts/spec-clause.py):
+# Clauses, operative sentences:
 #
 #   TS 23.501 §5.3.3.2.2 "A UE in CM-IDLE state has no NAS signalling connection established with
 #                        the AMF over N1. ... There are no AN signalling connection, N2 connection
@@ -28,37 +28,28 @@
 # Phase 1 registration → Phase 2 AN Release (gNB-initiated) → Phase 3 a FRESH INITIAL UE MESSAGE
 # carrying a SERVICE REQUEST on a NEWLY ALLOCATED RAN UE NGAP ID.
 #
-# WHAT WAS ADDED (xp-245). The flow already ended in `failed` on timeout, so it had no
-# timeout-to-success path to remove. What it had no assertion for at all was the row's actual
-# claim — that the answer arrives on a NEW UE-associated logical NG-connection. That is now
-# asserted as VALUES:
+# WHAT IS ASSERTED. The claim is that the answer arrives on a NEW UE-associated logical
+# NG-connection, asserted as VALUES:
 #   - `ran_ue_ngap_id` on the AMF's answer equals ue.RanUeNgapId, the id ngap_realloc allocated
-#     for the new connection (ue.NGAP.RanUeNgapId is written only at UE creation and by
-#     ngap_realloc, never by the RX path, so this compares the received IE against something we
-#     set — it is not a field compared with itself);
+#     for the new connection (Runik sets that id only when it creates the UE and on
+#     ngap_realloc, never from a received message, so this compares the received IE against
+#     something we set; it is not a field compared with itself);
 #   - and is strictly GREATER than pre_release_ran_ue_ngap_id, the id extracted before the AN
-#     Release. GnbContext.AllocateUE is a monotonic counter, so "greater" is exactly "not the
-#     pre-release connection". This is deliberately an assertion about OUR identifier, not the
-#     AMF's: the register's own verification note records that requiring a fresh AMF UE NGAP ID
-#     would be unsupported — TS 38.413 §10.6 only NOTEs that nodes "should ensure as far as
-#     possible that previously allocated AP ID are not immediately reused".
+#     Release. Runik allocates RAN UE NGAP IDs from a monotonic counter, so "greater" is exactly
+#     "not the pre-release connection". This is deliberately an assertion about OUR identifier,
+#     not the AMF's: requiring a fresh AMF UE NGAP ID would be unsupported, because TS 38.413
+#     §10.6 only NOTEs that nodes "should ensure as far as possible that previously allocated AP
+#     ID are not immediately reused".
 #
 # The two ACCEPT CARRIERS are split into separate transitions rather than one `or`, because they
 # need different answers and different assertions (see below). The bare `InitialContextSetupRequest`
-# alternative is retained for REG-202 — its pass_criterion explicitly allows
-# "InitialContextSetupRequest or SERVICE ACCEPT" — and because
-# runik/engine/flows_integration_test.go TestE2E_ServiceRequest_Dispatch dispatches exactly that
-# bare event against this FSM.
+# alternative is kept because the claim explicitly allows "InitialContextSetupRequest or SERVICE
+# ACCEPT".
 #
-# SERVICE TYPE — ENUM VALUE (svcTypeToWire does the -1 since 2026-08-10, xp-253).
-# Historical note, kept because it explains the value: TS 24.501 Table 9.11.3.50.1 codes
-# signalling as 0000; §5.6.1.2.1 case f) b) puts a UE with pending uplink signalling and no
-# pending user data on "signalling". proto/nas5g's NAS_ServiceType enum is offset by one and
-# nas_5gmm.go:encodeServiceRequest writes it to the wire RAW, so the enum name and the wire value
-# disagree — see the long note in service_request_signalling.yaml. Before this change the flow
-# sent no service_type at all, taking the enricher default SVC_TYPE_DATA=2, which reaches the wire
-# as 0010 = "mobile terminated services": a service request claiming to answer a paging that was
-# never sent. When encodeServiceRequest is fixed this must become 1.
+# SERVICE TYPE. `service_type: 1` is signalling, which Runik encodes as the wire value 0000
+# (TS 24.501 Table 9.11.3.50.1); §5.6.1.2.1 case f) b) puts a UE with pending uplink signalling
+# and no pending user data on "signalling". The parameter is offset by one from the wire value;
+# see the note in service_request_signalling.yaml.
 
 kind: flow
 name: service_request
@@ -174,7 +165,7 @@ states:
           - type: send
             message: ServiceRequest
             params:
-              # ENUM SVC_TYPE_SIGNALLING=1 -> wire 0000 "signalling". See the header block.
+              # 1 = signalling -> wire 0000 "signalling". See the header block.
               service_type: 1
       # A 5G-GUTI reallocation by CONFIGURATION UPDATE COMMAND (TS 24.501 §5.4.4).
       # Absorbed, not answered: the AMF is already releasing this connection and a
@@ -195,7 +186,7 @@ states:
       target: failed
     transitions:
       # Carrier 1 — the AMF re-establishes the NGAP UE context and the SERVICE
-      # ACCEPT rides the INITIAL CONTEXT SETUP REQUEST. tinycore answers this way.
+      # ACCEPT rides the INITIAL CONTEXT SETUP REQUEST.
       - event: InitialContextSetupRequest.ServiceAccept
         target: connected
         actions:
@@ -216,12 +207,11 @@ states:
             op: not_empty
           - type: send
             message: InitialContextSetupResponse
-      # Carrier 1b — an INITIAL CONTEXT SETUP REQUEST with no NAS payload. Allowed
-      # by REG-202's pass_criterion, and the event
-      # TestE2E_ServiceRequest_Dispatch drives. No nas.* assertion is possible
-      # here: there is no NAS PDU on this message, so ue.NGAP.LastNas would still
-      # hold the PREVIOUS message's NAS and any nas.* check would silently be
-      # about the wrong message.
+      # Carrier 1b: an INITIAL CONTEXT SETUP REQUEST with no NAS payload, which
+      # the claim allows. No nas.* assertion is possible here: there is no NAS
+      # PDU on this message, so nas.* would still resolve against the PREVIOUS
+      # message's NAS and any nas.* check would silently be about the wrong
+      # message.
       - event: InitialContextSetupRequest
         target: connected
         actions:
@@ -260,7 +250,7 @@ states:
           - type: check
             field: amf_ue_ngap_id
             op: not_empty
-      # An AMF that refuses to re-admit a registered UE has failed this row.
+      # An AMF that refuses to re-admit a registered UE has failed this flow.
       - event: NASDownlinkTransport.ServiceReject
         target: failed
 
@@ -268,16 +258,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-202).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-202 — After the previous UE-associated logical NG-connection was released, a fresh
+# After the previous UE-associated logical NG-connection was released, a fresh
 # InitialUEMessage carrying a SERVICE REQUEST is answered on a newly established UE-
-# associated logical NG-connection — InitialContextSetupRequest or SERVICE ACCEPT
-# received — and the procedure completes
+# associated logical NG-connection (InitialContextSetupRequest or SERVICE ACCEPT
+# received) and the procedure completes
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -55,7 +55,7 @@
 # received) and the terminal is gated on the N2 resource setup with a non-zero TEID. See
 # service_request_reactivates_user_plane.yaml for the full argument.
 #
-# SERVICE TYPE: ENUM VALUE. `service_type: 2` is SVC_TYPE_DATA, which the encoder maps to the
+# SERVICE TYPE: PARAMETER VALUE. `service_type: 2` is data, which Runik encodes as the
 # wire value 0001 = "data", as §5.6.1.2.1 requires here.
 
 kind: flow
@@ -105,7 +105,7 @@ states:
           - { type: send, message: SecurityModeComplete }
 
   # Phase 2 — establish the PDU session the Uplink data status IE will later
-  # name. Without this the row has no user plane to re-establish.
+  # name. Without this the flow has no user plane to re-establish.
   wait_context_setup:
     on_timeout: { duration: 10s, target: failed }
     transitions:
@@ -124,12 +124,9 @@ states:
         target: wait_release_cmd
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw integers, and `not_empty` on them does
+          # not fail on zero, so it would pass on a ZERO TEID and an UNALLOCATED session
+          # id, i.e. on exactly what the check exists to catch.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - { type: check, field: ue.PduAddress, op: not_empty }
@@ -154,7 +151,7 @@ states:
           - type: send
             message: ServiceRequest
             params:
-              # ENUM SVC_TYPE_DATA=2 -> wire 0001 "data". See the header block.
+              # 2 = data -> wire 0001 "data". See the header block.
               service_type: 2
               # PSI-1 — the session established in phase 2.
               uplink_data_status: true
@@ -176,7 +173,7 @@ states:
         target: wait_up_resources
         actions:
           - { type: check, field: nas.header.message_type, op: equals, expected: 78 }
-          # THE row assertion on N1: §5.6.1.4.1's "shall include the PDU session
+          # THE assertion on N1: §5.6.1.4.1's "shall include the PDU session
           # reactivation result IE ... to indicate the user-plane resources
           # re-establishment result", with PSI-1 marked re-established.
           - { type: check, field: nas.pdu_session_reactivation_result, op: ie_present }
@@ -200,11 +197,11 @@ states:
       # A refusal is a failure of this flow, scored, not tolerated. (An AMF may
       # refuse because this flow's SERVICE REQUEST carries a non-cleartext IE in
       # the clear; see the header before reading this as a core defect.)
-      # REORDER SAFETY. The EventBus does not preserve per-UE RX order, so the
-      # PDU SESSION RESOURCE SETUP REQUEST can be dispatched BEFORE the SERVICE
+      # REORDER SAFETY. Runik does not guarantee per-UE receive order, so the
+      # PDU SESSION RESOURCE SETUP REQUEST can be delivered BEFORE the SERVICE
       # ACCEPT even though the core sent them the other way round. Without this
-      # transition that message is dropped in this state and the row reds for a
-      # harness reason wearing a core's clothes. Same two assertions, reached
+      # transition that message is dropped in this state and the flow fails for
+      # a reason that has nothing to do with the core. Same two assertions, reached
       # from the other order; `wait_service_accept` then waits for the accept.
       - event: PDUSessionResourceSetupRequest
         target: wait_service_accept
@@ -220,7 +217,7 @@ states:
       - event: NASDownlinkTransport.ServiceReject
         target: failed
 
-  # THE row assertion on N2: "PDUSessionResourceSetupRequest ... received on N2
+  # THE assertion on N2: "PDUSessionResourceSetupRequest ... received on N2
   # with a downlink GTP-U TEID". The TEID and transport-layer address are read
   # out of THIS message rather than from ue.UpfTeid, which still holds phase 2's
   # tunnel and would pass vacuously.
@@ -232,7 +229,7 @@ states:
   # pdu_session_resource_setup_list_cxt_req.0.pdu_session.connection_info.*.
   # That branch is not written here; service_request_reactivates_user_plane
   # handles both carriers.
-  # Reached only when the bus delivered the N2 setup request first. The N2 half
+  # Reached only when Runik delivered the N2 setup request first. The N2 half
   # is already asserted and answered; §5.6.1.4.1 completion still requires the
   # SERVICE ACCEPT, so it is asserted here with the same N1 checks.
   wait_service_accept:
@@ -277,11 +274,10 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

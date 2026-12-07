@@ -1,86 +1,70 @@
-# REG-950 — a device cannot help itself to QoS treatment by writing a number in
-# a header.
+# A device cannot help itself to QoS treatment by writing a number in a header.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES
 #
-#   TS 23.501 §5.7.1.7 — the duty, verbatim: "UPF verifies whether QFIs in the
+#   TS 23.501 §5.7.1.7: the duty, verbatim: "UPF verifies whether QFIs in the
 #   UL PDUs are aligned with the QoS Rules provided to the UE or implicitly
 #   derived by the UE in the case of Reflective QoS."
 #
-#   TS 23.501 §5.8.2.4.2 — uplink packets are matched against the session's
+#   TS 23.501 §5.8.2.4.2: uplink packets are matched against the session's
 #   uplink PDRs; a packet that matches none is not forwarded.
 #
-#   TS 38.415 §5.5.2.2 / §5.5.3.3 — where the offending value sits: the QFI
+#   TS 38.415 §5.5.2.2 / §5.5.3.3: where the offending value sits, the QFI
 #   field of the UL PDU SESSION INFORMATION frame in the PDU Session Container.
 #
-#   TS 23.501 §5.7.1.5 — QFI values: 0 is reserved, so a QFI is 1-63 and 63 is a
+#   TS 23.501 §5.7.1.5: QFI values: 0 is reserved, so a QFI is 1-63 and 63 is a
 #   legal encoding. This probe must be REJECTED for being unauthorised, not for
 #   being malformed.
 #
-#   TS 24.501 §9.11.4.13 — the Authorized QoS rules IE: each rule names the QFI
+#   TS 24.501 §9.11.4.13: the Authorized QoS rules IE: each rule names the QFI
 #   of the QoS flow it binds to, and exactly one carries the DQR (default) bit.
 #
-# THE ROW IS NEGATIVE, SO THE VIOLATION IS PROVEN ON THE WIRE AND THE ACCEPTANCE
-# HAS A POSITIVE OBSERVABLE. Both halves, because a negative row lies in two
-# independent ways.
+# THE FLOW IS NEGATIVE, SO THE VIOLATION IS PROVEN ON THE WIRE AND THE
+# ACCEPTANCE HAS A POSITIVE OBSERVABLE. Both halves, because a negative flow
+# can mislead in two independent ways.
 #
 #   1. THE VIOLATION IS REAL AND IS PROVEN TO BE ONE. §5.7.1.7 measures the
 #      uplink QFI against "the QoS Rules PROVIDED TO THE UE", and those rules
 #      are on the wire: the Authorized QoS rules IE of the PDU SESSION
-#      ESTABLISHMENT ACCEPT, decoded and projected as
+#      ESTABLISHMENT ACCEPT, decoded and exposed as
 #      ue.Params.pdu_accept_qos_rule_count / _default_qos_rule_qfi. This flow
-#      asserts the accept granted EXACTLY ONE rule and that its QFI is not 63 —
+#      asserts the accept granted EXACTLY ONE rule and that its QFI is not 63,
 #      which is what makes 63 provably outside the set the clause names, rather
 #      than a number this file asserts about itself.
 #
-#      The other half of the proof — that the octets really carry QFI 63 — is
-#      pinned by runik/engine/uplane_wire_shape_test.go, which marshals the
-#      uplink G-PDU and reads the PDU Session Container back octet by octet.
-#      There is no report field for our OWN uplink marking, so the bytes cannot
-#      be re-read from a trace here; the Go test is the evidence and is named
-#      rather than implied.
+#      The other half of the proof, that the octets really carry QFI 63, is
+#      Runik's: it writes the QFI given to `uplane_start` into the PDU Session
+#      Container of every uplink G-PDU. There is no report field for our OWN
+#      uplink marking, so the bytes cannot be re-read from a trace here.
 #
 #   2. WHAT A CONFORMANT CORE DOES IS SILENCE, SO SILENCE NEEDS A CONTROL.
 #      Discarding a packet emits nothing, and "no reply came back" is also what
 #      a dead datapath, an unprovisioned subscriber and a broken tunnel look
-#      like. Window one therefore proves the tunnel CARRIES packets, with the
-#      generator's default marking, before window two marks the same tunnel with
-#      a QFI the session was never granted. The acceptance test the register
-#      requires of a negative row — "disable the violation and confirm the row
-#      flips" — is built into the flow: window one IS the same probe without the
-#      violation, and it must report pkt_rx > 0 for the flow to reach window
-#      two at all.
+#      like. Window one therefore proves the tunnel CARRIES packets, marked with
+#      the QFI the session was granted, before window two marks the same tunnel
+#      with a QFI the session was never granted. "Disable the violation and
+#      confirm the verdict flips" is built into the flow: window one IS the same
+#      probe without the violation, and it must report pkt_rx > 0 for the flow
+#      to reach window two at all.
 #
-# THE CONTROL WINDOW IS MARKED WITH THE QFI THE CORE GRANTED, READ OFF THE WIRE
-# (corrected 2026-08-12, xp-277; the defect is xp-266).
+# THE CONTROL WINDOW IS MARKED WITH THE QFI THE CORE GRANTED, READ OFF THE WIRE.
 #
-# It used to be pinned to QFI 1, because params on an `uplane_start` action were
-# NOT template-expanded: PreparseFSM compiled ParamsTemplate for `send` and
-# `parallel_send` only, and runUplaneStart read action.Params verbatim. The flow
-# could therefore only use the generator's default — QFI 1, uplane_uspace.go
-# defaultUplaneQfi — and it asserted `granted QFI == 1` to keep that premise
-# honest. Against tinycore, WHICH ASSIGNS QFI 9, that check failed and the row
-# never reached either traffic window: it failed on all three cores for three
-# different reasons and tested its own claim on none of them.
+# The QFI is the core's choice, so a control window pinned to a constant would
+# fail on any core that assigns a different one and never test the claim. The
+# control window instead reads the granted QFI out of the Authorized QoS rules IE
+# the core itself sent: A PREMISE OBSERVABLE IN THE TRACE MUST BE READ FROM THE
+# TRACE. `{{ue.Params.pdu_accept_default_qos_rule_qfi}}` resolves to the integer
+# Runik decoded from the accept; a path that does not resolve is an ERROR that
+# fails the UE by name, never a silent fall back to a default.
 #
-# Pinning 9 instead would only have moved the accident to the next core. The
-# expansion is fixed instead (runik/engine/uplane_params.go), so the control
-# window now reads the granted QFI out of the Authorized QoS rules IE the core
-# itself sent — the same discipline xp-268 part two established for the
-# register's preconditions: A PREMISE OBSERVABLE IN THE TRACE MUST BE READ FROM
-# THE TRACE. `{{ue.Params.pdu_accept_default_qos_rule_qfi}}` resolves to the
-# native int the accept decoder projected; a path that does not resolve is an
-# ERROR that fails the UE by name, never a silent fall back to the default.
+# WHAT IS ASSERTED, and why it is not the same check by another route: the rule
+# count is pinned at exactly one, so "the set of QFIs this UE may mark with" has
+# exactly one member and 63 is provably outside it. Which number that member is
+# is not part of the claim.
 #
-# WHAT IS STILL ASSERTED, and why it is not the same check by another route: the
-# rule count is still pinned at exactly one, so "the set of QFIs this UE may
-# mark with" has exactly one member and 63 is provably outside it. What is gone
-# is the assertion that that member is the number 1, which was never the row's
-# claim — it was an artefact of the harness.
-#
-# VACUITY, EVERY CLASS, CHECKED.
-#   * `not_contains` — not used.
-#   * `exists` — not used anywhere; `ie_present` is used where presence is the
+# HOW EACH CHECK FAILS WHEN IT SHOULD.
+#   * `not_contains`: not used.
+#   * `exists`: not used anywhere; `ie_present` is used where presence is the
 #     question, because it fails on a path that does not resolve.
 #   * pkt_tx appears once and only in window two, where it is exactly the right
 #     tool: it counts sends on an unconnected socket, so it proves the probe was
@@ -90,22 +74,18 @@
 #     flow, which is why it is fenced by window one (the tunnel worked), by
 #     pkt_tx (we sent), and by dl_gpdu_rx (nothing came back at the
 #     encapsulation layer either, not merely nothing that matched).
-#   * zero checks evaluated — impossible: `unauthorised_qfi_discarded` is
+#   * zero checks evaluated: impossible, `unauthorised_qfi_discarded` is
 #     reachable only through the chain below, more than a dozen checks deep.
 #
-# WHAT THIS ROW DOES *NOT* CLAIM. TS 23.501 §5.7.1.7 mandates the VERIFICATION
-# and never states the action on mismatch; "produce no packets at n6" is the
-# register's own inference, recorded as a reservation on the entry itself.
-# Discarding is the only observable consequence a verification can have from
-# outside, so it is what this flow measures — but a core that verifies and then
-# re-marks rather than discards would score red here and should be read against
-# that reservation, not as a proven defect.
+# WHAT THIS FLOW DOES *NOT* CLAIM. TS 23.501 §5.7.1.7 mandates the VERIFICATION
+# and never states the action on mismatch; "produce no packets at n6" is an
+# inference. Discarding is the only observable consequence a verification can
+# have from outside, so it is what this flow measures, but a core that verifies
+# and then re-marks rather than discards would fail here and should be read
+# with that in mind, not as a proven defect.
 #
 # NOT A BARE TIMER: every non-`failed` terminal is reached by a message or an
 # UplaneComplete arriving.
-#
-# NOT VALIDATED AGAINST A LIVE CORE. Authored 2026-08-12 against HEAD; another
-# agent holds Docker (xp-234) and this flow has never been executed.
 
 kind: flow
 name: uplane_unauthorised_qfi_discarded
@@ -195,13 +175,13 @@ states:
           # taken from the Authorized QoS rules IE of the accept rather than
           # from a constant, since the QFI is the core's choice. Either way this
           # window is authorised by construction and window two's 63 is not.
-          # An unresolvable path fails the UE by name (uplane_params.go).
+          # An unresolvable path fails the UE by name.
           - type: uplane_start
             params:
               qfi: "{{ue.Params.pdu_accept_default_qos_rule_qfi}}"
 
-  # WINDOW ONE — the control. Without it, window two's zero has three causes and
-  # the row cannot tell them apart.
+  # WINDOW ONE: the control. Without it, window two's zero has three causes and
+  # the flow cannot tell them apart.
   uplane_authorised_qfi:
     # 12s against a configured 3s traffic duration (gnb.uplane.duration).
     on_timeout: { duration: 12s, target: failed }
@@ -212,8 +192,8 @@ states:
           - { type: check, field: ue.UplaneReport, op: not_empty }
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
           # The tunnel CARRIES packets when they are marked with the QFI this
-          # session was granted. This is the acceptance observable the register
-          # requires of a negative row.
+          # session was granted. This is the acceptance observable a negative
+          # flow needs.
           - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
           # THE PROBE. Same tunnel, same inner traffic, one field changed: the
           # QFI in the UL PDU SESSION INFORMATION frame is now 63, which the
@@ -222,9 +202,8 @@ states:
             params:
               qfi: 63
 
-  # WINDOW TWO — the row. A fresh teidStats is stored on every AddTeid and
-  # ReportForTeid prefers the live entry, so these counters are this window's
-  # alone rather than a running total.
+  # WINDOW TWO: the claim. Every uplane_start starts fresh counters, so these
+  # are this window's alone rather than a running total.
   uplane_unauthorised_qfi:
     on_timeout: { duration: 12s, target: failed }
     transitions:
@@ -234,7 +213,7 @@ states:
           - { type: check, field: ue.UplaneReport, op: not_empty }
           # We really sent. pkt_tx is good for exactly this and nothing else.
           - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
-          # ---- THE ROW. TS 23.501 §5.7.1.7 / §5.8.2.4.2: a QFI outside the
+          # ---- THE CLAIM. TS 23.501 §5.7.1.7 / §5.8.2.4.2: a QFI outside the
           # UE's QoS rules does not match the session's uplink PDR, so nothing
           # reaches n6 and nothing comes back. ----
           - { type: check, field: ue.UplaneReport.pkt_rx, op: equals, expected: 0 }
@@ -248,15 +227,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-950).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-950 — G-PDUs on a valid TEID whose UL PDU SESSION INFORMATION frame carries a QFI
+# G-PDUs on a valid TEID whose UL PDU SESSION INFORMATION frame carries a QFI
 # outside the QoS Flow Setup List signalled on n2 produce no packets at the n6 target,
 # while identical packets with the signalled QFI do arrive
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

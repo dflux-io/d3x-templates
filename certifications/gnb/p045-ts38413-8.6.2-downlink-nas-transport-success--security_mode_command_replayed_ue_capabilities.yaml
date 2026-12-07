@@ -2,7 +2,7 @@
 # is byte-identical to the UE security capability IE the UE sent in the
 # REGISTRATION REQUEST.
 #
-# TS 24.501 §5.4.2.2 (retrieved, operative sentence verbatim):
+# TS 24.501 §5.4.2.2 (operative sentence verbatim):
 #
 #   "The AMF shall include the replayed security capabilities of the UE
 #    (including the security capabilities with regard to NAS, RRC and UP (user
@@ -25,7 +25,7 @@
 # ------------------------------------
 # There is no `tx.*` namespace: a flow cannot read back the REGISTRATION REQUEST
 # its own UE emitted, so the comparison is against the KNOWN CONSTANT that
-# enricher enrichInitialUEMessage puts on the wire. That constant is fixed and
+# Runik puts on the wire in that message. That constant is fixed and
 # not parameterised by this flow (`null_security_caps` is NOT set below), so it
 # is a literal, verifiable fact about the message we sent:
 #
@@ -112,16 +112,13 @@ states:
           # which is exactly "the replayed octets are FF FF FF FF" — the value
           # the TX hex at the top of this file proves we advertised.
           #
-          # Was `op: length, expected: 32` until xp-255. See the WHY NOT
-          # `length == 32` note in the header: the key count of the decoded
-          # capability object is now a constant 32 whatever was replayed, so
-          # the length form became a check that could not fail. These 32 do
-          # not depend on the projection's encoding of `false`.
+          # Not `op: length, expected: 32`: see the WHY NOT `length == 32` note
+          # in the header. The key count of the decoded capability object is a
+          # constant 32 whatever was replayed, so the length form could not
+          # fail. These 32 do not depend on how the decoded form encodes `false`.
           #
           # Order is wire order (octet 1 MSB first), so the FIRST failing check
-          # names the bit position where the AMF's replay diverges — against
-          # tinycore that is `ea4`, the top of the second nibble of octet 1,
-          # which is precisely where its 4-bit-wide internal bitmap runs out.
+          # names the bit position where the AMF's replay diverges.
 
           # --- Octet 1 — 5GS encryption algorithms EA0-EA7 ------------------
           - { type: check, field: nas.replayed_ue_security_capabilities.ea0,      op: equals, expected: true }
@@ -186,15 +183,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-431).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-431 — The Replayed UE security capabilities IE in the SECURITY MODE COMMAND is
+# The Replayed UE security capabilities IE in the SECURITY MODE COMMAND is
 # byte-identical to the UE security capability IE the UE sent in the REGISTRATION
 # REQUEST.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -20,18 +20,18 @@
 #
 # so "the AMF ... responds to the enclosed NAS procedure" becomes a
 # shall, not an implementation choice. The DEREGISTRATION ACCEPT has no NGAP payload of its own,
-# so it necessarily travels in a DOWNLINK NAS TRANSPORT — which is precisely the carrier the row's
-# pass_criterion names. A PDU SESSION ESTABLISHMENT REQUEST would also ride §8.6.3 but its answer
+# so it necessarily travels in a DOWNLINK NAS TRANSPORT, which is precisely the carrier the
+# pass criterion names. A PDU SESSION ESTABLISHMENT REQUEST would also ride §8.6.3 but its answer
 # comes back inside a PDU SESSION RESOURCE SETUP REQUEST, not a DOWNLINK NAS TRANSPORT, so it
 # cannot satisfy this criterion.
 #
 # NOT PlainUplinkNas. PlainUplinkNas deliberately
-# sends an UNPROTECTED NAS message after security activation (enrichers_gnb_security.go) — a
-# non-conformance probe. TS 24.501 §4.4.5 requires every NAS message after security activation to
-# be integrity protected, so a conformant AMF must DISCARD it; using it here would mean this
-# positive row passes only against a core with a security hole. The `send` actions below therefore
-# use the ordinary secured uplink path (DeregistrationRequest / RegistrationComplete enrichers,
-# both of which emit NGAP UPLINK NAS TRANSPORT).
+# sends an UNPROTECTED NAS message after security activation: a non-conformance probe.
+# TS 24.501 §4.4.5 requires every NAS message after security activation to be integrity
+# protected, so a conformant AMF must DISCARD it; using it here would mean this positive flow
+# passes only against a core with a security hole. The `send` actions below therefore use the
+# ordinary secured uplink messages (DeregistrationRequest / RegistrationComplete, both of which
+# Runik sends in an NGAP UPLINK NAS TRANSPORT).
 #
 # Assertions (pass criterion: "A NAS response to the transported message is received on N1
 # within the budget, carried in DOWNLINK NAS TRANSPORT on the same AP IDs"):
@@ -51,10 +51,11 @@
 # on the accept would then read the release command, which has no top-level AMF UE NGAP ID
 # IE, and report `<missing>`. The symmetric case is worse: a bare check could silently PASS
 # against a field read off a different message.
-# `ue.AmfUeNgapId` is used instead because it is written ONLY from a DOWNLINK NAS TRANSPORT /
+# `ue.AmfUeNgapId` is used instead because Runik updates it ONLY from a DOWNLINK NAS TRANSPORT /
 # INITIAL CONTEXT SETUP REQUEST / PDU SESSION RESOURCE SETUP REQUEST, never from a UE CONTEXT
 # RELEASE COMMAND, so it still holds the AMF UE NGAP ID off the DOWNLINK NAS TRANSPORT that
-# carried the answer. `ran_ue_ngap_id` is left as a bare check because it is the demux key:
+# carried the answer. `ran_ue_ngap_id` is left as a bare check because it is the id Runik
+# routes inbound messages on:
 # every message on this connection, release command included, carries the same value, so the
 # read is stable whichever message was decoded last.
 #
@@ -64,7 +65,7 @@
 # NG-connection" for §8.6.3 to be tested on.
 #
 # Every on_timeout targets `failed`: an AMF that does not answer the transported NAS message
-# inside the budget has failed this row.
+# inside the budget has failed this flow.
 
 kind: flow
 name: uplink_nas_transport_established_connection
@@ -188,14 +189,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-273).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-273 — A NAS response to the transported message is received on N1 within the
+# A NAS response to the transported message is received on N1 within the
 # budget, carried in DOWNLINK NAS TRANSPORT on the same AP IDs
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

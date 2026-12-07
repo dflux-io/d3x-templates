@@ -1,7 +1,7 @@
-# REG-715 — a REGISTRATION REQUEST that carries a UE STATE INDICATION in its
+# A REGISTRATION REQUEST that carries a UE STATE INDICATION in its
 # Payload container IE is accepted normally.
 #
-# THE CLAUSES (retrieved with matrix/scripts/spec-clause.py).
+# THE CLAUSES.
 #
 # TS 24.501 §D.2.2.2, on how this message reaches the network at all:
 #   "In order to initiate the UE-initiated UE state indication procedure, the UE
@@ -32,22 +32,22 @@
 # they must NOT ride on the unprotected INITIAL UE MESSAGE. §4.4.6 a)1) puts
 # them in "the entire REGISTRATION REQUEST message … in the NAS message
 # container IE" of SECURITY MODE COMPLETE, and that is where this flow sends
-# them (EnrichInitialUEMessage splits the two copies; see its §4.4.6 block).
-# "Carried in the REGISTRATION REQUEST payload container", which is the row's
-# title, is therefore satisfied by the message the network is required to read,
+# them (Runik keeps them off the INITIAL UE MESSAGE copy and puts them in the
+# replayed one). "Carried in the REGISTRATION REQUEST payload container", which
+# is the claim, is therefore satisfied by the message the network is required to read,
 # not by the trimmed copy §4.4.6 forbids from carrying it.
 #
 # WHAT THE CHECKS ASSERT.
 #   1. `ue.Params.reg_payload_container_type equals 5` — the Payload container
 #      type IE really is "UE policy container" (§9.11.3.39 value 5) and not some
 #      other container that happened to encode.
-#   2. `ue.Params.reg_ue_policy_container equals "010400000100"` — the exact six
-#      octets above went into the message. Both keys are written by
-#      EnrichInitialUEMessage only on the branch that actually set the IEs, so a
-#      dropped param cannot leave this row quietly testing a plain registration
+#   2. `ue.Params.reg_ue_policy_container equals "010400000100"`: the exact six
+#      octets above went into the message. Runik sets both keys only when it
+#      actually set the IEs, so a dropped param cannot leave this flow quietly
+#      testing a plain registration
 #      and calling the resulting accept a pass. They are checked on the FIRST
 #      transition, before anything can be concluded from the network's answer.
-#   3. The row's own criterion: a REGISTRATION ACCEPT arrives and the flow ends
+#   3. The flow's own criterion: a REGISTRATION ACCEPT arrives and the flow ends
 #      in `registered`, after REGISTRATION COMPLETE. `nas.registration_result
 #      ie_present` guards that the accept decoded as an accept rather than
 #      resolving vacuously.
@@ -102,8 +102,8 @@ states:
     on_timeout: { duration: 10s, target: failed }
     transitions:
       # This is the message that delivers the container: SECURITY MODE COMPLETE
-      # replays ue.NGAP.RegNasPdu, the full REGISTRATION REQUEST including the
-      # non-cleartext IEs (§4.4.6 a)1)).
+      # replays the full REGISTRATION REQUEST including the non-cleartext IEs
+      # (§4.4.6 a)1)).
       - event: NASDownlinkTransport.SecurityModeCommand
         target: wait_context_setup
         actions:
@@ -116,7 +116,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: registered
         actions:
-          # (3) THE ROW — accepted, not rejected, not ignored.
+          # (3) THE CLAIM: accepted, not rejected, not ignored.
           - { type: check, field: nas.registration_result, op: ie_present }
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
@@ -130,14 +130,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-715).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-715 — REGISTRATION ACCEPT is received and the UE reaches the registered terminal
+# REGISTRATION ACCEPT is received and the UE reaches the registered terminal
 # state, with the payload container present in the request
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

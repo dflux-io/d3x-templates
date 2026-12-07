@@ -33,12 +33,12 @@
 # procedure on the SERVICE ACCEPT, so an ICS carrying no accept is not completion.
 #
 # ============================================================================================
-# SERVICE TYPE IS AN ENUM VALUE, NOT A WIRE VALUE: `service_type: 1` is correct here
+# SERVICE TYPE IS A PARAMETER VALUE, NOT A WIRE VALUE: `service_type: 1` is correct here
 # ============================================================================================
-# TS 24.501 table 9.11.3.50.1 codes signalling as the WIRE value 0000, but the NAS_ServiceType
-# enum reserves 0 for "none" (SVC_TYPE_SIGNALLING=1, SVC_TYPE_DATA=2,
-# SVC_TYPE_MOBILE_TERMINATED_SERVICES=3), exactly like NAS_SecurityHeaderType. Templates carry
-# the ENUM; the encoder subtracts one, so `service_type: 1` reaches the wire as 0000.
+# TS 24.501 table 9.11.3.50.1 codes signalling as the WIRE value 0000, but the `service_type`
+# parameter reserves 0 for "none" (1 = signalling, 2 = data, 3 = mobile terminated services),
+# exactly like the security header type. Templates carry the parameter value; Runik subtracts
+# one when it encodes, so `service_type: 1` reaches the wire as 0000.
 # ============================================================================================
 
 kind: flow
@@ -96,19 +96,19 @@ states:
           # RAN UE NGAP ID (TS 38.413 §8.6.1.2), so reallocate before the
           # SERVICE REQUEST carries it. No `extract` snapshot here: `rk
           # lint` refuses an extract that follows a send, and the realloc must
-          # follow the UE CONTEXT RELEASE COMPLETE (whose own AP IDs are filled
-          # from ue.NGAP.RanUeNgapId at TX-enrich time). The assertions below
-          # therefore template `{{ue.RanUeNgapId}}` directly — which is still a
-          # cross-message comparison, not a field compared with itself:
-          # ue.NGAP.RanUeNgapId is written ONLY at UE creation and by
-          # ngap_realloc (runik/engine/action_executor.go), never by the RX
-          # path, so its value here is the id WE allocated for the new
-          # connection, not one read back off the message under test.
+          # follow the UE CONTEXT RELEASE COMPLETE (whose own AP IDs Runik
+          # fills from the UE's current ids when it sends it). The assertions
+          # below therefore template `{{ue.RanUeNgapId}}` directly, which is
+          # still a cross-message comparison, not a field compared with itself:
+          # Runik sets the UE's RAN UE NGAP ID ONLY when it creates the UE and
+          # on `ngap_realloc`, never from a received message, so its value here
+          # is the id WE allocated for the new connection, not one read back
+          # off the message under test.
           - { type: ngap_realloc }
           - type: send
             message: ServiceRequest
             params:
-              # ENUM SVC_TYPE_SIGNALLING=1 -> wire 0000 "signalling". See the header block.
+              # 1 = signalling -> wire 0000 "signalling". See the header block.
               service_type: 1
       # An AMF may reallocate the 5G-GUTI with a CONFIGURATION UPDATE COMMAND right
       # after the REGISTRATION ACCEPT (TS 24.501 §5.4.4). Absorbed, not answered: the
@@ -148,15 +148,15 @@ states:
           - { type: check, field: ran_ue_ngap_id, op: equals, expected: "{{ue.RanUeNgapId}}" }
           - { type: check, field: amf_ue_ngap_id, op: not_empty }
       # An AMF that refuses a signalling service request from a registered UE has
-      # failed this row; scored, not tolerated.
+      # failed this flow; scored, not tolerated.
       - event: NASDownlinkTransport.ServiceReject
         target: failed
-  # REG-200's second criterion: "and no PDU Session Resource Setup Request is
+  # The claim's second half: "and no PDU Session Resource Setup Request is
   # sent". An absence can only be observed by waiting, so this is the ONE
-  # on_timeout in this flow that may reach a success terminal — and it is not the
-  # lenient pattern being removed here, because the state can only be entered by
-  # having already received and content-asserted a real SERVICE ACCEPT. 6s against
-  # the row's absent_after_s: 5.
+  # on_timeout in this flow that may reach a success terminal. It is not a lenient
+  # timer pass, because the state can only be entered by having already received
+  # and content-asserted a real SERVICE ACCEPT. The window is 6s, one second more
+  # than the 5 s absence the claim asks for.
   #
   # `nas.pdu_session_reactivation_result equals null` above is the N1 half of the
   # same claim. `equals null` also passes on a misspelled field name, which is why
@@ -175,14 +175,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-200).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-200 — InitialContextSetupRequest or a SERVICE ACCEPT is received on N2/N1 for the
+# InitialContextSetupRequest or a SERVICE ACCEPT is received on N2/N1 for the
 # UE-associated logical NG-connection, and no PDU Session Resource Setup Request is sent
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -191,7 +190,7 @@ final_checks:
   # PER UE: a `value` beside `value_metric: flows_started` is a multiplier, so each
   # count below is per UE and the block holds for one UE and for a fleet alike.
   # THE TERMINAL, AND WHAT IT DOES NOT PROVE ON ITS OWN. Every path to `connected` in
-  # this flow ends on a TIMER — the absence window is the point of the row — so this pin
+  # this flow ends on a TIMER (the absence window is the point of the flow), so this pin
   # says "the flow got as far as the window and nothing knocked it out", and the message
   # assertions below are what say the run happened at all.
   - name: the flow reached `connected`
@@ -262,7 +261,7 @@ final_checks:
     op: greater_or_equal
     value: 1
     value_metric: flows_started
-  # "…and no PDU Session Resource Setup Request is sent" (REG-200). A
+  # "…and no PDU Session Resource Setup Request is sent". A
   # service request of type `signalling` asks for no user plane, so a core
   # that reactivated one exceeded what it was asked for. This flow never
   # establishes a PDU session, so any arrival at all is the finding.

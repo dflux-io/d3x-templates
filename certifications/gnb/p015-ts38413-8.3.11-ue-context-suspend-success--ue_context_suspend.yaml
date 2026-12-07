@@ -1,9 +1,8 @@
 # Registration + gNB-initiated UE Context Suspend (3GPP TS 38.413 §8.3.5).
 #
-# YAML mirror of the built-in `ue_context_suspend` flow defined in
-# runik/flows/gnb/flow_ue_context_suspend.go. Composed via the
-# registrationStates helper (registration → bridge with UEContextSuspendRequest
-# send) + a single trailing wait_suspend_response state.
+# YAML form of Runik's built-in `ue_context_suspend` flow: the registration
+# states, a bridge that sends UEContextSuspendRequest, and a single trailing
+# wait_suspend_response state.
 
 kind: flow
 name: ue_context_suspend
@@ -101,12 +100,10 @@ states:
     transitions:
       - event: UEContextSuspendResponse
         target: suspended
-      # NOT `failed`, WHICH IS WHAT THIS SAID UNTIL NOW AND WHICH CONTRADICTED THE ROW
-      # IT IMPLEMENTS. REG-263's criterion is "UEContextSuspendResponse OR
-      # UEContextSuspendFailure received on N2 for the UE's AP IDs" — the register names
-      # the failure as a legitimate answer, and routing it to `failed` scored a core the
-      # register calls fine as red. That is the exact defect this whole mechanism exists
-      # to remove, so the fix is a terminal of its own rather than a lenient pin.
+      # NOT `failed`. The criterion is "UEContextSuspendResponse OR
+      # UEContextSuspendFailure received on N2 for the UE's AP IDs": it names the failure
+      # as a legitimate answer, and routing it to `failed` would score a conformant core
+      # as failed. So the failure gets a terminal of its own rather than a lenient pin.
       - event: UEContextSuspendFailure
         target: suspend_refused
 
@@ -120,16 +117,12 @@ any_state_transitions:
 # procedure — the core read the request, recognised it, and declined — which is what
 # `unsupported` means and is not what either of the other two verdicts means.
 #
-# THIS ONE MOVES A VERDICT, AND THAT IS WORTH BEING EXPLICIT ABOUT. Before this change a
-# UE CONTEXT SUSPEND FAILURE landed on `failed` and the run was red; it is now
-# `unsupported`. The licence for moving it is REG-263's own criterion, quoted below,
-# which already said the failure was an acceptable observation — so the red was a
-# template/register disagreement, not a finding about a core. Note which of the two
-# directions the register left open was taken: `unsupported`, not `pass`. A pass would
-# credit the core with a suspend it never performed.
+# A UE CONTEXT SUSPEND FAILURE is therefore `unsupported`, not `failed`: the criterion,
+# quoted below, names the failure as an acceptable observation. It is also not `pass`. A
+# pass would credit the core with a suspend it never performed.
 #
-# NOTHING ELSE ABOUT THE ROW IS RELAXED. Silence still lands on `failed` through the
-# wait_suspend_response timer and is still red — and the loader would refuse this
+# NOTHING ELSE IS RELAXED. Silence still lands on `failed` through the
+# wait_suspend_response timer and still fails the run, and Runik would refuse this
 # declaration outright if it named a timer-reachable terminal, which is the property that
 # stops "the core said nothing" from ever being read as "the core lacks the feature". All
 # four `check` actions still run on this branch (they are all in the registration
@@ -146,33 +139,31 @@ unsupported_states:
       the question the row asks. The suspend this row claims did not happen, so the run is
       not a pass either.
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-263).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS.
 #
-# REG-263 — UEContextSuspendResponse or UEContextSuspendFailure received on N2 for the
+# UEContextSuspendResponse or UEContextSuspendFailure received on N2 for the
 # UE's AP IDs
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below follow from the FSM.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
 # did what it claimed.
 #
-# THE TWO NON-`failed` TERMINALS PARTITION BY DECLARATION, NOT BY ASSERTION. What stood
-# here was `final_state_counts.suspended equals 1`, plus `rx_events.UEContextSuspendResponse
-# greater_or_equal 1` restating it from the other side. Both are gone, and what replaces
-# them is `failed equals 0` together with the `unsupported_states:` block above: the only
-# run that satisfies every check below and is not `unsupported` is one that reached
-# `suspended`, so the pin is now expressed structurally. Keeping the old pin as well would
-# be worse than redundant — a failed final_check outranks the declaration, so it would put
-# the refusal branch back to the red REG-263 says it is not.
+# THE TWO NON-`failed` TERMINALS PARTITION BY DECLARATION, NOT BY ASSERTION. There is no
+# `final_state_counts.suspended equals 1` pin here. `failed equals 0` together with the
+# `unsupported_states:` block above does the job: the only run that satisfies every check
+# below and is not `unsupported` is one that reached `suspended`, so the pin is expressed
+# structurally. A `suspended` pin as well would be worse than redundant: a failed
+# final_check outranks the declaration, so it would fail the refusal branch the criterion
+# accepts.
 #
 # NOTHING IS LOST ON THE PASS PATH. `suspended` is reachable from exactly one event,
 # UEContextSuspendResponse, so "the flow ended in `suspended`" and "a UE CONTEXT SUSPEND
-# RESPONSE arrived" were the same fact stated twice; `failed equals 0` still refuses a
-# timeout, an Error and a preamble that died, and every tx count, rx floor and check
-# assertion below is untouched.
+# RESPONSE arrived" are the same fact; `failed equals 0` still refuses a timeout, an Error
+# and a preamble that died, and every tx count, rx floor and check assertion below
+# applies.
 final_checks:
   - name: no UE ended in `failed` — a timeout, a transport error, or a preamble that died
     metric: final_state_counts.failed

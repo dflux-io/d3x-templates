@@ -1,8 +1,8 @@
-# REG-709 — a UPDS message too short to contain a message type is IGNORED, and
+# A UPDS message too short to contain a message type is IGNORED, and
 # the AMF is still there afterwards.
 #
-# THE CLAUSE (TS 24.501 §D.8.2.1, retrieved with matrix/scripts/spec-clause.py,
-# quoted in full because it is two sentences long):
+# THE CLAUSE (TS 24.501 §D.8.2.1, quoted in full because it is two sentences
+# long):
 #
 #   D.8.2.1 Message too short
 #   When a message is received that is too short to contain a complete message
@@ -12,36 +12,35 @@
 # service message type (1 octet, §D.6.1). This flow sends a container of ONE
 # octet — 0x01, a PTI and nothing else — so the message type IE is not merely
 # malformed, it is absent. That is §D.8.2.1's case exactly, and it is reachable
-# by any registered subscriber, which is why the register scores the row P0.
+# by any registered subscriber, which is why it matters.
 #
 # The container is delivered by the §5.4.5 UL NAS TRANSPORT path (§5.4.5.2.1),
 # so the NAS layer around it is entirely well formed: correct EPD, correct
 # message type, correct Payload container type IE ("UE policy container"),
 # correctly integrity-protected and ciphered. ONLY the UPDS payload is short.
-# That is deliberate — a probe that also broke the NAS envelope would be
+# That is deliberate: a probe that also broke the NAS envelope would be
 # answered under §5.4.5.2.5 or the 5GMM error handling and would never reach the
-# UPDS parser this row is about.
+# UPDS parser this flow is about.
 #
-# NOT A VACUOUS PROBE — and for a truncation row this is the whole game, because
+# NOT A VACUOUS PROBE, and for a truncation flow this is the whole game, because
 # a send that silently did nothing looks identical to a network that correctly
 # ignored something. Two checks pin the wire:
 #   `ue.Params.updp_container_len equals 1` and `ue.Params.updp_container equals
-#   "01"`. The enricher writes both from the bytes it actually handed the NAS
-#   encoder (runik/engine/enrichers_uepolicy.go sendUEPolicyContainer), so they
-#   cannot agree unless a one-octet UPDS message really went out. `equals 1` and
-#   not `less_than 2`: the row is about THIS truncation, and a zero-length
+#   "01"`. Runik sets both from the bytes it actually encoded into the message,
+#   so they cannot agree unless a one-octet UPDS message really went out.
+#   `equals 1` and not `less_than 2`: the flow is about THIS truncation, and a zero-length
 #   container is a different case (an empty Payload container IE, §9.11.3.39).
 #
 # HOW "IGNORED, NOT FATAL" IS ESTABLISHED. §D.8.2.1's requirement is silence, so
 # silence must not be scored on a bare timer:
-#   - Within the 10 s window (the register row's absent_after_s), a
+#   - Within the 10 s window, a
 #     UEContextReleaseCommand, an NGAP ErrorIndication, or a 5GMM STATUS each
 #     has its OWN failing terminal, so final_state_counts names the breach.
 #   - An SCTP abort or reset surfaces as Runik's Error event; the window
 #     names it explicitly and lands in `association_down` rather than the generic
 #     `failed`, because "the two-byte payload knocked the association over" is
-#     the exact failure the row exists to catch and must not be reported as a
-#     harness stall.
+#     the exact failure the flow exists to catch and must not be reported as a
+#     Runik stall.
 #   - The passing terminal is reached ONLY after the criterion's own positive
 #     observable: the UE goes CM-IDLE and performs a MOBILITY REGISTRATION
 #     REQUEST, and `updp_ignored` requires a REGISTRATION ACCEPT in answer. An
@@ -84,7 +83,7 @@ states:
               # (the UPDS container) after the registration, so the Follow-on
               # request indicator belongs in the 5GS registration type IE.
               # Without it §5.5.1.2.4 lets the AMF release the connection as soon
-              # as registration ends, and the row would then score a release it
+              # as registration ends, and the flow would then score a release it
               # had asked for as the truncated message's doing.
               follow_on_request: true
             message_body: |
@@ -122,7 +121,7 @@ states:
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
           # The probe. `container` replaces the well-formed MANAGE UE POLICY
-          # COMPLETE the enricher would otherwise build with one raw octet — the
+          # COMPLETE Runik would otherwise build with one raw octet: the
           # only way to put a message on the wire that no correct builder can
           # produce.
           - type: send
@@ -139,7 +138,7 @@ states:
         - { type: check, field: ue.Params.updp_container_len, op: equals, expected: 1 }
         - { type: check, field: ue.Params.updp_container, op: equals, expected: "01" }
         # Go CM-IDLE so the registration that follows is a genuine mobility
-        # registration, which is what the row's criterion names.
+        # registration, which is what the criterion names.
         - { type: send, message: UEContextReleaseRequest }
     transitions:
       - { event: UEContextReleaseCommand, target: context_released }
@@ -196,15 +195,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-709 (robustness, expected_terminal: updp_ignored)
-# — No UEContextReleaseCommand, NGAP ErrorIndication or SCTP abort follows within 10 s,
+# THE CLAIM (robustness, expected terminal: updp_ignored): no UEContextReleaseCommand, NGAP ErrorIndication or SCTP abort follows within 10 s,
 # and a subsequent mobility REGISTRATION REQUEST from the same UE is answered with
 # REGISTRATION ACCEPT
 #
-# REG-709: "No UEContextReleaseCommand, NGAP ErrorIndication or SCTP abort follows
+# In full: "No UEContextReleaseCommand, NGAP ErrorIndication or SCTP abort follows
 # within 10 s, AND a subsequent mobility REGISTRATION REQUEST from the same UE is
 # answered with REGISTRATION ACCEPT." The second clause is what makes the first
 # scoreable, and it is the only route into `updp_ignored`. The other four non-failure
@@ -213,7 +211,7 @@ any_state_transitions:
 # (`association_down`).
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
