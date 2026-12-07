@@ -26,7 +26,7 @@ rk run-flow \
     -trace
 ```
 
-`-templates` is required. The loader walks the directory, picks up every `kind: flow` and `kind: suite` YAML, and resolves `-flow` / `-suite` **by the YAML `name:` field**, not by file path.
+`-templates` is required. The loader walks the directory, picks up every `kind: flow` and `kind: suite` YAML, and resolves `-flow` / `-suite` **by the YAML `name:` field**, not by file path. It leaves out directories whose name starts with a dot (`.github/`) and `certifications/`; point `-templates` at `certifications/<pack>` to run a pack.
 
 ```bash
 rk run-suite \
@@ -41,7 +41,7 @@ rk run-suite \
 | Directory | What it drives |
 |---|---|
 | `gnb/` | NGAP/NAS from a gNB: registration, session, handover, paging, SMS, security, identity |
-| `certifications/gnb/` | Copies of `gnb/` flows that match a row of the gNB black-box certificate. Named by path-row id. Not loaded as separate flows. |
+| `certifications/gnb/` | Copies of `gnb/` flows that match a row of the gNB black-box certificate. Named by path-row id. Left out when the whole repository is loaded; run a pack on its own with `-templates certifications/gnb`. |
 | `amf/` | Server-mode AMF (Runik *is* the AMF) |
 | `nrf/` | Nnrf NFManagement, Discovery, AccessToken, Bootstrapping, subscriptions |
 | `ausf/` | Nausf UE authentication, SoR/UPU protection |
@@ -85,7 +85,7 @@ A **flow** is one procedure: states, transitions, `send` / `check` / `extract` /
 1. Copy the closest existing flow.
 2. Give it a unique `name:` (the catalog is name-keyed; duplicates fail load).
 3. Put `final_checks` on anything you want Runik to verdict. An assertion never shown to fail is not evidence — prove a new check discriminates.
-4. `rk lint -templates .` must accept the whole tree. One bad YAML aborts the catalog.
+4. `rk lint -templates .` must accept the whole tree. One bad YAML aborts the catalog. CI runs it, and on each `certifications/<pack>` (`.github/workflows/lint.yml`).
 5. `description:` and `detail:` are what a user reads in Runik Control: say what the flow does and what it checks, with the 3GPP clause. Requirement and issue ids, file names, lab hosts and plan phases go in a YAML comment above the field; comments describe the flow and the spec and do not name a core. `scripts/lint-customer-text.py` (needs PyYAML; run in CI) fails on them, and on an unquoted value that a ` #` cuts short. It also fails on a third-party core name anywhere in a flow or suite file, comments included: describe the flow and the spec instead.
 
 Do not put scoring, classification, or “did it really pass?” logic outside the Runik. If the verdict needs a fact, put the assertion in the template.
