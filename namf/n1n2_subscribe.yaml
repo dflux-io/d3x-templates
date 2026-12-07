@@ -4,29 +4,18 @@
 # to /ue-contexts/{ueContextId}/n1-n2-messages/subscriptions with an
 # n1NotifyCallbackUri; the AMF replies 201 + the minted subscription id and,
 # on each subsequent DL N1 delivery for that UE, POSTs an N1MessageNotify to
-# the callback URI (design Flow 2; tinycore/amf/amf_handlers.go:N1N2MessageSubscribe).
+# the callback URI.
 #
-# Uses the `rest` protocol (NOT `sbi`): the AMF's Namf is plain HTTP/1.1; the rest
-# transport's http1 option speaks it (sbi forces HTTP/2 → frame mismatch).
+# Uses the `rest` protocol, not `sbi`: the rest transport's http1 option
+# reaches an AMF whose Namf server speaks plain HTTP/1.1, and Runik's sbi
+# client speaks HTTP/2 only.
 #
-# NOT ORCHESTRATED BY ANY HARNESS TODAY. The header used to claim that
-# scripts/e2e-gnb-run.sh step 05-namf-callbacks ran this flow and substituted
-# the receiver container's lab IP for a `CALLBACK_URI` placeholder. It does
-# not, and never did in this repository: step 05 issues the subscribe itself
-# with a curl sidecar so it can interpolate the listener's runtime IP, and no
-# script references `namf_n1n2_subscribe` at all. The placeholder was therefore
-# never substituted by anything — it was a literal `CALLBACK_URI` sitting in an
-# `n1NotifyCallbackUri`, which is not a URI in any sense a producer could dial.
+# n1NotifyCallbackUri must be an absolute URI the AMF can reach: the address
+# and port where namf/n1_message_notify_receiver.yaml listens. The value below
+# is an example; replace it with your listener's address before running this
+# flow, or the AMF has nowhere to deliver the notification.
 #
-# It is a real absolute URI now (xp-210). The AMF refuses a destination that
-# could never have been DELIVERED, and a template that is not currently run is
-# exactly the kind of thing that gets run six months from now by somebody who
-# assumes it works. The address matches the sibling amf_statuschange_subscribe
-# flow's convention — the default LAB_SUBNET (10.55.0.0/24) and Runik's
-# rest-listen port — so wiring it up later means substituting a real IP, not
-# discovering the field is unusable.
-#
-# ueContextId is the dash-less SUPI (amf supiFromUeCtxID key).
+# ueContextId is the UE's SUPI.
 
 kind: flow
 name: namf_n1n2_subscribe

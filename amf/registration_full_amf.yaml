@@ -2,13 +2,12 @@
 #
 # The network half of the registration procedure: drives a real 5G-AKA
 # challenge and NAS security activation against a gNB running the
-# `registration` flow. Pairs with gnb/registration.yaml; used by the
-# rk docker/ SCTP-over-Docker lab.
+# `registration` flow. Pairs with gnb/registration.yaml.
 #
-# Requires subscribers loaded on the AMF side (-s subscribers.yaml): the
-# RX enrichment resolves the subscriber the inbound RegistrationRequest
-# SUCI identifies, and the AuthenticationRequest enricher generates the
-# 5G-AKA vector (RAND/AUTN + XRES* + KAMF→KGNB) from its K/OPc/SQN. Both
+# Requires subscribers loaded on the AMF side (-s <subscribers>.yaml): Runik
+# resolves the subscriber the inbound RegistrationRequest's SUCI identifies,
+# and fills the AuthenticationRequest with a 5G-AKA vector
+# (RAND/AUTN + XRES* + KAMF→KGNB) generated from its K/OPc/SQN. Both
 # ends derive identical NAS keys, so the secured SecurityModeCommand /
 # RegistrationAccept verify on the gNB and the gNB's secured uplink
 # (SecurityModeComplete / RegistrationComplete) verifies here.
@@ -62,8 +61,8 @@ states:
       - event: NASUplinkTransport.AuthenticationResponse
         target: wait_security_mode_complete
         actions:
-          # enrichAmfAuthResponse compared the received RES* against the
-          # XRES* stashed at vector-generation time.
+          # Runik compared the received RES* against the XRES* it kept when
+          # it generated the vector.
           - type: check
             field: ue.Params.auth_result
             op: equals
@@ -82,18 +81,13 @@ states:
           - type: send
             message: RegistrationAccept
 
-  # ORDER-TOLERANT (W5-A, xp-205). The gNB acks the InitialContextSetupRequest
-  # and sends RegistrationComplete — gnb/registration.yaml emits both from ONE
-  # transition, i.e. in a single burst — and this side sends nothing in
-  # between, so both are in flight at once. Runik's EventBus gives per-UE
-  # mutual exclusion but not per-UE ORDERING (shared work queue, striped lock),
-  # so it can present them either way
-  # round, and a state that does not name an event drops it silently and
-  # unrecoverably. That is the same defect that made gnb/sms_mo_loopback flaky
-  # for three waves; this flow carried it too and was never measured only
-  # because it runs in runik/docker/, outside tinycore's gate. Both frames are
-  # still mandatory — only their order is no longer asserted, and it could not
-  # honestly be asserted from here while the harness itself reorders.
+  # ORDER-TOLERANT. The gNB acks the InitialContextSetupRequest and sends
+  # RegistrationComplete; gnb/registration.yaml emits both from ONE
+  # transition, in a single burst, and this side sends nothing in between,
+  # so both are in flight at once. Runik processes one event at a time per
+  # UE but does not guarantee the order in which two such events are
+  # presented, and a state that does not name an event drops it. Both
+  # frames are mandatory; only their order is not asserted.
   wait_context_setup_response:
     on_timeout:
       duration: 10s

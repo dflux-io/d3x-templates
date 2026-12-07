@@ -1,7 +1,7 @@
 # NEGATIVE — Periodic registration update at an AMF that holds no 5GMM context
-# for the UE must draw a reaction, never silence (register row REG-163).
+# for the UE must draw a reaction, never silence.
 #
-# CLAUSES (retrieved with matrix/scripts/spec-clause.py, not recalled).
+# CLAUSES.
 #
 #   TS 24.501 §5.5.1.3.8 h) — "If the REGISTRATION REQUEST message with 5GS
 #   registration type IE indicating 'periodic registration updating' is received
@@ -23,10 +23,10 @@
 #   new native 5G NAS security context. Additionally, the AMF shall initiate a
 #   security mode control procedure …"
 #
-# WHY SILENCE IS A FAILURE HERE — THE QUESTION RULE (A) MAKES US ASK.
+# WHY SILENCE IS A FAILURE HERE.
 # For several NAS abnormal cases the spec-mandated answer is a SILENT DISCARD,
-# and a flow that treats silence as "the core tolerated it" scores a conformant
-# core worst of all. That is NOT this case, and §4.4.4.3 is what settles it: a
+# and a flow that treats silence as "the AMF tolerated it" scores a conformant
+# AMF worst of all. That is NOT this case, and §4.4.4.3 is what settles it: a
 # REGISTRATION REQUEST is explicitly exempt from the discard rule and the AMF
 # SHALL process it even when the MAC cannot be verified, then SHALL run
 # authentication and a security mode procedure. §5.5.1.3.8 h) adds a permitted
@@ -39,16 +39,16 @@
 # that rejects with a different cause has not violated this clause. The
 # assertion is that a 5GMM cause is carried at all.
 #
-# HOW THE PRECONDITION IS MANUFACTURED — and it is real, not simulated.
+# HOW THE PRECONDITION IS MANUFACTURED. It is real, not simulated.
 # Phase 1 registers normally, so the UE holds a live native 5G NAS security
 # context and a 5G-GUTI. It then DE-REGISTERS, which is the AMF deleting its
 # 5GMM context for this subscriber. Phase 2 sends a periodic REGISTRATION
 # REQUEST identified by the now-orphaned 5G-GUTI and integrity protected with
-# the now-orphaned security context (EnrichRegistrationUpdate secures it per
-# §4.4.6). The UE's side of the context is intact; the network's side is gone.
-# That is exactly "an AMF holding no 5GMM context", produced by the AMF's own
-# de-registration rather than by fabricating a GUTI — which is what
-# `registration_guti_unknown` does and why that flow cannot serve this row: a
+# the now-orphaned security context (Runik protects it per §4.4.6). The UE's
+# side of the context is intact; the network's side is gone. That is exactly
+# "an AMF holding no 5GMM context", produced by the AMF's own de-registration
+# rather than by fabricating a GUTI. Fabricating one is what
+# `registration_guti_unknown` does, and why that flow cannot serve here: a
 # fabricated GUTI is unprotected and unrelated to any context, so it exercises
 # identity recovery, not §4.4.4.3's "protected with a context that is no longer
 # available in the network".
@@ -67,30 +67,11 @@
 #   silent                  nothing in the window. The §4.4.4.3 violation.
 #   failed                  phase 1 never completed, so phase 2 never ran.
 #
-# WHY THE CONFORMANT ANSWERS SHARE ONE TERMINAL. matrix/register/terminals.yaml
-# maps a row to exactly ONE expected terminal and `run` asserts
-# final_state_counts[expected_terminal] >= 1; its own header records that "where
-# a spec permits several conformant answers, the row needs a SET of acceptable
-# terminals, which this file's one-terminal-per-flow shape cannot express".
-# §5.5.1.3.8 h) is a "may" and §4.4.4.3 mandates a different reaction, so
-# splitting reject from recovery would make this row unbindable — whichever were
-# named, a core taking the other conformant route would score red. The event log
-# still records which message arrived, and the reject branch keeps its own cause
-# check.
-#
-# MEASURED AGAINST tinycore 2026-08-11: terminal `amf_reacted`, reached via
-# NASDownlinkTransport.IdentityRequest — with no 5GMM context for the orphaned
-# 5G-GUTI, tinycore starts the identification procedure. Conformant.
-#
-# CONTROL — the precondition removed. The same flow with the DEREGISTRATION
-# REQUEST replaced by a UE CONTEXT RELEASE REQUEST, so the AMF KEEPS its 5GMM
-# context and everything else is identical (scratchpad only, not committed),
-# reached `amf_reacted` via NASDownlinkTransport.AuthenticationRequest instead.
-# Same terminal, different message: with the context tinycore goes straight to
-# re-authentication; without it, it has to ask who the UE is first. So the
-# de-registration really does remove the context on the network side, and the
-# stimulus is the one this row names — the terminal cannot show that (the
-# harness binds one terminal per row) but the event log does.
+# WHY THE CONFORMANT ANSWERS SHARE ONE TERMINAL. The flow claims exactly ONE
+# terminal. §5.5.1.3.8 h) is a "may" and §4.4.4.3 mandates a different
+# reaction, so splitting reject from recovery would score an AMF taking the
+# other conformant route as a failure. The event log still records which
+# message arrived, and the reject branch keeps its own cause check.
 kind: flow
 name: periodic_update_without_amf_context
 description: NEGATIVE — periodic registration update carrying a 5G-GUTI and security context the AMF has de-registered; assert the AMF reacts and never goes silent (YAML)
@@ -142,14 +123,14 @@ states:
         target: wait_dereg_reaction
         actions:
           # Precondition: the UE must actually hold a 5G-GUTI and a security
-          # context, or phase 2 is not the message this row is about.
+          # context, or phase 2 is not the message this flow is about.
           - { type: check, field: ue.SecCtx, op: not_empty }
           - { type: check, field: nas.guti, op: ie_present }
           - { type: check, field: nas.guti.identity_type, op: equals, expected: 2 }
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
-          # The AMF deletes its 5GMM context here. Everything after this is the
-          # row.
+          # The AMF deletes its 5GMM context here. Everything after this is
+          # what the flow tests.
           - { type: send, message: DeregistrationRequest }
 
   wait_dereg_reaction:
@@ -176,7 +157,7 @@ states:
           - { type: ngap_realloc }
           # registration_type 3 = periodic updating (TS 24.501 §9.11.3.7),
           # identified by the orphaned 5G-GUTI and integrity protected with the
-          # orphaned security context. THE row's stimulus.
+          # orphaned security context. THE flow's stimulus.
           - type: send
             message: RegistrationUpdate
             params: { registration_type: 3 }
@@ -208,21 +189,18 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-163 (negative, expected_terminal: amf_reacted) — A
-# NAS RegistrationReject with nas.gmm_cause == 10 is received, or an IdentityRequest
-# starting identity recovery — never silence
-#
-# REG-163: "A NAS RegistrationReject with nas.gmm_cause == 10 is received, or an
-# IdentityRequest starting identity recovery — never silence." `amf_reacted` is every
-# one of those messages; `silent` is the 15 s timer the criterion rules out by name;
+# WHAT THIS FLOW CLAIMS (negative, expected terminal `amf_reacted`): a NAS
+# RegistrationReject with nas.gmm_cause == 10 is received, or an IdentityRequest
+# starting identity recovery, never silence. `amf_reacted` is every one of those
+# messages; `silent` is the 15 s timer the criterion rules out by name;
 # `accepted_stale_context` is the AMF accepting a periodic update for a UE it holds no
 # 5GMM context for.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

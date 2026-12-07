@@ -8,8 +8,8 @@
 # "invalid PDU session identity" via a NAS PDUSessionEstablishmentReject), report
 # a 5GMMStatus, or deterministically replay the existing session's setup.
 #
-# Because both requests carry id = 1, the sticky ue.NGAP.PduSessionId guard is
-# irrelevant — the collision is exactly the case under test. Success terminal
+# Both requests carry id = 1 on purpose: the collision is exactly the case
+# under test. Success terminal
 # `handled` covers all three spec-valid reactions; a timeout (no reaction at all,
 # i.e. silent double-allocation) is `failed`.
 
@@ -106,13 +106,9 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_duplicate_reaction
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -157,16 +153,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-327).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-327 — After the second PDUSessionEstablishmentRequest reusing the active PDU
+# The claim: after the second PDUSessionEstablishmentRequest reusing the active PDU
 # session ID, exactly one of: a PDUSessionResourceSetupRequest/ModifyRequest carrying a
 # NEW GTP-U TEID for that PDU session ID, or a PDUSessionEstablishmentReject; and never
-# two concurrent setup requests for the same PDU session ID
+# two concurrent setup requests for the same PDU session ID.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

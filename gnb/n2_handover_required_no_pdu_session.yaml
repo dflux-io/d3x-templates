@@ -1,5 +1,5 @@
 # N2 HandoverRequired with NO PDU session to relocate (3GPP TS 38.413 §8.4.1).
-# Registers (no PDU session), then sends HandoverRequired. In a single-gNB lab
+# Registers (no PDU session), then sends HandoverRequired. With a single gNB
 # the AMF cannot find a target and reports HandoverPreparationFailure /
 # ErrorIndication — exercised here without any PDU session in the request.
 kind: flow
@@ -52,24 +52,23 @@ any_state_transitions:
   - { event: Error, target: failed }
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-504 (robustness, expected_terminal: null) — Within
-# the timeout the source association receives HandoverPreparationFailure or
-# ErrorIndication, no HandoverCommand appears, and no HANDOVER REQUEST is relayed to the
-# second gNB's association; the SCTP association stays up and a subsequent uplink NAS
-# message is still served.
+# THE CLAIM (robustness, no single expected terminal): Within the timeout the source
+# association receives HandoverPreparationFailure or ErrorIndication, no HandoverCommand
+# appears, and no HANDOVER REQUEST is relayed to the second gNB's association; the SCTP
+# association stays up and a subsequent uplink NAS message is still served.
 #
-# REG-504 declares `expected_terminal: null`; its criterion names one anyway: "Within
+# The claim names no expected terminal, but its criterion names a failure one: "Within
 # the timeout the source association receives HandoverPreparationFailure or
 # ErrorIndication, no HandoverCommand appears". `handed_over` is that HANDOVER COMMAND —
 # a handover prepared from a HANDOVER REQUIRED with no PDU Session Resource List, an IE
 # that is mandatory with criticality `reject`.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an equality
+# can.
 final_checks:
   - name: the flow reached `prep_failed` — the terminal this row claims
     metric: final_state_counts.prep_failed

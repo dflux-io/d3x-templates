@@ -1,7 +1,7 @@
 # Nudm_PP Update with a malformed/invalid-JSON patch body — security/negative.
 # 3GPP TS 29.503 §6.5.6.2; TS 29.500 INVALID_MSG_FORMAT (400).
 # Uses SBI_Request raw_body (verbatim, unparsed) so genuinely malformed JSON
-# reaches the wire — unlocked by the new generic SBI message.
+# reaches the wire.
 # UDM must reject the malformed patch and stay live.
 
 kind: flow

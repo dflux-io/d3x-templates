@@ -1,5 +1,4 @@
-# MTLS-03 — server cert SAN must match the connection target. See
-# d3x-core docs/nrf/sanity-tests.md §4.7.7 (MTLS-03).
+# Server cert SAN must match the connection target.
 #
 # The NRF is launched with a server cert whose SAN does NOT include
 # 127.0.0.1 (the connect host). The client trusts the CA, so chain

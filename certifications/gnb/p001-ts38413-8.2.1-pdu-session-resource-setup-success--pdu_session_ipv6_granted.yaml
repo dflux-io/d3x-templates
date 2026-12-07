@@ -3,8 +3,7 @@
 #
 # The lenient sibling pdu_session_setup_ipv6 accepts either outcome (it probes
 # a core whose DNN may be IPv4-only). This flow is for a core configured with
-# an IPv6 prefix pool on the DNN (the d3x lab: SMF -ue-pool internet=<v6>/48,
-# docs/smf/ipv6.md) and holds it to the IPv6 grant.
+# an IPv6 prefix pool on the DNN and holds it to the IPv6 grant.
 #
 # Clauses:
 #
@@ -21,9 +20,8 @@
 #   containers (0x0003) answer an IPv6 session; an IPv6-only session gets no
 #   IPv4 DNS server — it has no IPv4 route to one.
 #
-# HARNESS NOTE — the accept's IEs are read from ue.Params (see
-# pdu_session_setup_ipv4v6.yaml for why): exposePduSessionAcceptParams
-# (runik/engine/enrichers_pdu_session_accept.go).
+# HARNESS NOTE: the accept's IEs are read from ue.Params, where Runik
+# projects the decoded accept (see pdu_session_setup_ipv4v6.yaml for why).
 kind: flow
 name: pdu_session_ipv6_granted
 description: PDU session establishment requesting IPv6 on an IPv6 DNN — the Accept grants IPv6 with an interface identifier and IPv6 DNS (YAML)

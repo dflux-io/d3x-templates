@@ -1,11 +1,11 @@
 # gNB registration with AMF static Allowed NSSAI fallback (NSSF stopped).
 #
-# e2e-gnb-run.sh stops tinycore-nssf before this suite so the AMF degrades to
-# static -sst 1. Empty expected-fail list. Wired as 10-nssf-fallback.
+# Stop the NSSF before this suite so the AMF falls back to its statically
+# configured single slice (SST 1). Empty expected-fail list.
 #
 # Run (with NSSF already stopped):
 #   ./bin/rk run-suite -suite gnb-nssf-fallback \
-#       -templates <templates-dir> -c <lab-gnb.yaml> -s <subscribers.yaml> -trace
+#       -templates <templates-dir> -c <config>.yaml -s <subscribers>.yaml -trace
 
 kind: suite
 name: gnb-nssf-fallback

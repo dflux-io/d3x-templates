@@ -14,7 +14,7 @@
 # two-PDR establishment (smf_pfcp_pdu_session_establish and the ones built on
 # it).
 #
-# Env: the SMF dials, the UPF listens (runik/config/lab-pfcp.yaml). This flow
+# Env: the SMF dials, the UPF listens (set in `<config>.yaml`). This flow
 # is the listener: in a suite it goes under `background_flows:`.
 #
 kind: flow

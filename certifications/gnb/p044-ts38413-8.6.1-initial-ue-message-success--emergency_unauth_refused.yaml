@@ -2,9 +2,8 @@
 #
 # A UE without valid credentials presents only its IMEI in an EMERGENCY
 # registration (TS 24.501 §5.5.1.2.2, 5GS mobile identity = IMEI). An AMF that
-# offers emergency service but does NOT grant it to unauthenticated UEs
-# (amf -emergency-allow-unauth=none, the default and the lab's) has nothing to
-# authenticate and no policy to grant it under: REGISTRATION REJECT with 5GMM
+# offers emergency service but does NOT grant it to unauthenticated UEs has
+# nothing to authenticate and no policy to grant it under: REGISTRATION REJECT with 5GMM
 # cause #5 "PEI not accepted" (TS 24.501 §5.5.1.2.5) — never a NULL-security
 # registration, never a hang.
 kind: flow

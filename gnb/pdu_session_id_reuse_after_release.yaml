@@ -1,12 +1,12 @@
 # Establish a PDU session, release it, then establish AGAIN with THE SAME
 # PDU session ID — the id must be reusable the moment the release completes.
 #
-# REG-371 — PDU session ID is reusable immediately after release.
+# PDU session ID is reusable immediately after release.
 #
-# Clauses (retrieved with matrix/scripts/spec-clause.py):
+# Clauses:
 #
 #   TS 38.413 §8.2.2.2 (PDU Session Resource Release, Successful Operation) —
-#   THE operative sentence for this row:
+#   THE operative sentence for this flow:
 #     "After sending a PDU SESSION RESOURCE RELEASE RESPONSE message, the
 #      NG-RAN node shall be prepared to receive a PDU SESSION RESOURCE SETUP
 #      REQUEST message requesting establishment of a PDU session with a PDU
@@ -27,9 +27,9 @@
 # RELEASE RESPONSE. That delay is deliberate, and it is not padding: the AMF
 # tears the session down asynchronously when the release response lands
 # (ReleaseSmContext → PFCP Session Deletion), so a re-establishment racing that
-# teardown would be testing the race, not the criterion. "Immediately" in the
-# row's name means "without any further procedure in between" — no
-# re-registration, no new NGAP context, same UE, same N1 connection.
+# teardown would be testing the race, not the criterion. "Immediately" here
+# means "without any further procedure in between": no re-registration, no new
+# NGAP context, same UE, same N1 connection.
 #
 # WHAT IS ASSERTED, AND WHAT IS DELIBERATELY NOT.
 #   * The second PDU SESSION RESOURCE SETUP REQUEST names THE SAME PDU session
@@ -45,9 +45,6 @@
 #     it anyway the moment one TEID is a substring of the other (1 vs 11).
 #     What matters for a reused id is that the NEW tunnel is usable, which is
 #     asserted on the value.
-#
-# MEASURED ON tinycore (2026-08-11): the second establishment on PDU session id
-# 1 is accepted and answered with a fresh setup request; both TEIDs non-zero.
 
 kind: flow
 name: pdu_session_id_reuse_after_release
@@ -166,7 +163,7 @@ states:
         - type: send
           message: PDUSessionEstablishmentRequest
           params:
-            # THE row: the SAME id that was just released.
+            # THE probe: the SAME id that was just released.
             pdu_session_id: 1
 
   wait_second_accept:
@@ -175,7 +172,7 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: reestablished
         actions:
-          # --- THE row: the released id is accepted again (§8.2.2.2) -------
+          # --- THE claim: the released id is accepted again (§8.2.2.2) -----
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
 
           # …with a USABLE new uplink tunnel: a TEID the gNB can send on and a
@@ -201,7 +198,7 @@ states:
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
 
       # A core that refuses the reused id says so with a 5GSM reject. That is
-      # the failure this row exists to catch, so it lands in `failed` rather
+      # the failure this flow exists to catch, so it lands in `failed` rather
       # than in a terminal of its own — there is no reading of §8.2.2.2 in
       # which refusing a released id is correct.
       - event:
@@ -210,16 +207,15 @@ states:
             - NASDownlinkTransport.DLNASTransport.PDUSessionEstablishmentReject
         target: failed
 
-      # PAGING — DECLINED, DELIBERATELY, and CONSUMED so the decision is on the
+      # PAGING: DECLINED, DELIBERATELY, and CONSUMED so the decision is on the
       # record instead of on the floor.
       #
-      # There is no runik-level default for PAGING and there must not be one
-      # (runik/engine/fsm/events.go, EventPaging): the message carries no
-      # RAN-UE-NGAP-ID, so the demux BROADCASTS it to every UE on this gNB, and
+      # Runik has no default answer to PAGING: the message carries no
+      # RAN-UE-NGAP-ID, so Runik delivers it to every UE on this gNB, and
       # TS 24.501 §5.6.2.2.1 obliges only the UE named by the page's UE Paging
-      # Identity IE, and only in 5GMM-IDLE. Dispatch is handed neither the UE nor
-      # the message and can test neither, so deciding is this template's job.
-      # This transition is the decision, and the decision is no.
+      # Identity IE, and only in 5GMM-IDLE. Which UE that is cannot be told from
+      # the NGAP routing alone, so deciding is this template's job. This
+      # transition is the decision, and the decision is no.
       #
       # THIS UE IS NOT IN 5GMM-IDLE AND NEVER WAS. Unlike paging_response, this
       # flow never releases its UE CONTEXT — it releases a PDU SESSION and keeps
@@ -229,24 +225,23 @@ states:
       # REQUEST already in flight. §5.6.2.2.1's precondition does not hold, so a
       # page arriving here is one this UE owes nothing on.
       #
-      # AND ANSWERING WOULD DELETE THE ROW. paging_response's answer is
+      # AND ANSWERING WOULD DEFEAT THE FLOW. paging_response's answer is
       # `ngap_realloc` plus a SERVICE REQUEST on a fresh INITIAL UE MESSAGE.
-      # Doing that here would move this UE to a NEW RAN-UE-NGAP-ID while REG-371's
-      # entire question — is the released PDU session id handed back? — is still
-      # outstanding on the old one, so the core's answer would arrive addressed
+      # Doing that here would move this UE to a NEW RAN-UE-NGAP-ID while the
+      # flow's entire question (is the released PDU session id handed back?) is
+      # still outstanding on the old one, so the core's answer would arrive addressed
       # to a context we had just abandoned and `wait_second_accept` would time
       # out into `failed` on a core that did everything right. The exact counts
       # in final_checks say the same thing in the report: INITIAL UE MESSAGE is
       # pinned at 1, and an answered page would make it 2.
       #
-      # THE COST OF CONSUMING, PAID KNOWINGLY. dispatchFSMViaBus resets
-      # StateEntered and clears PendingEvents on every consumed event, so each
+      # THE COST OF CONSUMING, PAID KNOWINGLY. Every consumed event restarts the
+      # state's timer and clears any partly matched compound event, so each
       # page restarts this state's 15 s wait. Nothing in this flow accumulates an
       # AND compound, so the clear costs nothing; the reset is the price of the
       # page being REPORTED as decided rather than counted in
-      # bus_audit.rx_refused, where this state was one of the three the v1 sweep
-      # found. No actions and no checks: `checks_total` is pinned at 16 below,
-      # and a declined page must not move it.
+      # bus_audit.rx_refused. No actions and no checks: `checks_total` is pinned
+      # at 16 below, and a declined page must not move it.
       - event: Paging
         target: wait_second_accept
 
@@ -254,15 +249,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-371).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-371 — After a completed release, a PDUSessionEstablishmentRequest reusing the same
-# PDU session ID yields a PDUSessionEstablishmentAccept and a
-# PDUSessionResourceSetupRequest with a fresh GTP-U TEID
+# After a completed release, a PDUSessionEstablishmentRequest reusing the same PDU
+# session ID yields a PDUSessionEstablishmentAccept and a PDUSessionResourceSetupRequest
+# with a usable GTP-U tunnel.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

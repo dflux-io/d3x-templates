@@ -1,20 +1,19 @@
-# Standalone-UPF multi-DNN mini-suite (F-06) — secondary-pool establish.
+# Standalone-UPF multi-DNN mini-suite: secondary-pool establish.
 #
 # Split out from upf_n4 because it needs the UPF launched with a SECONDARY
-# DNN pool, which the default sanity launch doesn't have. Establishes a
+# DNN pool, which a default launch doesn't have. Establishes a
 # session on DNN "sanity2" with a UE-IP CHOOSE so the UPF allocates from the
 # secondary pool, proving per-DNN pool routing accepts a configured DNN
-# (complement to the unknown-DNN negative F-14 in upf_n4).
+# (complement to the unknown-DNN negative in upf_n4).
 #
-# Launch the SUT WITH the secondary pool, then run:
-#   ./bin/upf -datapath stub -n4-addr 127.0.0.1:8805 -node-id upf.sanity.local \
-#     -dnn-pool sanity2=10.46.0.0/24
+# Launch the UPF under test WITH a UE pool for DNN "sanity2" (for example
+# 10.46.0.0/24), then run:
 #   ./bin/rk run-suite -suite upf_n4_multidnn \
-#     -templates . -c config/lab-upf.yaml -gen-subscriber
+#     -templates . -c <config>.yaml -gen-subscriber
 #
-# Scope: asserts establish/delete accepted. Asserting the UE-IP falls inside
-# 10.46.0.0/24 needs a pfcp.ue_ip_address resolver Runik lacks (G7); the
-# allocation is exercised regardless.
+# Scope: asserts establish/delete accepted. Runik does not read the allocated
+# UE IP address back from the response, so the flow does not assert that it
+# falls inside the secondary pool; the allocation is exercised regardless.
 
 kind: suite
 name: upf_n4_multidnn

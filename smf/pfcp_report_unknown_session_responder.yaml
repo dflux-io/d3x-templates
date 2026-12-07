@@ -10,7 +10,7 @@
 # shifted like the others).
 #
 # Pair: upf_pfcp_report_rejected. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_report_unknown_session_responder

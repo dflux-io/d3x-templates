@@ -5,12 +5,10 @@
 #   rk run-flow -flow amf_ha_resume -templates . -c <gnbs.yaml> -s <subs.yaml> \
 #       -repetitions 200 -rate 20 -timeout 180s
 #
-# WHAT THIS IS FOR. tinycore's AMF HA acceptance tests A-1 to A-6
-# (d3x/plan/amf-ha.md) inject a fault into the active AMF while this flow's
-# UEs sit in CM-IDLE, and read the result per UE. The harness is
-# d3x/tinycore/scripts/amf-ha-run.sh; it times the fault against `hold` below.
-# The flow itself never touches the core: it registers, goes idle, waits, and
-# then asks to be served again.
+# WHAT THIS IS FOR. An AMF failover test injects a fault into the active AMF
+# while this flow's UEs sit in CM-IDLE, and reads the result per UE. The test
+# harness times the fault against `hold` below. The flow itself never touches
+# the core: it registers, goes idle, waits, and then asks to be served again.
 #
 # THE TIMELINE OF ONE UE.
 #   1. Registration (5G-AKA, SMC), PDU session 1, then the gNB releases the UE
@@ -19,7 +17,7 @@
 #   2. `hold`: CM-IDLE for 45 s. The harness injects the fault in this window,
 #      once every UE is in it (1000 UEs at 50/s take about 25 s to register):
 #      the gNB's NG association drops and Runik reconnects it (NG Setup again,
-#      transport.go Reconnect, 1 s backoff doubling).
+#      with a 1 s backoff that doubles on each attempt).
 #   3. A SERVICE REQUEST with PDU session 1 in its uplink data status, on a
 #      new RAN-UE-NGAP-ID. Accepted means the new active AMF found the UE's
 #      context (rehydrated from the shared store) and its session (the SMF
@@ -38,7 +36,7 @@
 #   service_rejected a Service Reject (#9 most likely: the AMF does not know
 #                    the 5G-S-TMSI). FAIL.
 #   failed           anything else, including registration failing before the
-#                    fault (a broken lab, not a failover result).
+#                    fault (a broken setup, not a failover result).
 #
 # The SERVICE REQUEST's time is recorded per UE in the trace (event
 # `ServiceRequest` tx) and the Service Accept's arrival likewise; the harness

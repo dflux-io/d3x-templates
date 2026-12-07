@@ -1,8 +1,7 @@
-# REG-469 — when the 5G-GUTI cannot be resolved, the IDENTITY REQUEST asks for
-# the SUCI specifically, and the SUCI supplied in answer is usable.
+# When the 5G-GUTI cannot be resolved, the IDENTITY REQUEST asks for the SUCI
+# specifically, and the SUCI supplied in answer is usable.
 #
-# TS 24.501 §5.4.3.2 (retrieved with matrix/scripts/spec-clause.py against the
-# pinned Rel-18 corpus, verbatim):
+# TS 24.501 §5.4.3.2 (Rel-18, verbatim):
 #
 #   "The AMF initiates the identification procedure by sending an IDENTITY
 #    REQUEST message to the UE and starting timer T3570. The IDENTITY REQUEST
@@ -17,17 +16,17 @@
 # the only identity the network may solicit here is the concealed one.
 #
 # TS 24.501 §9.11.3.3 table 9.11.3.3.1: Identity type value 001 = "SUCI".
-# nas5g decodes the half-octet into NAS_IdentityType, whose SUCI constant is 1 —
-# the wire value, not an offset enum — so `nas.identity_type equals 1` is an
-# assertion about the octet on the wire.
+# Runik reports the half-octet as its wire value (SUCI is 1, not an offset
+# enum), so `nas.identity_type equals 1` is an assertion about the octet on the
+# wire.
 #
 # WHY THE VALUE CHECK IS THE POINT
 # --------------------------------
 # Two flows already send an unresolvable 5G-GUTI: registration_guti_unknown
 # scores "the AMF did not crash" (IDENTITY REQUEST *or* REGISTRATION REJECT),
-# and identity_request (REG-115) scores "the identification procedure advanced".
+# and identity_request scores "the identification procedure advanced".
 # Neither looks at WHICH identity was requested, so both would pass against an
-# AMF that asked for an IMEI, a 5G-S-TMSI, or the SUPI in the clear. This row is
+# AMF that asked for an IMEI, a 5G-S-TMSI, or the SUPI in the clear. This flow is
 # the one that reads the Identity type IE, which is the only thing §5.4.3.2
 # actually promises about the message.
 #
@@ -36,11 +35,6 @@
 # that asks for an identity it cannot then use leaves the UE exactly as stranded
 # as one that never asked. The AUTHENTICATION REQUEST is required to carry the
 # 5G AKA parameters, so "yields an authentication run" means a real one.
-#
-# MEASURED (2026-08-11, this lab):
-#   tinycore — IDENTITY REQUEST with identity_type = 1 (SUCI); the SUCI answer
-#              is accepted and an AUTHENTICATION REQUEST with RAND, AUTN and
-#              ABBA follows                                            -> PASS
 
 kind: flow
 name: identity_request_type_suci
@@ -121,15 +115,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-469).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-469 — After a REGISTRATION REQUEST carrying a 5G-GUTI the core does not know, an
+# After a REGISTRATION REQUEST carrying a 5G-GUTI the core does not know, an
 # IDENTITY REQUEST with Identity type 'SUCI' is received; answering with a fresh SUCI
 # yields an AUTHENTICATION REQUEST.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -89,7 +89,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: registered
         actions:
-          # THE row assertions — see the header for what each one rules out.
+          # THE flow's assertions; see the header for what each one rules out.
           - { type: check, field: nas.tai_list, op: ie_present }
           - { type: check, field: nas.tai_list.elements.length, op: greater_than, expected: 0 }
           - { type: check, field: nas.tai_list, op: contains, expected: "AAAB" }
@@ -100,14 +100,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-103).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-103 — nas.tai_list is present in the decoded RegistrationAccept and contains the
-# gNB's configured TAC
+# The claim: nas.tai_list is present in the decoded RegistrationAccept and contains the
+# gNB's configured TAC.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -9,7 +9,7 @@
 # updates PDR 4 with Deactivate Predefined Rules for the same name.
 #
 # Pair: upf_pfcp_session_establish_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml). That responder accepts any rule name; a
+# listens (set in `<config>.yaml`). That responder accepts any rule name; a
 # real UPF answers "Unknown
 # Pre-defined Rule" unless "rule-video" is configured on it.
 #

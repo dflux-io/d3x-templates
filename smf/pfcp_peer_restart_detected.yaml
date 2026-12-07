@@ -12,7 +12,7 @@
 # reports a later one, and then re-associates.
 #
 # Pair: upf_pfcp_restart_responder is the UPF that "restarts" between the two
-# heartbeats. Env: the SMF dials, the UPF listens (runik/config/lab-pfcp.yaml).
+# heartbeats. Env: the SMF dials, the UPF listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_peer_restart_detected

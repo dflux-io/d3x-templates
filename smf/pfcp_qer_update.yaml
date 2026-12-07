@@ -7,7 +7,7 @@
 # closed), as when a subscriber runs out of credit.
 #
 # Pair: upf_pfcp_session_establish_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_qer_update

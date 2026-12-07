@@ -1,6 +1,6 @@
 # Nudm_UECM Get all registrations for a UE — compliance.
 # 3GPP TS 29.503 §6.2.3.20 (GET /nudm-uecm/v1/{ueId}/registrations).
-# Uses SBI_Request GET — unlocked by the new generic SBI message.
+# Uses SBI_Request GET.
 
 kind: flow
 name: udm_uecm_get_registrations_ok

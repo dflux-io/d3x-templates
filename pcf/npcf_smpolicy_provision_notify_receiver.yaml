@@ -1,16 +1,16 @@
 # Npcf_SMPolicyControl — provisioning-driven UpdateNotify receiver (server half).
-# The PCF-2 counterpart to npcf_smpolicy_update_notify_receiver. Unlike the
+# The provisioning counterpart to npcf_smpolicy_update_notify_receiver. Unlike the
 # app-session path (two notifies: install + PATCH), the provisioning path emits
 # exactly ONE POST /update: the create returns its decision synchronously (no
 # notify), and only the subsequent provisioned-data/sm-data write drives the PCF
 # re-evaluation → a single SmPolicyNotification.
 #
-# Runik binds a rest-listen listener on :39998 and waits for the PCF's PolicyNotifier
+# Runik binds a rest-listen listener on :39998 and waits for the PCF
 # to POST the delta SmPolicyNotification {resourceUri, smPolicyDecision} to
 # /sm-policy-notify/update. The trigger half is
 # pcf/npcf_smpolicy_provision_trigger.yaml (which PUTs sessionAmbr→999/1500 Mbps);
 # the assertion of record is that the re-derived default session-rule carries the
-# newly provisioned session-AMBR "1500 Mbps". Per E4, absence of exact
+# newly provisioned session-AMBR "1500 Mbps". The absence of exact
 # runtime-UUID keys is handled with `contains` over the stringified sessRules.
 # on_timeout→failed so a missing notify fails the flow rather than hanging.
 

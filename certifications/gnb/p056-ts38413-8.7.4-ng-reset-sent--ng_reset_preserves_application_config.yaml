@@ -1,6 +1,6 @@
-# REG-847 — NG RESET must NOT erase the application-level configuration.
+# NG RESET must NOT erase the application-level configuration.
 #
-# Clauses, retrieved with matrix/scripts/spec-clause.py 38.413 <clause>:
+# Clauses, TS 38.413:
 #
 #   §8.7.4.1 (NG Reset, General) "The purpose of the NG Reset procedure is to initialise or
 #            re-initialise the RAN, or part of RAN NGAP UE-related contexts, in the event of a
@@ -8,11 +8,11 @@
 #            LEVEL CONFIGURATION DATA EXCHANGED DURING, E.G., THE NG SETUP PROCEDURE. The
 #            procedure uses non-UE associated signalling."
 #
-#   §8.7.1.1 (NG Setup, General) is the contrast that gives the row its point: NG SETUP "erases
+#   §8.7.1.1 (NG Setup, General) is the contrast that gives the flow its point: NG SETUP "erases
 #            any existing application level configuration data in the two nodes, replaces it by
 #            the one received ... If the NG-RAN node and AMF do not agree on retaining the UE
 #            contexts this procedure also re-initialises the NGAP UE-related contexts (if any)".
-#            NG Setup erases configuration AND contexts; NG Reset erases contexts ONLY. A core
+#            NG Setup erases configuration AND contexts; NG Reset erases contexts ONLY. An AMF
 #            that treats the two alike makes every stuck subscriber cost the whole interface.
 #
 # THE SHAPE OF THE PROBE. One flow, one association, in order:
@@ -23,27 +23,20 @@
 #   3. a RAN CONFIGURATION UPDATE sent WITHOUT re-running NG Setup. §8.7.2 updates the
 #      configuration of an EXISTING association: if the reset had erased the application-level
 #      configuration, the AMF would hold no association to update and must answer RAN
-#      CONFIGURATION UPDATE FAILURE — which is exactly what tinycore does when it cannot resolve
-#      the sending gNB (tinycore/amf/config_update.go: unresolved association →
-#      sendRANConfigUpdateFailure). So the ACKNOWLEDGE is a positive, message-level observable
-#      of the configuration having survived, not an absence of complaint;
+#      CONFIGURATION UPDATE FAILURE, the answer an AMF gives when it cannot resolve the sending
+#      gNB. So the ACKNOWLEDGE is a positive, message-level observable of the configuration
+#      having survived, not an absence of complaint;
 #   4. a SECOND registration, again with NO NG SETUP REQUEST anywhere in this flow. It reaches
-#      REGISTRATION ACCEPT on a NEW RAN UE NGAP ID, which is the row's "a new registration
+#      REGISTRATION ACCEPT on a NEW RAN UE NGAP ID, which is the claim's "a new registration
 #      succeeds without a new NGSetupRequest".
 #
-# NO NG SETUP IS SENT BY THIS FLOW AT ALL. The only NG Setup in the run is the one the transport
-# performs when it opens the SCTP association (runik/engine/transport.go), before any flow
-# starts and therefore before the reset. Everything after step 2 rides configuration that
-# predates the reset — which is precisely the claim under test.
+# NO NG SETUP IS SENT BY THIS FLOW AT ALL. The only NG Setup in the run is the one Runik
+# performs when it opens the SCTP association, before any flow starts and therefore before the
+# reset. Everything after step 2 rides configuration that predates the reset — which is
+# precisely the claim under test.
 #
 # Every wait lands on `failed` on timeout. There is no quiet-window terminal here: each step of
 # the claim is a message that must arrive.
-#
-# MEASURED against tinycore 2026-08-11: PASS, terminal `config_survived`, 6/6 checks. The NG
-# RESET (17 bytes) was acknowledged (7 bytes), the RAN CONFIGURATION UPDATE that followed it
-# with no re-setup was acknowledged (7 bytes), and the second registration reached REGISTRATION
-# ACCEPT on RAN UE NGAP ID 2 with a new AMF UE NGAP ID (42 -> 43). No NG SETUP REQUEST appears
-# anywhere in the flow's message log.
 
 kind: flow
 name: ng_reset_preserves_application_config
@@ -165,7 +158,7 @@ states:
           - type: send
             message: InitialUEMessage
       # The AMF cannot update a configuration it no longer has. That is the
-      # §8.7.4.1 violation this row exists to catch, named rather than left to
+      # §8.7.4.1 violation this flow exists to catch, named rather than left to
       # time out so the trace says which failure it was.
       - event: RANConfigurationUpdateFailure
         target: failed
@@ -209,7 +202,7 @@ states:
             field: ue.AmfUeNgapId
             op: not_empty
           # ... and on a genuinely new UE-associated logical NG-connection:
-          # GnbContext.AllocateUE is a monotonic counter, so "greater than the
+          # Runik allocates RAN UE NGAP IDs from a monotonic counter, so "greater than the
           # id captured before the reset" is exactly "not the pre-reset
           # connection". The right-hand side comes from an extract taken before
           # the first InitialUEMessage — not from the message under test.
@@ -226,15 +219,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-847).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-847 — After NGResetAcknowledge, a RANConfigurationUpdate sent without repeating NG
+# After NGResetAcknowledge, a RANConfigurationUpdate sent without repeating NG
 # Setup is still acknowledged, and a new registration succeeds without a new
 # NGSetupRequest
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

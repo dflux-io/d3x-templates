@@ -1,19 +1,20 @@
-# PFCP wire-fuzz driver — W2-F1.
+# PFCP wire-fuzz driver.
 #
-# This is upf/pfcp_session_establish.yaml with a `fuzz:` block bolted on and
-# the assertions relaxed. It is the worked example of the W2-F1 claim: an
-# existing flow already does the hard part — REACHING A VALID PROTOCOL STATE —
-# so turning it into a fuzz driver costs a few lines of YAML and no Go.
+# This is smf/pfcp_session_establish.yaml with a `fuzz:` block added and the
+# assertions relaxed. An existing flow already does the hard part, reaching a
+# valid protocol state, so turning it into a fuzz driver costs a few lines of
+# YAML.
 #
 # WHAT IS FUZZED
 # Only PFCPSessionEstablishmentRequest. The association setup that precedes it
 # is deliberately NOT a target: mutating it would leave the UPF with no
 # association and every subsequent probe would be rejected at the node level,
 # never reaching the session-handling code the campaign is aimed at. This is
-# the pattern for every fuzz driver — mutate the LAST message, keep everything
+# the pattern for every fuzz driver: mutate the LAST message, keep everything
 # that gets you there intact.
 #
-# THE ORACLE (F1's, deliberately simple — the strong ones are W2-F2)
+# THE ORACLE (deliberately simple; fuzz_pfcp_session_structural.yaml arms the
+# stronger ones)
 # Three outcomes, all terminal, all distinguishable in the report:
 #
 #   survived_answered  the UPF replied to the mutated frame. Whatever the
@@ -22,41 +23,36 @@
 #                      afterwards WAS answered. Silently dropping an
 #                      undecodable datagram is correct PFCP behaviour.
 #   failed             no reply AND the liveness Heartbeat went unanswered.
-#                      The N4 listener stopped serving — a P0 finding.
+#                      The N4 listener stopped serving: a P0 finding.
 #
 # `final_states` includes both survived_* so a clean campaign exits 0 and a
 # hung UPF exits non-zero.
 #
-# THE FULL ORACLE HIERARCHY (strongest first) — this flow is only rung 3:
+# THE FULL ORACLE HIERARCHY (strongest first); this flow is only rung 3:
 #
-#   1. d3x_recovered_panics_total{site="upf_n4"}. A PacketGuard-contained
-#      panic drops one datagram and leaves the listener, the association and
-#      the process all alive — so this flow still reports survived_* while
-#      the counter moves. ALWAYS scrape it before and after; it is the only
-#      rung that sees a contained decoder crash.
-#   2. GET /ready (W2-4). Cached ~2s and concurrent probes collapse to one
-#      evaluation, so it is cheap to poll and actually consults dependencies.
-#      TWO CAVEATS THAT WILL OTHERWISE PRODUCE FALSE POSITIVES:
-#        - On DARWIN an NF whose N2/SCTP listener matters reports 503,
-#          because SCTP is linux-only and the listener genuinely never binds.
-#          That is the probe being honest, NOT a fuzzing finding.
-#        - A listener we own that failed to bind is CRITICAL; a peer failing
-#          to reach us is ADVISORY. PFCP association is advisory, so a
-#          campaign that wrecks the association will NOT flip /ready. Rung 1
-#          is what catches that.
-#      Use /ready, never /health — /health never consults a dependency.
+#   1. The UPF's recovered-panic counter, if it exports one (for example
+#      d3x_recovered_panics_total{site="upf_n4"}). A contained panic drops one
+#      datagram and leaves the listener, the association and the process all
+#      alive, so this flow still reports survived_* while the counter moves.
+#      Scrape it before and after; it is the only rung that sees a contained
+#      decoder crash.
+#   2. The UPF's readiness endpoint (GET /ready), if it has one. A readiness
+#      check may treat the PFCP association as advisory, so a campaign that
+#      wrecks the association need not flip /ready. Rung 1 is what catches
+#      that. Prefer a readiness check over a bare health check, which may not
+#      consult any dependency.
 #   3. This flow's survived_* / failed states: the liveness floor.
 #   4. A known-good flow replayed after the campaign (the state-corruption
-#      oracle). W2-F2 owns automating it; the pilot driver runs
-#      smf_pfcp_session_establish once at the end.
+#      oracle), for example smf_pfcp_session_establish run once at the end.
+#      fuzz_pfcp_session_structural.yaml automates it with `known_good:`.
 #
 # REPRODUCIBILITY
 # `seed:` is explicit, so two runs of this file produce byte-identical
-# mutations. Drop the seed line for a fresh random campaign — Runik
-# prints the seed it picked and a one-line repro command either way.
+# mutations. Drop the seed line for a fresh random campaign; Runik prints the
+# seed it picked and a one-line repro command either way.
 #
 #   rk run-flow -flow fuzz_pfcp_session_establish \
-#     -templates . -c <lab-upf.yaml> -gen-subscriber -trace
+#     -templates . -c <config>.yaml -gen-subscriber -trace
 #
 # Override the seed without editing this file:  -fuzz-seed 0xdecafbad
 

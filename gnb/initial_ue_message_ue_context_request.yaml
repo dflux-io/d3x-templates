@@ -1,6 +1,6 @@
 # INITIAL UE MESSAGE carrying the UE Context Request IE (3GPP TS 38.413 §8.6.1).
 #
-# Clause, operative sentences (retrieved with matrix/scripts/spec-clause.py):
+# Clause, operative sentences:
 #
 #   §8.6.1.1 "The Initial UE Message procedure is used when the NG-RAN node has received from
 #            the radio interface the first uplink NAS message to be forwarded to an AMF."
@@ -12,12 +12,12 @@
 #            "If the UE Context Request IE is included in the INITIAL UE MESSAGE message the
 #            AMF shall trigger an Initial Context Setup procedure towards the NG-RAN node."
 #
-# What this flow asserts (REG-270 pass_criterion: "InitialContextSetupRequest received on N2
-# quoting the RAN UE NGAP ID sent in the InitialUEMessage"):
+# What this flow asserts (the claim: "InitialContextSetupRequest received on N2 quoting the
+# RAN UE NGAP ID sent in the InitialUEMessage"):
 #
 #   1. The UE Context Request IE is explicitly set in the INITIAL UE MESSAGE (ue_context_request
 #      = 1) so the "shall trigger an Initial Context Setup procedure" obligation is armed. It is
-#      spelled out here rather than left to the enricher default so the flow cannot silently stop
+#      spelled out here rather than left to Runik's default so the flow cannot silently stop
 #      testing §8.6.1.2 if that default ever changes.
 #   2. `sent_ran_ue_ngap_id` is snapshotted from the UE context in the SAME transition that sends
 #      the INITIAL UE MESSAGE, BEFORE any downlink message exists. It is therefore a record of
@@ -25,21 +25,20 @@
 #   3. Every AMF message on this connection is then checked against that snapshot — the decoded
 #      `ran_ue_ngap_id` IE of the RECEIVED message vs. the stored value of the SENT one. The two
 #      operands come from different messages; neither side is re-read from the message under
-#      test. (This is the xp-195 trap: a check whose two sides resolve to the same field is
-#      always green. `ue.RanUeNgapId` is NOT written by the RX path — bus_handlers_ngap_rx.go
-#      only READS the inbound ID to demux — but the snapshot is used anyway so the assertion
-#      does not depend on that remaining true.)
+#      test. (A check whose two sides resolve to the same field is always green. Runik does
+#      not overwrite `ue.RanUeNgapId` from received messages, it only reads the inbound ID to
+#      route the message to the UE, but the snapshot is used anyway so the assertion does not
+#      depend on that remaining true.)
 #   4. The Initial Context Setup Request must actually be an Initial Context Setup: the Security
 #      Key IE (TS 38.413 §9.2.2.1, mandatory) must be present, not merely the message type.
 #
-# Known limit, stated rather than hidden: Runik demultiplexes inbound NGAP by RAN UE NGAP ID
-# (ngap.rx.demux → GnbContext.LookupCtxID), so a message quoting the WRONG id is dropped as
-# "unknown UE" and this flow ends in `failed` by timeout instead of by a failed check. Both are
-# red; the check exists so the id that DID arrive is recorded in the evidence as an asserted
-# value rather than an assumed one.
+# Known limit, stated rather than hidden: Runik routes inbound NGAP to a UE by RAN UE NGAP ID,
+# so a message quoting the WRONG id is dropped as "unknown UE" and this flow ends in `failed`
+# by timeout instead of by a failed check. Both are red; the check exists so the id that DID
+# arrive is recorded in the evidence as an asserted value rather than an assumed one.
 #
 # on_timeout targets `failed` everywhere: an AMF that never triggers the Initial Context Setup
-# has violated §8.6.1.2 and this row must go red for it.
+# has violated §8.6.1.2 and this flow must go red for it.
 
 kind: flow
 name: initial_ue_message_ue_context_request
@@ -121,7 +120,7 @@ states:
       - event: InitialContextSetupRequest.RegistrationAccept
         target: context_setup
         actions:
-          # THE row assertion: the ICS quotes back the RAN UE NGAP ID we sent.
+          # THE flow's assertion: the ICS quotes back the RAN UE NGAP ID we sent.
           - type: check
             field: ran_ue_ngap_id
             op: equals
@@ -149,14 +148,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-270).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-270 — InitialContextSetupRequest received on N2 quoting the RAN UE NGAP ID sent in
+# InitialContextSetupRequest received on N2 quoting the RAN UE NGAP ID sent in
 # the InitialUEMessage
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

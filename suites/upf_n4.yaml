@@ -1,31 +1,29 @@
 # Standalone-UPF N4 depth suite — positives + cause-pinned negatives.
 #
-# The full Class A control-plane pass (superset of upf_smoke). Targets the
-# standalone UPF (d3x-core `cmd/upf -datapath stub`) over loopback. Runs on
-# any OS, no privileges.
+# The full control-plane pass (superset of upf_smoke). Targets a standalone
+# UPF over loopback; it needs no user plane. Runs on any OS, no privileges.
 #
 # Two halves:
 #   * positives — the lifecycle (heartbeat, association, session
 #     establish/modify/delete), each pinned to its spec-correct terminal.
-#   * negatives — abnormal requests that the standalone UPF rejects with a
-#     SPECIFIC cause; success = the reject Cause is observed (a malformed
-#     request answered "Request accepted" is itself a sanity failure). Each
-#     negative cause was verified against the UPF source:
-#       - F-10 assoc setup, no Node ID  → "Mandatory IE missing"      (observed 2026-10-12)
-#       - F-11 missing CP F-SEID        → "Mandatory IE missing"      (session_handlers.go:66)
-#       - F-12 modify on bogus SEID     → "Session context not found" (session_handlers.go:343)
-#       - F-13 delete on bogus SEID     → "Session context not found" (session_handlers.go:533)
-#       - F-14 establish on unknown DNN → "No resources available"    (session_handlers.go:127)
+#   * negatives: abnormal requests the UPF must reject with a SPECIFIC
+#     cause; success = the reject Cause is observed (a malformed request
+#     answered "Request accepted" is itself a sanity failure). The expected
+#     causes:
+#       - assoc setup, no Node ID  → "Mandatory IE missing"
+#       - missing CP F-SEID        → "Mandatory IE missing"
+#       - modify on bogus SEID     → "Session context not found"
+#       - delete on bogus SEID     → "Session context not found"
+#       - establish on unknown DNN → "No resources available"
 #
 # NOT included (and why):
-#   - F-15 pool exhaustion — needs the UPF launched with a tiny (/30) pool;
-#     lives in a separate mini-suite with its own launch line.
-#   - F-16 association-restart session wipe — the wipe is only observable via
-#     the metrics endpoint (upf_sessions_active → 0); lands with F-20 (P3).
-#   The standalone UPF is also deliberately LENIENT on session-establish
-#   without association, invalid-PDR refs, and remove-of-nonexistent-rule
-#   (it answers "Request accepted"), so those probes from upf_security are
-#   not reject-negatives here.
+#   - pool exhaustion: needs the UPF launched with a tiny (/30) pool.
+#   - association-restart session wipe: the wipe is only observable via
+#     the metrics endpoint (upf_sessions_active → 0).
+#   Session-establish without association, invalid-PDR refs, and
+#   remove-of-nonexistent-rule are probed by upf_security, which also
+#   accepts a tolerant answer for them, so they are not reject-negatives
+#   here.
 #
 # Run:
 #   ./bin/rk run-suite -suite upf_n4 \
@@ -36,8 +34,8 @@
 # Every other step runs to completion so the report is full. Pass =
 # checks_failed == 0 with every step on its pinned terminal.
 #
-# NOTE: requires a Runik built from current source (the committed binary
-# predates the PFCP read-side field resolver — checks would read <missing>).
+# NOTE: requires a Runik version that reads PFCP response fields back
+# (pfcp.cause and friends); without it every check reads <missing>.
 
 kind: suite
 name: upf_n4
@@ -86,7 +84,7 @@ steps:
       at_least_one_final_state: deleted
 
   # --- rule lifecycles (QER / URR install + modify) ----------------------
-  - name: session_qer                       # F-08
+  - name: session_qer                       # QER lifecycle
     flow: smf_pfcp_session_qer
     repetitions: 1
     timeout: 10s
@@ -94,7 +92,7 @@ steps:
     success_when:
       at_least_one_final_state: modified
 
-  - name: session_urr                       # F-07
+  - name: session_urr                       # URR lifecycle
     flow: smf_pfcp_session_urr
     repetitions: 1
     timeout: 10s
@@ -105,13 +103,13 @@ steps:
   # --- negatives (assert the spec-correct reject cause) -------------------
   # No `success_when:` — this flow carries its own final_checks, and
   # success_when would override the verdict they produce.
-  - name: neg_association_no_node_id        # F-10
+  - name: neg_association_no_node_id        # no Node ID
     flow: smf_pfcp_association_setup_no_node_id
     repetitions: 1
     timeout: 10s
     stop_on_failure: false
 
-  - name: neg_establish_missing_fseid       # F-11
+  - name: neg_establish_missing_fseid       # no CP F-SEID
     flow: smf_pfcp_session_establish_missing_fseid
     repetitions: 1
     timeout: 10s
@@ -119,7 +117,7 @@ steps:
     success_when:
       at_least_one_final_state: rejected
 
-  - name: neg_modify_unknown_seid           # F-12
+  - name: neg_modify_unknown_seid           # bogus SEID
     flow: smf_pfcp_session_modify_unknown_fseid
     repetitions: 1
     timeout: 10s
@@ -127,7 +125,7 @@ steps:
     success_when:
       at_least_one_final_state: rejected
 
-  - name: neg_delete_unknown_seid           # F-13
+  - name: neg_delete_unknown_seid           # bogus SEID
     flow: smf_pfcp_session_delete_unknown_fseid
     repetitions: 1
     timeout: 10s
@@ -135,7 +133,7 @@ steps:
     success_when:
       at_least_one_final_state: rejected
 
-  - name: neg_establish_unknown_dnn         # F-14
+  - name: neg_establish_unknown_dnn         # unknown DNN
     flow: smf_pfcp_session_establish_unknown_dnn
     repetitions: 1
     timeout: 10s

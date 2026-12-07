@@ -9,8 +9,8 @@
 #
 # Cleanup deregisters the profile.
 #
-# Typed SBI: the RegisterNFInstance enricher mints a UUID on the first
-# send and stores it on the UE, so the second PUT and the DELETE reuse
+# Typed SBI: Runik mints a UUID for the first RegisterNFInstance send
+# and stores it on the UE, so the second PUT and the DELETE reuse
 # the same path without a URL template.
 
 kind: flow

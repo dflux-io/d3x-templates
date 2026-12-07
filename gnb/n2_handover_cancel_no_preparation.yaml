@@ -50,16 +50,16 @@ any_state_transitions:
   - { event: Error, target: failed }
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-551 (robustness, expected_terminal: null) — The
-# SCTP association stays up and the UE's subsequent uplink NAS on the same AP IDs still
-# receives a downlink NAS response; any of HandoverCancelAcknowledge, ErrorIndication or
+# THE CLAIM (robustness, no single expected terminal): The SCTP association stays up
+# and the UE's subsequent uplink NAS on the same AP IDs still receives a downlink NAS
+# response; any of HandoverCancelAcknowledge, ErrorIndication or
 # no response at all is acceptable, but a dropped association, a reset, or an unanswered
 # uplink NAS is a failure.
 #
-# NO NON-FAILURE TERMINAL IS PINNED, BY THE REGISTER'S OWN WORDS. REG-551 declares
-# `expected_terminal: null` and says: "any of HandoverCancelAcknowledge, ErrorIndication
+# NO NON-FAILURE TERMINAL IS PINNED, BY THE CLAIM'S OWN WORDS. The claim names no
+# single expected terminal and says: "any of HandoverCancelAcknowledge, ErrorIndication
 # or NO RESPONSE AT ALL is acceptable, but a dropped association, a reset, or an
 # unanswered uplink NAS is a failure." Those three acceptable answers are `cancelled`,
 # `cancel_error` and `tolerated` respectively — all three of this flow's non-failure
@@ -68,9 +68,9 @@ any_state_transitions:
 # criterion does rule out is the association or the UE being lost, which is `failed`.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: no UE ended in `failed` (the association or the preamble died)
     metric: final_state_counts.failed

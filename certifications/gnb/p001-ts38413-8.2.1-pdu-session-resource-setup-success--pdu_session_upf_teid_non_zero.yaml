@@ -1,8 +1,8 @@
-# REG-912 — the CN tunnel endpoint the core hands back must be addressable.
+# The CN tunnel endpoint the core hands back must be addressable.
 #
-# CLAUSES, retrieved with matrix/scripts/spec-clause.py, not recalled.
+# CLAUSES.
 #
-#   TS 29.281 §5.1 (GTP-U header, TEID field) — the prohibition this row exists
+#   TS 29.281 §5.1 (GTP-U header, TEID field) is the prohibition this flow exists
 #   for: "The TEID ... shall not be assigned the value 'all zeros' by the GTP-U
 #   entity that allocates it", the all-zeros value being reserved for path
 #   management and for tunnels the receiver cannot yet resolve. A zero TEID is
@@ -16,55 +16,44 @@
 #   RESOURCE SETUP REQUEST TRANSFER carries UL NG-U UP Transport Layer
 #   Information, a GTP Tunnel of (Transport Layer Address, GTP-TEID).
 #
-# WHY THIS IS A ROW OF ITS OWN AND NOT A LINE IN pdu_session_setup. REG-300 owns
-# `pdu_session_setup` and its criterion is "the session establishes" — a verdict
-# that is reached by the ACCEPT arriving. This row is about ONE FIELD inside the
-# N2 message that accompanies it, and flow-ownership.yaml records exactly that
-# separation: "asserts the GTP-TEID field value in the UL NG-U UP Transport
-# Layer Information". Sharing REG-300's flow would have scored this row on a
-# criterion that never looks at the TEID.
+# WHY THIS IS A FLOW OF ITS OWN AND NOT A LINE IN pdu_session_setup.
+# `pdu_session_setup` proves that the session establishes, a verdict that is
+# reached by the ACCEPT arriving. This flow is about ONE FIELD inside the N2
+# message that accompanies it: the GTP-TEID field value in the UL NG-U UP
+# Transport Layer Information. Folding it into pdu_session_setup would score it
+# on a criterion that never looks at the TEID.
 #
 # THE ASSERTION IS ON THE DECODED WIRE FIELD, NOT ON A DERIVED ONE. The check
 # path is
 #
 #   pdu_session_resource_setup_request_items.0.pdu_session.connection_info.remote_teid
 #
-# which resolves through resolveNGAPField — a json.Marshal of the decoded
-# ngap5g message — onto NGAPPduSessionConnectionInfo.RemoteTeid, the value
-# ngap5g's PDU Session Resource Setup Request Transfer decoder read out of the
-# GTP-TEID octets. `ue.UpfTeid` is checked too, but SECOND and for a different
-# reason: it is the copy enrichPduSessionSetupItems stashed on the UE, i.e. the
-# number Runik's own datapath would tunnel to. Both must be non-zero, or
-# the row is asserting about a field the rest of Runik does not use.
+# which is the value Runik decoded from the GTP-TEID octets of the PDU Session
+# Resource Setup Request Transfer. `ue.UpfTeid` is checked too, but SECOND and
+# for a different reason: it is the copy Runik keeps on the UE, i.e. the number
+# Runik's own datapath would tunnel to. Both must be non-zero, or the flow is
+# asserting about a field the rest of Runik does not use.
 #
 # VACUITY, ALL FOUR CLASSES, CHECKED.
-#   * `not_contains` — not used here.
-#   * `exists` — not used here. `ie_present` is used for the container object
+#   * `not_contains`: not used here.
+#   * `exists`: not used here. `ie_present` is used for the container object
 #     (`connection_info`) precisely because it FAILS on a path that does not
-#     resolve, so a renamed or absent IE cannot pass the row; and the TEID
+#     resolve, so a renamed or absent IE cannot pass the flow; and the TEID
 #     itself is asserted with `greater_than 0`, never `exists` or `not_empty`.
-#     `not_empty` WOULD BE VACUOUS HERE and it is worth saying why: its
-#     implementation is `value != nil && value != "" && value != 0.0`, and the
-#     resolved TEID is a uint32 — `any(uint32(0)) != any(float64(0.0))` is TRUE
-#     in Go, so `ue.UpfTeid not_empty` passes on the exact value this row
-#     exists to reject. Three existing flows spell it `not_empty`; this one
-#     must not.
-#   * `pkt_tx` — no user-plane leg in this row.
-#   * zero checks evaluated — impossible: `teid_verified` is reachable only
+#     The TEID is a number, and `not_empty` is not the test for a numeric zero:
+#     only `greater_than 0` is guaranteed to fail on the exact value this flow
+#     exists to reject.
+#   * `pkt_tx`: no user-plane leg in this flow.
+#   * zero checks evaluated: impossible, `teid_verified` is reachable only
 #     through the transition that carries the ten checks below.
 #
-# THE FIELD SURVIVES BEING ZERO. NGAPPduSessionConnectionInfo.RemoteTeid carries
-# no `,omitempty` (proto/ngap5g/messages.go), so a zero TEID marshals as
-# `"remote_teid": 0` and is READ as zero rather than vanishing into a missing
-# path. That is the 61cdc4f property this row depends on: without it "the core
-# sent zero" and "the decoder lost the field" would be the same observation, and
-# the row could only ever report the second.
+# THE FIELD SURVIVES BEING ZERO. Runik reports a zero TEID as
+# `"remote_teid": 0` rather than dropping the field, so it is READ as zero rather
+# than vanishing into a missing path. Without that, "the core sent zero" and "the
+# decoder lost the field" would be the same observation.
 #
 # NOT A BARE TIMER: `teid_verified` is reached by a PDU SESSION RESOURCE SETUP
 # REQUEST arriving. Every on_timeout targets `failed`.
-#
-# NOT VALIDATED AGAINST A LIVE CORE. Authored 2026-08-12 against HEAD; the
-# matrix was held by a concurrent run and this flow has never been executed.
 
 kind: flow
 name: pdu_session_upf_teid_non_zero
@@ -153,31 +142,26 @@ states:
           # presence and carry no tunnel.
           - { type: check, field: pdu_session_resource_setup_request_items.length, op: greater_or_equal, expected: 1 }
           # GUARD. `ie_present` fails on a path that does not resolve, so a
-          # setup request with no transfer — or a decoder that stopped
-          # producing this object — cannot reach the TEID check below and pass
+          # setup request with no transfer, or a decoder that stopped
+          # producing this object, cannot reach the TEID check below and pass
           # it by accident.
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.connection_info, op: ie_present }
-          # ---- THE ROW. TS 29.281 §5.1: not 'all zeros'. ----
+          # ---- THE CLAIM. TS 29.281 §5.1: not 'all zeros'. ----
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.connection_info.remote_teid, op: greater_than, expected: 0 }
           # A TEID with nowhere to send it is not a tunnel either: §5.1 makes
           # the TEID meaningful only together with the peer address, and
           # TS 38.413 §9.3.2.2 carries both in one GTP Tunnel IE.
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.connection_info.upf_ip_addr, op: ie_present }
-          # The same two values as Runik itself took off this message
-          # (enrichPduSessionSetupItems). If these disagreed with the wire
-          # fields above, the row would be asserting about a field nothing
-          # else in Runik uses. `greater_than 0`, never `not_empty` —
-          # see the header.
+          # The same two values as Runik itself took off this message. If
+          # these disagreed with the wire fields above, the flow would be
+          # asserting about a field nothing else in Runik uses.
+          # `greater_than 0`, never `not_empty`: see the header.
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - { type: check, field: ue.UpfAddr, op: ie_present }
           # The session this tunnel belongs to really was established.
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           - { type: check, field: ue.PduAddress, op: not_empty }
           - type: send
@@ -191,14 +175,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-912).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-912 — The UL NG-U UP Transport Layer Information in the PDU Session Resource Setup
-# Request observed on n2 has a GTP-TEID field that is not 0x00000000
+# The UL NG-U UP Transport Layer Information in the PDU Session Resource Setup Request
+# observed on N2 has a GTP-TEID field that is not 0x00000000.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

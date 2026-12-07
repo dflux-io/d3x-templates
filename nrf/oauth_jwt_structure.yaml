@@ -1,9 +1,9 @@
-# OAUTH-06 — issued access_token has JWT structure (partial coverage).
+# Issued access_token has JWT structure (partial coverage).
 #
 # Full claim-level validation (iss == NRF instance id, sub == consumer
 # nfInstanceId, aud == requested NF type, exp - iat ≈ expires_in,
-# alg == RS256) requires a JWT decode helper in Runik that is not yet
-# available. This flow asserts the structural / shape invariants that
+# alg == RS256) needs the token decoded and is not part of this flow.
+# This flow asserts the structural / shape invariants that
 # do not need decoding:
 #   - access_token contains '.' (the JWT header.payload.signature
 #     segment separator)
@@ -11,12 +11,6 @@
 #     `{"alg":"RS256",...`, base64('{"') == "eyI" → header starts with
 #     "ey", and the second char is "J" because the next encoded byte is
 #     "alg")
-#
-# When Runik gains a `jwt-decode` action or `rest.body.access_token.jwt.*`
-# resolver, extend this flow with the iss/sub/aud/exp/alg assertions
-# called out in §4.7.4 OAUTH-06.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.4 OAUTH-06.
 
 kind: flow
 name: nrf_oauth_jwt_structure

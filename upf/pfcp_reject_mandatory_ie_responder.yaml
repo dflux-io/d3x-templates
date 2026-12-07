@@ -13,7 +13,7 @@
 # final state) and runs until the suite step that started it ends.
 #
 # Pair: smf_pfcp_session_establish_missing_fseid. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: upf_pfcp_reject_mandatory_ie_responder

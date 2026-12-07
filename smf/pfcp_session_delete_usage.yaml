@@ -9,7 +9,7 @@
 # measurement — of whatever size; with no traffic it is 0.
 #
 # Pair: upf_pfcp_session_delete_usage_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_session_delete_usage

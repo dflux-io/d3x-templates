@@ -7,21 +7,13 @@
 #
 # THE TRIGGER IS THE TEST.
 #
-# This flow used to open with a plain InitialUEMessage — a RegistrationRequest
-# identified by the UE's SUCI. There is nothing for an AMF to resolve there: the
-# identity is right in front of it, so a correct AMF goes straight to
-# authentication and never sends an IDENTITY REQUEST. Measured against all three
-# cores the row was red for that reason, and the trace says so in one line:
-#
-#   RX event DISPATCHED AND REFUSED ... event=NASDownlinkTransport.AuthenticationRequest
-#   state=wait_identity_request — no transition names it
-#
-# The AMF was behaving correctly and the flow was asking the wrong question. The
-# identification procedure is invoked when the AMF has NO stored context for the
-# identity presented (§5.4.3.2), so the opening message must present one it
-# cannot resolve: InitialUEMessageGuti, a RegistrationRequest identified by a
-# 5G-GUTI whose GUAMI belongs to no AMF the core knows. That is also the sendable
-# the register names for this row.
+# A plain InitialUEMessage, a RegistrationRequest identified by the UE's SUCI,
+# gives an AMF nothing to resolve: the identity is right in front of it, so a
+# correct AMF goes straight to authentication and never sends an IDENTITY
+# REQUEST. The identification procedure is invoked when the AMF has NO stored
+# context for the identity presented (§5.4.3.2), so the opening message must
+# present one it cannot resolve: InitialUEMessageGuti, a RegistrationRequest
+# identified by a 5G-GUTI whose GUAMI belongs to no AMF the core knows.
 
 kind: flow
 name: identity_request
@@ -94,14 +86,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-115).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-115 — An IdentityRequest is received on N1 and, after the IdentityResponse, the
-# procedure advances to AuthenticationRequest or RegistrationAccept
+# An IdentityRequest is received on N1 and, after the IdentityResponse, the procedure
+# advances to AuthenticationRequest or RegistrationAccept
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

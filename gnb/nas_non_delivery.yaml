@@ -1,22 +1,22 @@
 # NAS non-delivery indication (gNB → AMF) — TS 38.413 §8.6.5 / TS 24.501.
 #
 # Registers a UE and stays CM-CONNECTED, then an external MT
-# N1N2MessageTransfer (a curl trigger carrying n1n2FailureTxfNotifURI) makes
+# N1N2MessageTransfer (a request carrying n1n2FailureTxfNotifURI) makes
 # the AMF deliver a session-less DL NAS immediately. The gNB simulates an
 # undeliverable NAS (lost radio link to the UE) by replying
 # NASNonDeliveryIndication that echoes the received NAS PDU byte-exact. The AMF
-# correlates the echoed PDU against its pending N1N2 queue (AMF
-# failN1N2OneByPdu) and POSTs an N1N2MsgTxfrFailureNotification(UE_NOT_RESPONDING)
-# to the failure URI — asserted by the namf/n1n2_failure_receiver listener.
+# correlates the echoed PDU against its pending N1N2 messages and POSTs an
+# N1N2MsgTxfrFailureNotification(UE_NOT_RESPONDING) to the failure URI —
+# asserted by the namf/n1n2_failure_receiver listener.
 #
-# Orchestrated by scripts/e2e-gnb-run.sh step 06-nas-non-delivery: background
-# this flow, wait for it to register + reach wait_dl_nas, then fire the curl
-# N1N2 trigger with the failure URI → receiver. PASS here = this flow reaches
-# `non_delivered` (it received a DL NAS and answered NASNonDeliveryIndication);
-# the failure-notification assertion is the receiver's PASS.
+# How to run it: start this flow in the background, wait for it to register and
+# reach wait_dl_nas, then send the N1N2MessageTransfer with the failure URI
+# pointing at the receiver. PASS here = this flow reaches `non_delivered` (it
+# received a DL NAS and answered NASNonDeliveryIndication); the
+# failure-notification assertion is the receiver's PASS.
 #
-# Requires the engine NASNonDeliveryIndication TX enricher (rk
-# runik/enrichers_gnb_additions.go) which echoes the last DL NAS PDU verbatim.
+# Runik fills the NASNonDeliveryIndication's NAS-PDU with the last DL NAS PDU it
+# received, verbatim.
 
 kind: flow
 name: nas_non_delivery
@@ -91,14 +91,12 @@ states:
 
   # CM-CONNECTED. Wait for the externally-triggered DL NAS, then declare it
   # undeliverable: NASNonDeliveryIndication echoes the received NAS PDU
-  # byte-exact (the enricher pulls it from the last DL NAS). Long timeout so
-  # the orchestrator can fire the curl trigger after registration settles.
-  # The 06-nas-non-delivery curl trigger ships an opaque UE-policy container
+  # byte-exact (Runik takes it from the last DL NAS). Long timeout so the
+  # N1N2MessageTransfer can be sent after registration settles.
+  # The N1N2MessageTransfer is expected to carry an opaque UE-policy container
   # (n1MessageClass UPDP), which the AMF wraps in a DL NAS TRANSPORT with
   # payload container type UE_POLICY, so the resolved event is
-  # NASDownlinkTransport.DLNASTransport.UEPolicyContainer. (It was a raw 5GMM
-  # Configuration Update Command until the AMF started refusing 5GMM N1 parts
-  # from consumers, d3x prod/sbi-security-smf-ha.) The enricher echoes the
+  # NASDownlinkTransport.DLNASTransport.UEPolicyContainer. Runik echoes the
   # received PDU verbatim regardless of NAS type.
   wait_dl_nas:
     on_timeout:
@@ -118,17 +116,17 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-274, REG-634).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-274 — The NG association and the UE-associated connection survive; a subsequent
+# The NG association and the UE-associated connection survive; a subsequent
 # uplink NAS message on the same AP IDs is answered
 #
-# REG-634 — After the NASNonDeliveryIndication no duplicate delivery is claimed on the
+# After the NASNonDeliveryIndication no duplicate delivery is claimed on the
 # same connection, and on a fresh NAS connection the same SMS-DELIVER is received
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

@@ -8,42 +8,30 @@
 # Use this shape when the subject is CONCURRENCY at the target — connection
 # pools, HTTP/2 stream limits, admission control, a rate limiter's 429 — rather
 # than sustained arrival rate. It is one FSM step regardless of how many
-# responses come back: parallel_send is synchronous and self-contained
-# (runik/engine/action_burst.go), so responses are tallied into Metrics
-# instead of being demuxed back into the FSM.
+# responses come back: parallel_send is synchronous and self-contained, so
+# responses are tallied into the run's metrics instead of being delivered back
+# to the FSM as events.
 #
 # ---------------------------------------------------------------------------
 # LIMITATION 1 — SBI AND REST ONLY. `parallel_send` builds its request once and
-# fires N round-trips through `httpAdaptor.RoundTrip`
-# (runik/engine/action_burst.go:buildBurstRequest), which rejects any protocol
-# that is not SBI or REST at load time with "protocol %q not supported (SBI and
+# fires N HTTP round-trips; Runik rejects a `parallel_send` on any other
+# protocol when it loads the flow, with "protocol %q not supported (SBI and
 # REST only)". There is NO NGAP or PFCP equivalent: those transports have no
 # synchronous round-trip primitive, and their responses only reach a flow by way
-# of the correlation/demux path a burst deliberately skips.
+# of the correlation path a burst deliberately skips.
 #
-# So in-flow bursting is not available to the gNB corpus. To load NGAP or PFCP,
+# So in-flow bursting is not available to the gNB flows. To load NGAP or PFCP,
 # use the OTHER mechanism — many flow starts via `-rate` / `-repetitions`, as
 # `load_nudm_sdm_get` does — which is protocol-agnostic because it goes through
-# the normal bus. Recorded, not worked around: see runik/README.md, "Load and
-# performance", for the same statement in the capability documentation.
+# the normal event path.
 #
-# CONCURRENT BURSTS AGAINST A RUNIK LISTENER — once a defect, now fixed. A
-# burst needs a target that answers concurrent requests independently. A real
-# UDM does, and so does Runik's own server-mode responder: a burst can be aimed
-# at the loopback responder in runik/config/lab-sbi.yaml. It could not always.
-# The burst path enriches ONCE, so every copy left carrying the same correlation
-# id, and a Runik listener keyed its pending-answer map on exactly that value —
-# N simultaneous arrivals collided on one key, one was answered, and the rest
-# sat until `answer_timeout` and got a 504 (concurrency 20 / count 100 read
-# 81x200 + 19x504: the losses were exactly `concurrency - 1`, the collision, not
-# a capacity limit). Two Runik changes removed it: each round-trip now restamps
-# its own correlation id before it goes out (transport_http.go:restampCorrelation)
-# and, independently, the listener falls back to a fresh pending key whenever the
-# header value it got is already held (transport_http.go:reservePending), so even
-# identical ids no longer collide. MEASURED here against that loopback responder,
-# count 100: concurrency 20 -> 100x200, 0x504.
+# CONCURRENT BURSTS AGAINST A RUNIK LISTENER. A burst needs a target that
+# answers concurrent requests independently. A real UDM does, and so does
+# Runik's own server-mode responder (sbi/nudm_sdm_get_server.yaml) on a
+# loopback binding: each round-trip of the burst carries its own correlation
+# id, so concurrent requests are answered independently.
 #
-# So suites/sbi_load_baseline.yaml now runs this burst as its second step,
+# suites/sbi_load_baseline.yaml runs this burst as its second step,
 # self-contained against the loopback responder. Aim it at a real UDM, or at SCP
 # with a real upstream, when the subject is a production target.
 # ---------------------------------------------------------------------------
@@ -100,8 +88,8 @@ states:
 final_checks:
   # ---- did the burst happen at all ----
   #
-  # parallel_send fails the UE only if EVERY request errored at the transport
-  # (action_burst.go). 99 connection refusals out of 100 still reach
+  # parallel_send fails the UE only if EVERY request errored at the transport.
+  # 99 connection refusals out of 100 still reach
   # `completed`, so the terminal state is not evidence and these counts are.
   - name: the UE completed the burst step
     metric: final_state_counts.completed
@@ -114,32 +102,27 @@ final_checks:
   - name: and all 100 were answered with a 200
     # parallel_send records the response STATUS as the rx message type, so this
     # is the only assertion that separates "answered" from "answered correctly".
-    # Exact, not a floor: a burst is a fixed count, and 99 is a defect. It is
-    # the check that used to read 81 against the loopback responder, when the
-    # correlation-key collision above still lost `concurrency - 1` requests to
-    # 504; against that same responder today it reads 100.
+    # Exact, not a floor: a burst is a fixed count, and 99 is a defect.
     metric: msg_types.rx.sbi.status_200
     op: equals
     value: 100
 
   # ---- then the concurrency claim ----
   #
-  # A LOOSE HEAD-ROOM BOUND, not a characterisation. Now that the burst runs
-  # clean against the loopback responder, there is a loopback measurement — p95
-  # ~4.5ms at concurrency 20 / count 100 (the sbi_load_baseline cycle on this
-  # host) — but that is Runik talking to itself, not a target under test. 50ms
-  # is deliberately well above it.
+  # A LOOSE HEAD-ROOM BOUND, not a characterisation. Against the loopback
+  # responder the burst measures Runik talking to itself, not a target under
+  # test, and 50ms is deliberately well above what that loop takes.
   #
   # What it IS: the same head-room bound `load_nudm_sdm_get` carries, brought
   # across on the argument that one request's round-trip cannot reasonably be
   # slower than the bound on a whole flow's latency — read that file for the
-  # derivation of 50ms and the three things it absorbs. That makes this a
+  # reasoning behind 50ms and the three things it absorbs. That makes this a
   # deliberately loose upper bound whose job is to catch an order-of-magnitude
   # break: a target that serialises 20 concurrent streams onto one connection
   # turns a 1ms round-trip into a 20ms one, and one that renegotiates TLS per
   # request turns it into hundreds.
   #
-  # FIRST PERSON TO RUN THIS AGAINST A REAL UDM: replace this number with the
+  # When you run this against a real UDM, replace this number with the
   # observed p95 plus a margin, and write down which runs it came from.
   #
   # The protocol-sharded key (`sbi_p95_rtt_ms`, not the global `p95_rtt_ms`) is

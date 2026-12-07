@@ -1,4 +1,4 @@
-# UPF metrics scrape (F-20) — the reusable Ⓜ assertion vehicle.
+# UPF metrics scrape: the reusable metrics assertion vehicle.
 #
 # GETs the standalone UPF's Prometheus /metrics endpoint and asserts the
 # response is 200 and carries the UPF gauge family. A follow-up REST flow

@@ -6,18 +6,16 @@
 # THE UDM VARIANT. TS 29.509 §4.1 makes the UDM the consumer of
 # Nausf_SoRProtection, so an AUSF that checks the caller's NF type answers any
 # other consumer 403 before it looks the SUPI up. This copy sends through the
-# `ausf_udm` binding, which a config gives a UDM credential
-# (tinycore/deploy/lab/config/lab-pentest-sbi.yaml), so the probe reaches the
-# unknown-SUPI check. It asserts the 404 that check answers: a 403 from the
-# NF-type guard (the plain flow's answer to a rogue AMF) no longer passes here.
-# The plain flow (peer `ausf`, any 4xx) stays in ausf-security, which also runs
-# against cores with no OAuth2.
+# `ausf_udm` binding, which a config gives a UDM credential, so the probe
+# reaches the unknown-SUPI check. It asserts the 404 that check answers: a 403
+# from the NF-type guard (the plain flow's answer to a rogue AMF) does not pass
+# here. The plain flow (peer `ausf`, any 4xx) stays in ausf-security, which also
+# runs against an AUSF that does not use OAuth2.
 #
 # The body carries the steering list as `steeringContainer`, the SorInfo member
 # TS 29.509 defines. A body without it (`steeringInfoList` is no SorInfo member)
-# gets 400 MANDATORY_IE_MISSING before the AUSF looks the SUPI up (measured on
-# tinycore, 2026-10-28); that 400 is not the unknown-SUPI answer this probe is
-# about.
+# can be answered 400 MANDATORY_IE_MISSING before the AUSF looks the SUPI up;
+# that 400 is not the unknown-SUPI answer this probe is about.
 
 kind: flow
 name: ausf_sor_protection_unknown_supi_rejected_as_udm

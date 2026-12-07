@@ -9,7 +9,7 @@
 # expected to release or move the sessions that used that peer.
 #
 # Pair: smf_pfcp_responder. Env: the UPF dials, the SMF listens
-# (runik/config/lab-pfcp-upf-dials.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: upf_pfcp_node_report_path_failure

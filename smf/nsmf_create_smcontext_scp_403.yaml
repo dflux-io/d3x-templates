@@ -1,8 +1,9 @@
-# Signature demo Act 4 — forged CreateSMContext blocked at SCP.
+# Forged CreateSMContext blocked at the SCP.
 #
 # Same abuse as smf_nsmf_create_smcontext_unauthorized_token, but pins
-# sbi.status == 403 (SCP PolicyRule "block-forged" path deny). Use after
-# d3x-scpctl apply -f demo-policy.yaml (or policy-rules add @block-forged.json).
+# sbi.status == 403: an SCP policy rule denies POST
+# /nsmf-pdusession/v1/sm-contexts for this request. Use it after such a rule
+# is applied on the SCP.
 #
 # Do not use against a bare SMF: without the SCP rule the SMF may answer with
 # a different 4xx.

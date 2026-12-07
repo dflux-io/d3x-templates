@@ -1,25 +1,22 @@
 # A second PDU Session Establishment Request with request type "initial request"
 # on a PSI that already has a session.
 #
-# tinycore/e2e
-# TestSplitDuplicateInitialRequestReleasesOldSession: the core accepts the
-# new request and releases the old session first. The release cause
-# REL_DUE_TO_DUPLICATE_SESSION_ID is the Nsmf_PDUSession ReleaseSMContext
-# cause (TS 29.502). Nothing in that release is an NGAP or NAS message to
-# the gNB — the UE has already dropped the old session locally — so this
-# flow does not assert that string.
+# The expected behaviour: the core accepts the new request and releases the
+# old session first. The release cause REL_DUE_TO_DUPLICATE_SESSION_ID is the
+# Nsmf_PDUSession ReleaseSMContext cause (TS 29.502). Nothing in that release
+# is an NGAP or NAS message to the gNB (the UE has already dropped the old
+# session locally), so this flow does not assert that string.
 #
 # What the gNB does see is the new PDU SESSION ESTABLISHMENT ACCEPT for the
-# same PSI, carried the way tinycore always carries one: the per-item NAS-PDU
-# of a PDU SESSION RESOURCE SETUP REQUEST. `nas.*` does not read that IE
-# (extractNasPdu only sees the message-level NAS-PDU, which this message
-# leaves empty). stashInner5GSMHeader writes sm_message_type /
+# same PSI, carried in the per-item NAS-PDU of a PDU SESSION RESOURCE SETUP
+# REQUEST. `nas.*` does not read that IE (it only sees the message-level
+# NAS-PDU, which this message leaves empty). Runik writes sm_message_type /
 # sm_pdu_session_id from the 5GSM header inside it, and 0xC2 (194) is
 # PDU SESSION ESTABLISHMENT ACCEPT. The pass is that second setup.
 #
-# EnrichPDUSessionEstablishmentRequest hardcodes request type "initial
+# Runik's PDUSessionEstablishmentRequest always carries request type "initial
 # request". Sending it again with the same pdu_session_id is the probe.
-# A reject, or silence, is `failed` — not a pass.
+# A reject, or silence, is `failed`, not a pass.
 kind: flow
 name: pdu_session_duplicate_initial_request
 description: Second initial-request establishment on an in-use PSI; expect a new Establishment Accept for that PSI (YAML)
@@ -93,7 +90,7 @@ states:
             message: PDUSessionResourceSetupResponse
             message_body: |
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
-          # Same PSI, request type "initial request" (the enricher hardcodes
+          # Same PSI, request type "initial request" (Runik always sends
           # it). The AMF must release the old session and accept this one.
           - { type: send, message: PDUSessionEstablishmentRequest, params: { pdu_session_id: 1 } }
 

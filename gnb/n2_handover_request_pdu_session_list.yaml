@@ -1,4 +1,4 @@
-# REG-518 — the HANDOVER REQUEST the AMF builds for the target NG-RAN node.
+# The HANDOVER REQUEST the AMF builds for the target NG-RAN node.
 #
 # TS 38.413 §8.4.2.2 makes the target's obligations conditional on what the
 # HANDOVER REQUEST carries: "Upon receiving the PDU Session Resource Setup List
@@ -11,14 +11,14 @@
 #
 # WHY THIS FLOW OWNS THE TARGET SIDE. Runik's target-gNB auto-reply
 # answers an inbound HANDOVER REQUEST and never shows it to the flow, so no
-# assertion about its contents was possible at all. Declaring a
+# assertion about its contents would be possible. Declaring a
 # `HandoverRequest` transition makes this flow the target: the decoded request
 # is dispatched here and this flow — not the auto-reply — sends the
 # acknowledge, on the TARGET association (`peer:`), because that is who a
 # HANDOVER REQUEST ACKNOWLEDGE is from.
 #
-# NEEDS TWO gNBs (preconditions.gnbs: 2). With one, the HANDOVER REQUIRED names
-# a target the AMF has never seen and the row measures "unknown target".
+# NEEDS TWO gNBs (run it with two gNBs). With one, the HANDOVER REQUIRED names
+# a target the AMF has never seen and the flow measures "unknown target".
 
 kind: flow
 name: n2_handover_request_pdu_session_list
@@ -121,12 +121,9 @@ states:
         target: wait_handover_request
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -147,7 +144,7 @@ states:
           - type: send
             message: HandoverRequired
 
-  # ---- TARGET gNB SIDE. The criterion of REG-518 lives entirely here. ----
+  # ---- TARGET gNB SIDE. The flow's criterion lives entirely here. ----
   wait_handover_request:
     on_timeout:
       duration: 15s
@@ -174,15 +171,9 @@ states:
             op: equals
             expected: "{{ue.PduSessionId}}"
           # NOT ASSERTED HERE, deliberately: the per-item Handover Request
-          # Transfer (the target's UL N3 F-TEID). tinycore populates the
-          # structured field but proto/ngap5g's
-          # encodePDUSessionResourceSetupListHOReq only ever writes the
-          # PRE-ENCODED octets and falls back to a zero-length OCTET STRING —
-          # contrast encodePDUSessionResourceAdmittedList, which encodes the
-          # struct when the pre-encoded bytes are absent. So the transfer is
-          # empty on the wire for reasons that are not this row's criterion,
-          # and asserting it here would fail REG-518 for something REG-518 does
-          # not claim. Reported separately; it belongs to proto/ngap5g.
+          # Transfer (the target's UL N3 F-TEID). The claim is about the list
+          # and the session it names, not the transfer's contents, so checking
+          # the transfer would fail this flow for something it does not claim.
           # --- TS 23.502 §4.9.1.3.2: the source's container, relayed ---
           - type: check
             field: source_to_target_transparent_container
@@ -208,15 +199,15 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-518).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-518 — A HANDOVER REQUEST is decoded on the target gNB's association containing a
+# A HANDOVER REQUEST is decoded on the target gNB's association containing a
 # PDU Session Resource Setup List with the same PDU Session ID the UE established on the
 # source, and containing the Source to Target Transparent Container.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

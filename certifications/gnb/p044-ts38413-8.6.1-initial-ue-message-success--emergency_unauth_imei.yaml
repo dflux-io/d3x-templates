@@ -1,12 +1,11 @@
 # Unauthenticated (IMEI-only) emergency registration + emergency PDU session.
 #
 # A UE without valid credentials presents only its IMEI in an EMERGENCY
-# registration (TS 24.501 §5.5.1.2.2). An AMF that allows unauthenticated
-# emergency service for PEI-only UEs (amf -emergency-allow-unauth=imei) grants
-# it WITHOUT AKA (TS 23.501 §5.16.4.1, TS 33.501 §10.2.2): a SECURITY MODE
-# COMMAND under the NULL algorithms NIA0/NEA0, which this UE — and only a UE
-# that asked for emergency registration — takes into use (ue.Params
-# .null_security). Then:
+# registration (TS 24.501 §5.5.1.2.2). An AMF configured to allow
+# unauthenticated emergency service for PEI-only UEs grants it WITHOUT AKA
+# (TS 23.501 §5.16.4.1, TS 33.501 §10.2.2): a SECURITY MODE COMMAND under the
+# NULL algorithms NIA0/NEA0, which this UE — and only a UE that asked for
+# emergency registration — takes into use (ue.Params.null_security). Then:
 #
 #   - the REGISTRATION ACCEPT says "Emergency registered";
 #   - the emergency PDU session (initial emergency request) establishes with
@@ -16,9 +15,9 @@
 #     services is restricted to them (TS 23.501 §5.16.4.1). An AMF that served
 #     it would be handing an unauthenticated UE an ordinary session.
 #
-# Runs only against an AMF with -emergency-allow-unauth=imei: e2e-gnb-run.sh
-# recreates the lab AMF that way for this suite (gnb-emergency-unauth) and
-# puts it back to the default (none) afterwards.
+# Runs only against an AMF configured to allow unauthenticated emergency
+# service for IMEI-only UEs; the gnb-emergency-unauth suite needs that AMF
+# configuration.
 kind: flow
 name: emergency_unauth_imei
 description: "IMEI-only emergency registration under NULL NAS security, an emergency PDU session, and an ordinary PDU session refused #90 (YAML)"

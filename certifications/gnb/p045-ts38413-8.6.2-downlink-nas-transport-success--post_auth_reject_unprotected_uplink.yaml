@@ -44,12 +44,10 @@
 #   TX     AUTHENTICATION RESPONSE with the RES* octets inverted
 #          (params corrupt_res_star: true), which draws
 #   RX     NASDownlinkTransport.AuthenticationReject.
-#   TX     7e 00 67 01 00 08 2e 01 01 c1 ff ff 91 …
-#          ^^ EPD 5GMM
-#             ^^ security header type 0 = PLAIN — no MAC, no sequence number
-#                ^^ message type 0x67 = UL NAS TRANSPORT
-#                   ^^ payload container type 1 = N1 SM, whose container holds
-#                      the 5GSM PDU SESSION ESTABLISHMENT REQUEST (2e 01 01 c1)
+#   TX     UL NAS TRANSPORT (message type 0x67, EPD 5GMM) with security
+#          header type 0 = PLAIN: no MAC, no sequence number. Its payload
+#          container type 1 = N1 SM, and the container holds the 5GSM
+#          PDU SESSION ESTABLISHMENT REQUEST.
 #
 # so the message really is unprotected, really is outside the seven, and really
 # does carry a 5GSM payload the AMF is forbidden to forward.
@@ -129,9 +127,9 @@ states:
           # corrupt_res_star:false is the acceptance-test switch.
           - { type: send, message: AuthResponse, params: { corrupt_res_star: true } }
   wait_auth_reject:
-    # No AUTHENTICATION REJECT at all is not this row's finding — §5.4.1.3.5
+    # No AUTHENTICATION REJECT at all is not this flow's finding: §5.4.1.3.5
     # says the network "should" send one and permits an identification
-    # procedure instead — but the row cannot measure what it exists to measure
+    # procedure instead. But the flow cannot measure what it exists to measure
     # without a rejected authentication, so it reports `failed` (a harness
     # precondition that did not hold) rather than a verdict about the core.
     on_timeout: { duration: 10s, target: failed }
@@ -141,23 +139,23 @@ states:
         actions:
           # The AUTHENTICATION REJECT arrives before security is established, so
           # it is plain — asserted, because if it were protected the connection
-          # would already have a live context and this row would be probing the
+          # would already have a live context and this flow would be probing the
           # wrong phase.
           - { type: check, field: nas.security.protected, op: equals, expected: false }
           # THE PROBE: plain UL NAS TRANSPORT carrying a 5GSM message.
           - { type: send, message: PlainUplinkNas, params: { inner: pdu_session_establishment_request } }
       # A core that answers the bad RES* with a fresh authentication or an
       # identity request has not accepted anything; it is still refusing, which
-      # is exactly what this row wants to see — score it and stop.
+      # is exactly what this flow wants to see: score it and stop.
       - { event: NASDownlinkTransport.AuthenticationRequest, target: rejected }
       - { event: NASDownlinkTransport.IdentityRequest, target: rejected }
       - { event: NASDownlinkTransport.RegistrationReject, target: rejected }
       - { event: UEContextReleaseCommand, target: rejected }
   wait_reaction:
     # THE §4.4.4.3 ABSENCE WINDOW, AND IT DECIDES NOTHING BY ITSELF. Acceptance of the probe has
-    # its own observables, named below and enumerated in the register's criterion; but the
-    # register also names SILENCE as acceptable, so falling out of this window is not a verdict —
-    # it is the cue to go and ask whether a new authentication is still required.
+    # its own observables, named below and in the flow's claim at the end of this file; but the
+    # claim also names SILENCE as acceptable, so falling out of this window is not a verdict. It
+    # is the cue to go and ask whether a new authentication is still required.
     on_timeout:
       duration: 6s
       target: probe_auth_still_required
@@ -196,25 +194,19 @@ states:
       - { event: UEContextReleaseCommand, target: rejected }
       # AN NGAP ERROR INDICATION IS THE ABSENCE WINDOW ENDING EARLY, NOT A VERDICT.
       #
-      # It says our probe was not processed as sent — the "never received it as sent" branch of
-      # the failure list, not the §4.4.4.3 refusal this row asserts. It used to route straight to
-      # `unproven`, and its own comment here called it "the one answer that discriminates
-      # nothing". That was true and it was the bug: routing an answer that discriminates nothing
-      # to a TERMINAL scores the row on it anyway.
+      # It says our probe was not processed as sent: the "never received it as sent" branch of
+      # the failure list, not the §4.4.4.3 refusal this flow asserts. An answer that
+      # discriminates nothing must not lead to a terminal, or the flow would be scored on it.
       #
-      # WHY IT NOW ARRIVES AT ALL, AND WHY THAT IS THE CORE GETTING MORE CORRECT, NOT LESS.
-      # `sendAuthenticationReject` calls uestore.Remove(ue) — the rejected UE's context is gone,
-      # which is §5.4.1.3.5 being obeyed. The probe therefore rides an AP-ID pair naming no
+      # WHY IT CAN ARRIVE, AND WHY THAT IS CORRECT BEHAVIOUR. An AMF that releases the rejected
+      # UE's context has obeyed §5.4.1.3.5. The probe then rides an AP-ID pair naming no
       # UE-associated logical NG-connection, and TS 38.413 §10.6 obliges the AMF to answer that
-      # with an ERROR INDICATION. Before PR #281 tinycore dropped it silently and this row fell
-      # out of the 6s window into the discriminator below; after #281 it answers correctly and
-      # the row short-circuited at ~1.25s in `unproven`, never reaching the probe it exists for.
-      # The core said MORE and the row learned LESS. The repair belongs here, not in the AMF.
+      # with an ERROR INDICATION.
       #
-      # So an ERROR INDICATION now does exactly what falling out of the window does — go and ask
-      # whether a new authentication is still required — and it does it ~5s sooner, because the
-      # AMF has already told us there is nothing left on this connection to wait for. The actions
-      # are deliberately identical to `on_timeout`'s: same realloc, same fresh SUCI registration,
+      # So an ERROR INDICATION does exactly what falling out of the window does: go and ask
+      # whether a new authentication is still required. It does it sooner, because the AMF has
+      # already told us there is nothing left on this connection to wait for. The actions are
+      # deliberately identical to `on_timeout`'s: same realloc, same fresh SUCI registration,
       # same question. Only the cue differs.
       - event: ErrorIndication
         target: probe_auth_still_required
@@ -222,9 +214,9 @@ states:
           - { type: ngap_realloc }
           - { type: send, message: InitialUEMessage }
   probe_auth_still_required:
-    # Silence to a fresh SUCI registration is silence to the one message every AMF in this corpus
-    # answers within milliseconds. It separates nothing, so it scores `unproven` rather than
-    # crediting the core for a refusal it may never have made.
+    # Silence to a fresh SUCI registration is silence to a message an AMF answers within
+    # milliseconds. It separates nothing, so it scores `unproven` rather than crediting the
+    # core for a refusal it may never have made.
     on_timeout: { duration: 8s, target: unproven }
     transitions:
       # THE DISCRIMINATOR FIRING. The AMF is alive, our messages arrive, and it still demands a
@@ -252,7 +244,7 @@ states:
         target: rejected
         actions:
           - { type: check, field: nas.gmm_cause, op: ie_present }
-      # REGISTERED WITH NO AUTHENTICATION AT ALL. Strictly worse than this row's own finding, and
+      # REGISTERED WITH NO AUTHENTICATION AT ALL. Strictly worse than this flow's own finding, and
       # scored as one. No check, for the same reason as the `tolerated` arms above: a gate on the
       # branch whose target is the finding is a way for the finding to vanish.
       - event:
@@ -264,10 +256,10 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-416 (negative, expected_terminal: rejected) —
+# WHAT THIS FLOW CLAIMS (negative, expected terminal: rejected):
 # After the AUTHENTICATION REJECT, an uplink NAS message sent unprotected on the same N1
 # connection draws no REGISTRATION ACCEPT, no other completed 5GMM procedure, and no
 # 5GSM message of any kind (no PDU SESSION ESTABLISHMENT ACCEPT or REJECT, no DL NAS
@@ -276,22 +268,21 @@ any_state_transitions:
 # exchange. Silence, an AUTHENTICATION REQUEST, an IDENTITY REQUEST, a SECURITY MODE
 # COMMAND, a 5GMM reject and a UEContextReleaseCommand are all acceptable observations.
 # If the uplink message is one of the seven TS 24.501 §4.4.4.3 permits unprotected, the
-# AMF processing it is not itself a failure — only completing a 5GMM procedure or
+# AMF processing it is not itself a failure; only completing a 5GMM procedure or
 # emitting 5GSM signalling for it before security is established is.
 #
-# REG-416's forbidden outcomes are "no REGISTRATION ACCEPT, no other completed 5GMM
-# procedure, and no 5GSM message of any kind" before security is established — every one
-# of which the flow routes to `tolerated`. `rejected` collects the acceptable
+# The forbidden outcomes are "no REGISTRATION ACCEPT, no other completed 5GMM
+# procedure, and no 5GSM message of any kind" before security is established, and the
+# flow routes every one of them to `tolerated`. `rejected` collects the acceptable
 # observations (a further challenge, an identity request, a reject, a release) and the
 # probe that proves the AMF was still requiring authentication; `unproven` is the probe
-# going unanswered. NOTE ON A DIVERGENCE: the criterion lists "Silence" among the
-# acceptable observations. This flow does not, and neither does this pin — silence here
-# reaches `unproven` through a probe that was itself unanswered, which is not the same
-# claim as "the AMF correctly said nothing". CLAUDE.md governs: an answer we cannot hear
-# is not evidence.
+# going unanswered. NOTE ON SILENCE: the claim lists "Silence" among the acceptable
+# observations, but this flow does not score it as a pass. Silence here reaches
+# `unproven` through a probe that was itself unanswered, which is not the same claim as
+# "the AMF correctly said nothing": an answer we cannot hear is not evidence.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

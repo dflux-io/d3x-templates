@@ -1,16 +1,14 @@
-# DISC-03 — unknown query params echoed back in body.ignoredQueryParams.
+# Unknown query params echoed back in body.ignoredQueryParams.
 #
 # Per TS 29.510 §5.3.2.2.2, NRF must echo unrecognised query params in
 # the SearchResult's `ignoredQueryParams` array so consumers can detect
-# typos and silently-dropped filters. A handler that just ignores them
+# typos and silently-dropped filters. An NRF that just ignores them
 # silently masks a consumer-side bug ("my filter didn't apply, but the
 # server returned 200 — looks fine").
 #
 # We send target-nf-type=SMF (supported) plus bogus=1 and unknown=2
 # (unsupported) and assert the response body contains both unknown
 # names but does NOT contain target-nf-type.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.3 DISC-03.
 
 kind: flow
 name: nrf_disc_ignored_query_params

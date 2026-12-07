@@ -1,7 +1,8 @@
 # Nudm_PP ParameterProvision Update — compliance.
 # 3GPP TS 29.503 §5.6.2.2 / §6.5.3.2
 #   (PATCH /nudm-pp/v1/{ueId}/pp-data with PpData / JSON-Patch).
-# Uses SBI_Request PATCH — unlocked by the new generic SBI message.
+# Uses SBI_Request PATCH, the generic SBI message whose method, path and body
+# the template sets.
 
 kind: flow
 name: udm_pp_update_ok

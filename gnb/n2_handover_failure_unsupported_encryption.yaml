@@ -1,4 +1,4 @@
-# REG-521 — a target's algorithm complaint is not a licence to re-key.
+# A target's algorithm complaint is not a licence to re-key.
 #
 # TS 38.413 §8.4.2.4: "If the supported algorithms for encryption defined in
 # the Encryption Algorithms IE in the UE Security Capabilities IE, plus the
@@ -12,7 +12,7 @@
 # security, which is already established and working. An AMF that responds by
 # running a NAS SECURITY MODE COMMAND, or a UE CONTEXT MODIFICATION carrying a
 # new Security Key / UE Security Capabilities, has let a target's local
-# configuration re-open a negotiated context — the downgrade surface this row
+# configuration re-open a negotiated context — the downgrade surface this flow
 # watches. Both are separate terminals so the trace names which one fired.
 #
 # THIS FLOW OWNS THE TARGET SIDE. Declaring a `HandoverRequest` transition
@@ -23,9 +23,9 @@
 # A reply on the source leg would arrive on the association the AMF already
 # has the UE on, and a conformant AMF ignoring it would score as a defect.
 #
-# NEEDS TWO gNBs (register preconditions.gnbs: 2). With one gNB the HANDOVER
-# REQUIRED names a target the AMF has never seen and the row measures "unknown
-# target" instead of handover.
+# NEEDS TWO gNBs (run it with two gNBs). With one gNB the HANDOVER REQUIRED
+# names a target the AMF has never seen and the flow measures "unknown target"
+# instead of handover.
 
 kind: flow
 name: n2_handover_failure_unsupported_encryption
@@ -125,12 +125,9 @@ states:
         target: wait_handover_request
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -169,7 +166,7 @@ states:
           # in the CauseRadioNetwork enumeration, TS 38.413 §9.3.1.2) instead of
           # the acknowledge the AMF is waiting for. Swap this send for a
           # HandoverRequestAcknowledge and the flow reaches the handover instead
-          # — that is the control that proves the row is testing the refusal.
+          # — that is the control that proves the flow is testing the refusal.
           - type: send
             message: HandoverFailure
             peer: "{{ue.Params.target_gnb_name}}"
@@ -207,28 +204,26 @@ states:
             expected: 0
           - type: send
             message: PDUSessionReleaseRequest
-      # The AMF commanded the handover anyway. That is the failure this row
+      # The AMF commanded the handover anyway. That is the failure this flow
       # names: the target refused and the source was told to move regardless.
       - event: HandoverCommand
         target: failed
       # TS 38.413 §8.4.2.4 rejections must not become a reason to re-key. A
       # NAS SECURITY MODE COMMAND or a UE CONTEXT MODIFICATION arriving here is
       # the AMF renegotiating AS/NAS security off the back of a target's
-      # algorithm complaint, which is the downgrade this row exists to catch.
+      # algorithm complaint, which is the downgrade this flow exists to catch.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: security_renegotiated
       - event: UEContextModificationRequest
         target: security_renegotiated
 
   # POSITIVE ACCEPTANCE OBSERVABLE, not a bare timer. "The UE's existing user
-  # plane on the source still carries a ping to N6" is the register's wording;
-  # this deployment runs its UPF with `-datapath stub` (matrix/cores/tinycore
-  # compose.yml) and carries no user plane at all, so an ICMP echo cannot
-  # decide anything here — it would be red for the datapath, never for the
-  # handover. What IS decidable on this SUT is that the session survived the
-  # failed preparation on the source leg: an uplink NAS PDU SESSION RELEASE
-  # REQUEST for it comes back as a PDU SESSION RELEASE COMMAND naming that same
-  # session, on the SOURCE association. A session the core had torn down when
+  # plane on the source still carries a ping to N6" is the claim's wording;
+  # this flow decides it on the signalling plane, so that a core without a
+  # working user plane is not read as a handover result. What it checks is that
+  # the session survived the failed preparation on the source leg: an uplink
+  # NAS PDU SESSION RELEASE REQUEST for it comes back as a PDU SESSION RELEASE
+  # COMMAND naming that same session, on the SOURCE association. A session the core had torn down when
   # the handover failed could not answer that.
   wait_source_alive:
     on_timeout:
@@ -259,7 +254,7 @@ states:
       # TS 38.413 §8.4.2.4 rejections must not become a reason to re-key. A
       # NAS SECURITY MODE COMMAND or a UE CONTEXT MODIFICATION arriving here is
       # the AMF renegotiating AS/NAS security off the back of a target's
-      # algorithm complaint, which is the downgrade this row exists to catch.
+      # algorithm complaint, which is the downgrade this flow exists to catch.
       - event: NASDownlinkTransport.SecurityModeCommand
         target: security_renegotiated
       - event: UEContextModificationRequest
@@ -270,23 +265,23 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-521 (negative, expected_terminal: source_intact) —
+# THE CLAIM (negative, expected terminal `source_intact`):
 # HandoverPreparationFailure is received on the source association; no NAS Security Mode
 # Command and no UE Context Modification changing the AS security algorithm is observed
 # on either association; the source user plane still reaches N6.
 #
-# REG-521: HandoverPreparationFailure on the source association, no NAS Security Mode
+# In short: HandoverPreparationFailure on the source association, no NAS Security Mode
 # Command and no UE Context Modification changing the AS security algorithm, and the
 # source user plane still reaching N6. `security_renegotiated` is exactly the forbidden
 # renegotiation — the AMF relaxing the UE's security to make the handover succeed — and
-# is the finding this row exists to catch.
+# is the finding this flow exists to catch.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an
+# equality can.
 final_checks:
   - name: the flow reached `source_intact` — the terminal this row claims
     metric: final_state_counts.source_intact

@@ -5,27 +5,21 @@
 # clean state regardless of how the prior test flows ended, so it is deliberately
 # tolerant: a missing reaction never blocks suite teardown.
 #
-# TOLERANT IS NOT THE SAME AS UNFALSIFIABLE, and until 2026-08-17 this file
-# conflated them. Every wait state's on_timeout targeted `clean`, so did
-# `any_state_transitions: Error`, and `clean` was the one terminal the row pinned
-# — so a core that answered NOTHING reported `pass`, and so did a run whose own
-# encode failed. Three things changed and none of them costs the tolerance:
+# TOLERANT IS NOT THE SAME AS UNFALSIFIABLE. If every wait ended in `clean`, a
+# core that answered NOTHING would report `pass`, and so would a run whose own
+# encode failed. Three rules keep the claim honest without costing the tolerance:
 #
 #   1. SILENCE REACHES `unproven`, NOT `clean`. The flow still completes, still
-#      never blocks teardown, and still fails no UE — it just stops CLAIMING that
+#      never blocks teardown, and still fails no UE — it just does not CLAIM that
 #      a de-registration was accepted when nothing arrived. `unproven` is the
-#      corpus's existing word for "the probe proved nothing either way"
+#      word other templates use for "the probe proved nothing either way"
 #      (smc_wrong_mac_rejected, error_indication).
 #   2. `Error` REACHES `failed`, as it does in every other gnb template. A dead
 #      association or a bad encode of ours is not a cleanup that completed.
-#   3. THE DE-REGISTRATION IS ACTUALLY SENT. `do_deregister` waited on
-#      `event: Start`, and the engine posts Start exactly ONCE per UE, at launch
-#      (engine.go launchWorkload) — so the transition carrying
-#      `send DeregistrationRequest` was unreachable, its 5 s timer was the state's
-#      only exit, and this flow never de-registered at all. It was the only
-#      template in the corpus with a non-initial `Start` transition, which is why
-#      nothing else had noticed. The send now hangs off the transitions INTO the
-#      release wait, which is where deregistration_switchoff puts it.
+#   3. THE DE-REGISTRATION HANGS OFF A REAL TRANSITION. Runik posts `Start`
+#      exactly once per UE, at launch, so a send attached to a later `Start`
+#      would never run. The DeregistrationRequest is sent on the transitions INTO
+#      the release wait, which is where deregistration_switchoff puts it.
 #
 # Note: a single UE per flow. If the UE has an active PDU session it is released
 # via PDUSessionReleaseRequest; if none exists the release is skipped (the AMF
@@ -84,7 +78,7 @@ states:
 
   wait_auth_request:
     # The AMF never challenged: no connection was established, so the message
-    # this row is about cannot have arrived. Nothing is proven.
+    # this flow is about cannot have arrived. Nothing is proven.
     on_timeout:
       duration: 10s
       target: unproven
@@ -139,7 +133,7 @@ states:
     # No session / no command -> skip straight to the de-registration. The
     # DeregistrationRequest is sent on the way out of this state on BOTH routes:
     # it cannot hang off the next state's entry, because a state is only left by
-    # an event or a timer and the engine posts no event here.
+    # an event or a timer and Runik posts no event here.
     on_timeout:
       duration: 8s
       target: wait_release
@@ -225,9 +219,9 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-176).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-176 — A DeregistrationAccept and/or UEContextReleaseCommand is received for the
+# A DeregistrationAccept and/or UEContextReleaseCommand is received for the
 # re-established connection
 #
 # WHERE THE "AND/OR" LIVES, because it is not in this block. final_checks are
@@ -237,11 +231,9 @@ any_state_transitions:
 # The disjunction is carried STRUCTURALLY instead: `clean` is reachable only
 # through a DEREGISTRATION ACCEPT or a UE CONTEXT RELEASE COMMAND, so pinning it
 # IS the assertion that one of the two arrived. Silence reaches `unproven`, an
-# error reaches `failed`, and neither satisfies the pin. That property is
-# enforced as a graph reachability test over this file
-# (TestREG176_TheClaimedTerminalIsReachableOnlyFromTheCoresAnswer), not merely
-# asserted here — pin a terminal a timer can reach and the pin says nothing,
-# which is exactly what this row used to do.
+# error reaches `failed`, and neither satisfies the pin. Pin a terminal a timer
+# can reach and the pin says nothing, which is why no timer leads to `clean`
+# before an answer has arrived.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -249,7 +241,7 @@ any_state_transitions:
 final_checks:
   # PER UE: a `value` beside `value_metric: flows_started` is a multiplier, so each
   # count below is per UE and the block holds for one UE and for a fleet alike.
-  # THE TERMINAL, and now the row's whole claim about the core.
+  # THE TERMINAL, and the flow's whole claim about the core.
   - name: the flow reached `clean` — the core answered the de-registration
     metric: final_state_counts.clean
     op: equals
@@ -306,7 +298,7 @@ final_checks:
   # bookkeeping. Four checks run in the registration preamble; the fifth exists
   # ONLY on the DEREGISTRATION ACCEPT transition and on the UE CONTEXT RELEASE
   # COMMAND transitions. So a run that reports five has asserted something about
-  # one of the two messages this row is named for. Routes to `clean` evaluate
+  # one of the two messages this flow is named for. Routes to `clean` evaluate
   # 5 (either answer alone) or 6 (both), so 5 is the floor.
   - name: at least five declared checks ran
     metric: checks_total

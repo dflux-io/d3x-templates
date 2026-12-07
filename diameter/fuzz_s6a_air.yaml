@@ -1,11 +1,11 @@
-# Diameter wire-fuzz driver — W2-F3.
+# Diameter wire-fuzz driver.
 #
 # diameter/s6a/air_aia_success.yaml reduced to a single AIR send with a `fuzz:`
 # block and relaxed assertions. Fuzzes the encoded AIR (AVP body bytes) against
 # the SCP echo.
 #
-# For Diameter the mutate stage corrupts the encoded AVP body bytes at the
-# diameter.tx.mutate seam. The malformed AIR is then echoed by the SCP.
+# For Diameter, Runik corrupts the encoded AVP body bytes just before the AIR
+# is sent. The malformed AIR is then echoed by the SCP.
 #
 # ORACLE
 #   survived  the SCP echoed the AIR at all — the frame round-tripped
@@ -45,7 +45,7 @@ states:
 
   wait_response:
     # A hang is the finding. Any echo means the frame round-tripped, which is
-    # what F3 asserts.
+    # what this flow asserts.
     on_timeout:
       duration: 6s
       target: failed

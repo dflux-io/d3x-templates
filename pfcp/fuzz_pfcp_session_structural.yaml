@@ -1,14 +1,14 @@
-# PFCP structure-aware fuzz driver — W2-F2.
+# PFCP structure-aware fuzz driver.
 #
-# The W2-F1 sibling (fuzz_pfcp_session_establish.yaml) mutates BYTES. F1 proved,
-# by running, that byte mutation of a length-prefixed protocol is shallow:
-# truncate 37/37 and extend 45/45 died at the UPF's outer length check because
-# the declared length still promised the original size, and only bitflip reached
-# the decoder at all. This driver is identical up to the `fuzz:` block, but its
-# strategy is STRUCTURE-AWARE: Runik mutates a typed field / IE of the
-# message it already holds and re-runs pfcp.Encode(), which recomputes the length
-# determinant. The malformed frame therefore CLEARS the outer check and lands in
-# the IE walk — the surface F1 could not reach.
+# The sibling driver (fuzz_pfcp_session_establish.yaml) mutates BYTES. Byte
+# mutation of a length-prefixed protocol is shallow: a truncated or extended
+# frame still declares the original length, so the UPF's outer length check
+# drops it, and only bit flips reach the decoder at all. This driver is
+# identical up to the `fuzz:` block, but its strategy is STRUCTURE-AWARE:
+# Runik mutates a typed field / IE of the message it already holds and
+# re-encodes it, which recomputes the length fields. The malformed frame
+# therefore CLEARS the outer check and lands in the IE walk, the surface byte
+# mutation cannot reach.
 #
 # STRATEGIES (set `strategy:` to one):
 #   field       corrupt one scalar field (out-of-range enum / oversized length)
@@ -17,17 +17,18 @@
 #   ie-reorder  shuffle IE wire order (canonical-order assumptions)
 #   unknown-ie  inject an IE type the decoder does not know (lenient acceptance)
 #
-# ORACLES — this driver arms the two strong ones the F1 pilot only documented:
+# ORACLES: this driver arms the two strong ones the byte-mutation driver only
+# documents (rungs 1 and 4 of its oracle hierarchy):
 #   1. Panic counters. Pass -fuzz-metrics-url http://127.0.0.1:9095/metrics and
 #      the campaign scrapes d3x_recovered_panics_total{site="upf_n4"} before and
 #      after; a positive delta FAILS the campaign, whatever the flow states say.
 #   4. Known-good replay. `known_good:` below (or -fuzz-known-good) re-runs a
 #      clean session-establishment flow during and after the campaign; if the
-#      UPF stops serving good traffic the campaign FAILS — the state-corruption
+#      UPF stops serving good traffic the campaign FAILS: the state-corruption
 #      oracle no per-frame verdict can see.
 #
 #   rk run-flow -flow fuzz_pfcp_session_structural \
-#     -templates . -c config/lab-upf-metrics.yaml -gen-subscriber \
+#     -templates . -c <config>.yaml -gen-subscriber \
 #     -fuzz-metrics-url http://127.0.0.1:9095/metrics
 
 kind: flow

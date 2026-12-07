@@ -1,19 +1,21 @@
-# Signature demo Act 2 — SBI abuse with SCP default_action allow (no rules).
+# Signature demo, attack phase: SBI abuse with SCP default_action allow (no
+# rules).
 #
 # Prerequisites:
-#   - SCP in front of TinyCore, admin.default_action: allow
+#   - SCP in front of the core, admin.default_action: allow
 #   - No block-forged / flood-limit rules installed
-#   - Runik -c deploy/signature-demo/configs/runik-sbi-via-scp.yaml
+#   - a Runik config whose SBI bindings route through the SCP
 #
 # Abuse reaches the core (or SCP body gate if max_request_body_size is
-# low). Assertions stay loose (any clean 4xx / response) — Act 4 pins
-# SCP-specific status codes after the policy flip.
+# low). Assertions stay loose (any clean 4xx / response); the
+# signature-blocked suite pins SCP-specific status codes once the SCP rules
+# are installed.
 #
 # Run:
 #   rk run-suite -suite signature-attack \
 #     -templates . \
-#     -c deploy/signature-demo/configs/runik-sbi-via-scp.yaml \
-#     -output junit -output-file act2-attack.xml
+#     -c <config>.yaml \
+#     -output junit -output-file signature-attack.xml
 
 kind: suite
 name: signature-attack
@@ -30,7 +32,8 @@ steps:
   - name: oversized_payload
     # Loose 4xx assert (greater_than 399). With demo body limit 4096 the
     # SCP may 413; with a large default the core still answers 4xx.
-    # Act 4 uses the scp413-pinned flow after max_request_body_size is set.
+    # signature-blocked uses the flow pinned to 413 once
+    # max_request_body_size is set.
     flow: smf_nsmf_smcontext_oversized_payload
     repetitions: 1
     timeout: 25s

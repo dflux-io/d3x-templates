@@ -1,11 +1,9 @@
-# NFM-03 — register with every optional NFProfile field; GET round-trips identically.
+# Register with every optional NFProfile field; GET round-trips identically.
 #
-# Catches silently-dropped fields in the storage layer. A common bug
-# when adding a column to the Bun model without updating the JSON
-# marshaller, or when the OpenAPI schema and the Go struct drift apart.
+# Catches fields silently dropped by the NRF's storage, for example when
+# the stored model and the OpenAPI schema drift apart.
 #
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-03. Fields
-# covered (all client-controlled per TS 29.510 NFProfile):
+# Fields covered (all client-controlled per TS 29.510 NFProfile):
 #   - nfType, nfStatus (required)
 #   - heartBeatTimer
 #   - fqdn, ipv4Addresses, ipv6Addresses
@@ -15,8 +13,8 @@
 #   - recoveryTime (RFC 3339 timestamp)
 #   - nfServices (one entry; serviceName + scheme + apiPrefix)
 #
-# Note: nfStatus is server-overwritten to REGISTERED on PUT
-# (handler_nfm.go:49-56), so we only assert nfStatus on the registered
+# Note: nfStatus is server-overwritten to REGISTERED on PUT,
+# so we only assert nfStatus on the registered
 # side, not as a round-trip equality. All other client-supplied fields
 # are asserted to round-trip exactly.
 

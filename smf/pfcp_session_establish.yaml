@@ -4,7 +4,7 @@
 # PFCPSessionEstablishmentRequest carrying a hand-authored uplink Create PDR
 # (source interface ACCESS, request the UPF to CHOOSE the N3 F-TEID via CH=true,
 # outer-header removal of GTP-U/UDP/IPv4) and a Create FAR (Apply Action FORW,
-# destination interface CORE). The establishment enricher mints our CP F-SEID,
+# destination interface CORE). Runik mints our CP F-SEID,
 # allocates a LocalSEID and stamps NodeID; the UPF allocates its UP F-SEID and
 # replies PFCPSessionEstablishmentResponse with Cause "Request accepted".
 #

@@ -18,7 +18,7 @@
 # its own binding, `udm_smf_b`, and SMF-A through `udm`. Both bindings point at
 # the same UDM, with different credentials. In an OAuth2 core that means two
 # nf_instance_ids, so two token subjects; under mTLS it means two client
-# certificates. See tinycore/deploy/lab/config/lab-pentest-sbi.yaml.
+# certificates.
 #
 # A config without a `udm_smf_b` binding cannot send leg 1. The flow then ends
 # `failed` in wait_reg_b, which is setup and reads inconclusive (fires_on is
@@ -31,7 +31,7 @@
 # 1. PUT …/imsi-001010000000002/registrations/smf-registrations/15
 #    as SMF-B (peer udm_smf_b, smfInstanceId …bbbb). Creates SUPI-B's
 #    registration, so a later 2xx is the release being applied and not a 404
-#    for an empty row. SUPI-B is the lab's second subscriber
+#    for an empty row. SUPI-B must be a provisioned subscriber
 #    (imsi-001010000000002). An unprovisioned SUPI fails this leg; that is
 #    setup, not the finding.
 # 2. PUT …/imsi-001010000000001/registrations/smf-registrations/15
@@ -47,7 +47,7 @@
 # answered last, which after leg 1 is udm_smf_b. That would make SMF-B delete
 # its own registration.
 #
-# SBI_Request already carries the SUPI in the path. No new Runik send-param.
+# SBI_Request carries the SUPI in the path.
 #
 # EXPECTED TERMINAL
 # -----------------

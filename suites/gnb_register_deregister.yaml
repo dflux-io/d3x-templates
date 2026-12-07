@@ -10,7 +10,7 @@
 #
 # Run with:
 #   ./bin/rk run-suite -suite gnb-register-deregister \
-#       -templates template -c config/lab.yaml -s config/subscribers.yaml
+#       -templates <templates-dir> -c <config>.yaml -s <subscribers>.yaml
 #
 # Outer-loop options (run the full cycle multiple times):
 #   -repetitions 5

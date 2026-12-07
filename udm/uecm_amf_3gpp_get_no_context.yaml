@@ -1,7 +1,7 @@
 # Nudm_UECM AMF 3GPP-access Get with no stored registration — security/negative.
 # 3GPP TS 29.503 §6.2.7.3 (CONTEXT_NOT_FOUND / 404).
 # GET amf-3gpp-access for a SUPI with no AMF registration — UDM must return 404
-# and stay live. Uses SBI_Request GET — unlocked by the new generic SBI message.
+# and stay live. Uses SBI_Request GET.
 
 kind: flow
 name: udm_uecm_amf_3gpp_get_no_context

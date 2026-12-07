@@ -1,8 +1,8 @@
 # PFCP smoke — server (UPF) side.
 # Accepts an inbound AssociationSetupRequest and SessionEstablishment
 # Request from a remote SMF and replies with default Cause=Request
-# Accepted answers. The enricher fills NodeID + F-SEID + Cause from
-# binding/UE state — no message_body needed for the happy path.
+# Accepted answers. Runik fills NodeID + F-SEID + Cause from the
+# binding and UE state, so no message_body is needed for the happy path.
 
 kind: flow
 name: pfcp_sm_setup_server

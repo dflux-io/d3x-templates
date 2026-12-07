@@ -1,8 +1,7 @@
-# SUB-03 — POST subscription with malformed nfStatusNotificationUri.
+# POST subscription with malformed nfStatusNotificationUri.
 #
-# nfStatusNotificationUri="not-a-url" → 400 + ProblemDetails. The NRF
-# uses url.ParseRequestURI for validation (nrf/handler_sub.go), which
-# rejects strings without a scheme + absolute form.
+# nfStatusNotificationUri="not-a-url" → 400 + ProblemDetails. The URI
+# must be absolute, with a scheme; a string without one is rejected.
 
 kind: flow
 name: nrf_sub_create_bad_callback

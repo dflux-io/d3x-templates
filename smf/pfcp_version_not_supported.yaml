@@ -11,7 +11,7 @@
 # is the only thing that ties it to the request.
 #
 # Pair: upf_pfcp_version_not_supported_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_version_not_supported

@@ -4,16 +4,17 @@
 # with Runik acting as the SBI consumer. Every step is a single deterministic
 # execution scored on its own spec-correct terminal — a conformance pass.
 #
-# SCOPE (be honest): these validate the Npcf_UEPolicyControl SBI ROUND-TRIPS
-# ONLY — create (201+Location), the lab-only /deliver admin seam (200), delete
-# (204), and the unknown-id 404 negative. The URSP NGAP NAS-delivery leg (AMF
-# N1N2MessageTransfer → UE over N1) needs the docker lab and stays Go-gated.
+# SCOPE: these validate the Npcf_UEPolicyControl SBI ROUND-TRIPS
+# ONLY: create (201+Location), a non-standard /deliver admin endpoint (200),
+# delete (204), and the unknown-id 404 negative. The URSP NGAP NAS-delivery
+# leg (AMF N1N2MessageTransfer → UE over N1) needs a full core and is not
+# covered here.
 #
-# Run (script step 09-pcf-uepolicy of the d3x-core PCF sanity run (tinycore/scripts)):
+# Run:
 #   rk run-suite -suite pcf-uepolicy \
-#       -templates <templates-dir> -c <lab-config.yaml> -gen-subscriber -trace
+#       -templates <templates-dir> -c <config>.yaml -gen-subscriber -trace
 #
-# Empty expected-fail list — every step must pass against the seeded UDR/PCF.
+# Empty expected-fail list: every step must pass against the seeded UDR/PCF.
 
 kind: suite
 name: pcf-uepolicy

@@ -4,7 +4,7 @@
 # updating the FAR — switching Apply Action to FORW with an Outer Header
 # Creation IE (GTP-U/UDP/IPv4, description=256/0x100 per TS 29.244 §8.2.56)
 # pointing at a downlink F-TEID, the typical "activate downlink path" step.
-# The modification enricher reuses the RemoteSEID learned from the
+# Runik reuses the RemoteSEID learned from the
 # establishment response, so this must run after establishment in the same
 # UE execution.
 #

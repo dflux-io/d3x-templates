@@ -1,7 +1,7 @@
 # Initial registration with a null-scheme SUCI is de-concealed and
 # authenticated.
 #
-# TS 33.501 §C.1 (retrieved, operative sentence verbatim):
+# TS 33.501 §C.1 (operative sentence verbatim):
 #
 #   "Each protection scheme is identified by a Protection Scheme Identifier. The
 #    Protection Scheme Identifiers are as follows: null-scheme 0x0; Profile <A>
@@ -10,7 +10,7 @@
 #    null-scheme — size of input, i.e., size of username used in case of NAI
 #    format or MSIN in case of IMSI."
 #
-# TS 33.501 §6.12.5 (retrieved, operative sentence verbatim):
+# TS 33.501 §6.12.5 (operative sentence verbatim):
 #
 #   "SIDF is responsible for de-concealing the SUPI from the SUCI. … The
 #    de-concealment shall take place at the UDM."
@@ -29,8 +29,8 @@
 #              ^^ 5GS mobile identity, length 0x000d
 #                    ^^ type=SUCI/IMSI  ^^^^^^^^ MCC/MNC 001/01
 #                                ^^ ^^ routing indicator   ^^ scheme id 0 (null)
-# There is no `-flow` parameter that changes this, so the precondition of the row
-# is structural, not configured.
+# There is no `-flow` parameter that changes this, so the precondition of this
+# flow is structural, not configured.
 #
 # HOW "DE-CONCEALED TO THE RIGHT SUBSCRIBER" IS PROVED, NOT ASSUMED
 # -----------------------------------------------------------------
@@ -109,8 +109,8 @@ states:
             message: AuthResponse
       # The SIDF could not resolve the SUCI, so the AMF fell back to the
       # identification procedure (TS 24.501 §5.4.3). That is the exact failure
-      # this row exists to detect — a lenient terminal here would let a core
-      # that cannot de-conceal a null-scheme SUCI show green.
+      # this flow exists to detect: a lenient terminal here would let a core
+      # that cannot de-conceal a null-scheme SUCI pass.
       - event: NASDownlinkTransport.IdentityRequest
         target: failed
       - event: NASDownlinkTransport.RegistrationReject
@@ -189,15 +189,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-465).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-465 — A REGISTRATION REQUEST whose 5GS mobile identity is a SUCI with protection
+# A REGISTRATION REQUEST whose 5GS mobile identity is a SUCI with protection
 # scheme identifier 0 (null-scheme) yields an AUTHENTICATION REQUEST and, on a correct
 # RES*, a REGISTRATION ACCEPT.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

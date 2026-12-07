@@ -5,14 +5,14 @@
 #
 # WHAT IS ON THE WIRE
 # -------------------
-# Association + Session Establishment (so a real session exists and the
-# enricher has learned RemoteSEID), then PFCPSessionModificationRequest with
+# Association + Session Establishment (so a real session exists and Runik
+# has learned RemoteSEID), then PFCPSessionModificationRequest with
 # send-param `seid: "0xdeadbeefcafebabe"` so the PFCP header SEID is a foreign
 # value, not the learned one. Distinct from smf_pfcp_session_modify_unknown_fseid,
 # which never establishes a session and stuffs a bogus SEID in message_body.header.
 #
-# Requires Runik send-param `seid` on PFCP session messages
-# (d3x PR feat/pentest-send-params).
+# Requires a Runik that supports the send-param `seid` on PFCP session
+# messages.
 #
 # EXPECTED TERMINAL
 # -----------------
@@ -113,7 +113,7 @@ states:
             op: equals
             expected: "Request accepted"
           # Header SEID is NOT the learned RemoteSEID.
-          # Requires Runik param seid (d3x PR feat/pentest-send-params).
+          # Requires the Runik send-param seid.
           # Decimal equivalent of 0xdeadbeefcafebabe = 16045690984503098046.
           - type: send
             message: PFCPSessionModificationRequest

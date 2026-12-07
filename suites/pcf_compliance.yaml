@@ -4,22 +4,22 @@
 # with Runik acting as the SBI consumer (SMF role for SM-policy CRUD, AF role for
 # the app-session N5 chain). Every step is a single deterministic execution
 # (repetitions: 1, no rate) scored on its own spec-correct terminal — a
-# conformance pass, not a load test. See d3x-core tinycore/docs/sanity-tests.md.
+# conformance pass, not a load test.
 #
-# Run (script step 05-pcf-compliance of the d3x-core PCF sanity run (tinycore/scripts)):
+# Run:
 #   rk run-suite -suite pcf-compliance \
-#       -templates <templates-dir> -c <lab-config.yaml> -gen-subscriber -trace
+#       -templates <templates-dir> -c <config>.yaml -gen-subscriber -trace
 #
 # The notify round-trip (npcf_smpolicy_update_notify_receiver +
-# npcf_smpolicy_notify_trigger) is NOT a suite step — it is cross-protocol
-# (REST listener + SBI client) and script-orchestrated as 06-pcf-notify on the
-# nrf-notify.sh skeleton. The lab AF-QoS-modify leg (pdu_session_af_qos_modify
-# + npcf_af_lab_trigger) lands in scripts/e2e-gnb-run.sh (integrator, OQ9).
+# npcf_smpolicy_notify_trigger) is NOT a suite step: it is cross-protocol
+# (REST listener + SBI client), so the two flows are run side by side outside
+# the suite. The same holds for the AF-QoS-modify leg
+# (pdu_session_af_qos_modify + npcf_af_lab_trigger).
 #
-# DEPENDENCY: this suite asserts the DYNAMIC PCF surface (lanes A1+A2). Against
-# a contracts-only/main PCF the dynamic-decision and N5 assertions FAIL by
-# design — the expected-fail list is EMPTY on purpose; the suite merges in the
-# same train AFTER A1/A2, where every step must pass.
+# DEPENDENCY: this suite asserts the DYNAMIC PCF surface (policy decisions
+# made per request, and the N5 PolicyAuthorization effects). Against a PCF
+# that only returns static policies the dynamic-decision and N5 assertions
+# FAIL. The expected-fail list is EMPTY on purpose: every step must pass.
 #
 # GATE: smpolicy_create_dynamic_ok (stop_on_failure: true) — if the simplest
 # dynamic CreateSMPolicy can't reach `completed` (PCF down, route wrong,
@@ -69,10 +69,9 @@ steps:
     success_when:
       at_least_one_final_state: completed
 
-  # Provisions a fresh subscriber over the Nudr write surface (UDR-1), then
-  # drives the same dynamic CreateSMPolicy as the gate — the API-provisioned
-  # (not seeded) variant. Was deferred until the provisioned-data writes
-  # landed; they shipped, so it gates here now.
+  # Provisions a fresh subscriber over the Nudr write surface, then drives the
+  # same dynamic CreateSMPolicy as the gate: the API-provisioned (not seeded)
+  # variant.
   - name: smpolicy_create_provisioned_ok
     flow: npcf_smpolicy_create_provisioned_ok
     repetitions: 1

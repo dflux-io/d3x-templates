@@ -10,8 +10,8 @@
 # The report splits the tunnel's traffic by family (pkt_tx4 / pkt_rx4 /
 # pkt_tx6 / pkt_rx6), so "both families made it through" is asserted as two
 # facts, not inferred from a total one family alone could have produced. The
-# targets are gnb.uplane.target_addr and target_addr6 (the d3x lab's `dn` on
-# N6 answers both).
+# targets are gnb.uplane.target_addr and target_addr6, so the data network on
+# N6 must answer ICMP echo on both.
 kind: flow
 name: pdu_session_ipv4v6_dual_stack_traffic
 description: IPv4v6 PDU session user plane — ICMP echo over IPv4 AND ICMPv6 echo from the RA-configured address both round-trip to the data network on the one session tunnel (YAML)

@@ -1,16 +1,16 @@
-# Cross-protocol smoke flow — Phase 3 / Phase 4 of #217.
+# Cross-protocol smoke flow.
 #
 # Demonstrates that one FSM can interleave NGAP and Diameter sends on a
 # single UE. The first transition emits a mixed-protocol burst (InitialUE-
-# Message + ULR); the action executor groups by protocol and posts each
-# group to its own <protocol>.tx.enrich pipeline. Subsequent states wait
+# Message + ULR); Runik groups the sends by protocol and hands each group
+# to that protocol's transmit path. Subsequent states wait
 # for either response to land first, then the other, completing only when
 # both have echoed back.
 #
-# Phase 4 ergonomic: events use protocol-prefixed names (`ngap.…`,
-# `diameter.…`) for visual disambiguation. EventDef.Matches strips the
-# prefix when comparing, so existing bare-name flows keep working — this
-# template uses the prefixed form purely for clarity.
+# Events use protocol-prefixed names (`ngap.…`, `diameter.…`) for visual
+# disambiguation. Runik strips the prefix when it matches an event, so
+# bare-name flows work the same way; this template uses the prefixed form
+# purely for clarity.
 #
 # Run against:
 #   - a 5G core AMF that answers NGAP InitialUEMessage, AND
@@ -46,8 +46,8 @@ states:
       - event: Start
         target: wait_first
         actions:
-          # NGAP send — protocol resolved from the enricher registry
-          # (InitialUEMessage is registered under "ngap").
+          # NGAP send: Runik resolves the protocol from the message name
+          # (InitialUEMessage is an NGAP message).
           - type: send
             message: InitialUEMessage
             message_body: |
@@ -58,11 +58,10 @@ states:
               }
 
           # Diameter send — explicit protocol override on the same burst.
-          # Phase 3's action executor groups frames by protocol; this
-          # frame routes to diameter.tx.enrich, the InitialUEMessage
-          # frame above routes to ngap.tx.enrich. Both UE contexts share
-          # ue.ContextID; Diameter session is initialized on first
-          # enricher call.
+          # Runik groups frames by protocol: this frame goes out on the
+          # Diameter path, the InitialUEMessage frame above on the NGAP
+          # path. Both belong to the same UE context; Runik opens the
+          # Diameter session when it builds this first Diameter message.
           - type: send
             protocol: diameter
             message: ULR

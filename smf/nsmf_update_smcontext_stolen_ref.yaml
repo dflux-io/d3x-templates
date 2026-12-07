@@ -2,8 +2,9 @@
 # as a second "AMF" (stolen reference).
 #
 # 3GPP TS 29.502 §5.2.2.3 / §6.1.3.3; TS 33.501 §13.4.1 (SBI consumer auth).
-# oauth is often off in lab cores, so the only binding from "this AMF created
-# the context" to "this AMF may modify it" is possession of the Location path.
+# OAuth2 is often disabled in test deployments, so the only binding from "this
+# AMF created the context" to "this AMF may modify it" is possession of the
+# Location path.
 #
 # WHAT IS ON THE WIRE
 # -------------------

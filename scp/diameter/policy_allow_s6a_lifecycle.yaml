@@ -1,12 +1,11 @@
 # SCP S6a allow-rule sanity — Diameter half.
 #
-# Rewritten for the gRPC-only SCP admin cutover. This template
-# concentrates on wire behaviour: it sends a PUR and inspects the
-# resulting PUA. The admin plane is driven from a wrapper script that
-# alternates d3x-scpctl rule pokes with `rk run-flow` invocations of
-# this template — see runik/scripts/scp-policy-allow-s6a-lifecycle.sh.
+# This template concentrates on wire behaviour: it sends a PUR and
+# inspects the resulting PUA. The SCP's policy rules are changed between
+# runs with d3x-scpctl, alternating with `rk run-flow` invocations of
+# this template, for example from a wrapper script.
 #
-# The wrapper's phases:
+# The phases:
 #   1. d3x-scpctl policy-rules delete allow-s6a || true   (pre-clean)
 #   2. rk run-flow -flow scp_diameter_policy_allow_s6a_lifecycle
 #      -e PUA_RESULT_CODE=5003                           (default-deny)
@@ -18,7 +17,8 @@
 # The wire logic here is the same on all three phases; only the
 # Result-Code expectation differs.
 #
-# Topology (see config/lab-scp.yaml + conf/scp-diameter-loopback-deny.yaml):
+# Topology (an SCP whose Diameter route for the realm loops back to Runik,
+# with default-deny policy):
 #
 #   rk  --SCTP/3868-->  SCP filter chain  --realm "sim.local"-->
 #                                                                  back to us

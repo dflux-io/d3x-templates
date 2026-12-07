@@ -1,7 +1,8 @@
 # Nudm_PP Create a 5G-VN-group / AF data entry — compliance.
 # 3GPP TS 29.503 §6.5.3.x
 #   (PUT /nudm-pp/v1/{ueId}/pp-data-store/{afInstanceId} with PpDataEntry).
-# Uses SBI_Request PUT — unlocked by the new generic SBI message.
+# Uses SBI_Request PUT, the generic SBI message whose method, path and body
+# the template sets.
 
 kind: flow
 name: udm_pp_create_data_entry_ok

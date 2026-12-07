@@ -13,7 +13,7 @@
 # It never leaves `serving` (`stopped` is never reached; a flow must name a
 # final state) and runs until the suite step that started it ends.
 #
-# Env: the UPF dials, the SMF listens (runik/config/lab-pfcp-upf-dials.yaml).
+# Env: the UPF dials, the SMF listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_responder

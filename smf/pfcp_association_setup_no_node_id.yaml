@@ -15,7 +15,7 @@
 # load (unknown send parameter) rather than sending a complete request.
 #
 # Pair: upf_pfcp_reject_missing_node_id_responder. Env: the SMF dials, the UPF
-# listens (runik/config/lab-pfcp.yaml).
+# listens (set in `<config>.yaml`).
 #
 kind: flow
 name: smf_pfcp_association_setup_no_node_id

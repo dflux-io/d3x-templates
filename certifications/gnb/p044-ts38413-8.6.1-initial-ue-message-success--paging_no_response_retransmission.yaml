@@ -7,8 +7,8 @@
 # per its paging strategy / T3513 rather than giving up after one attempt.
 #
 # NOTE: like `paging_response`, this flow needs an EXTERNAL paging trigger and is
-# therefore NOT part of an automated suite (in the bare lab no DL data arrives,
-# so Paging never fires and the flow times out at `not_paged`). Run it standalone
+# therefore NOT part of an automated suite (without MT traffic no DL data
+# arrives, so Paging never fires and the flow times out at `not_paged`). Run it standalone
 # while injecting MT traffic toward the UE.
 #
 # Terminals are all non-failure (informative): `paged_repeated` (>=2 Paging seen,
@@ -131,21 +131,20 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-232 (abnormal, expected_terminal: null) — At least
-# a second PAGING for the same UE is received on N2 after the first goes unanswered, or
-# the AMF's paging strategy is otherwise visible as more than one attempt
+# WHAT THIS FLOW CLAIMS (abnormal case): at least a second PAGING for the same UE is
+# received on N2 after the first goes unanswered, or the AMF's paging strategy is
+# otherwise visible as more than one attempt.
 #
-# REG-232 declares `expected_terminal: null`, but its criterion picks one without
-# ambiguity: "At least a second PAGING for the same UE is received on N2 after the first
-# goes unanswered". `paged_once` is the 15 s timer after a single attempt — the
-# behaviour the row exists to catch ("the AMF must not simply drop the pending downlink
-# data on the first miss") — and `not_paged` is no paging at all.
+# That criterion picks the terminal without ambiguity: `paged_repeated`. `paged_once` is
+# the 15 s timer after a single attempt, the behaviour this flow exists to catch (the
+# AMF must not simply drop the pending downlink data on the first miss), and
+# `not_paged` is no paging at all.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

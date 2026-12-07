@@ -1,21 +1,19 @@
 # NG Setup procedure (3GPP TS 38.413 §8.7.1).
 #
-# REG-801. Clause: TS 38.413 §8.7.1.2 (Successful Operation) —
+# Clause: TS 38.413 §8.7.1.2 (Successful Operation) —
 #   "The NG-RAN node initiates the procedure by sending an NG SETUP REQUEST
 #    message including the appropriate data to the AMF. The AMF responds with
 #    an NG SETUP RESPONSE message including the appropriate data."
 # AMF Name is a mandatory IE of that response (§9.2.6.2), so a response
-# carrying an empty AMF Name is not a conformant answer. Budget: the row
-# allows 10s; the wait state below allows 5s and lands on `failed`.
+# carrying an empty AMF Name is not a conformant answer. The wait state below
+# allows 5s and lands on `failed`.
 #
-# YAML mirror of the built-in `ng_setup` flow defined in
-# runik/flows/gnb/flow_ngsetup.go. Run with:
+# YAML version of Runik's built-in `ng_setup` flow. Run with:
 #
-#   ./bin/rk run -flow template/gnb/ng_setup.yaml \
-#       -c config/lab.yaml -s config/subscribers.yaml -trace
+#   ./bin/rk run -flow gnb/ng_setup.yaml \
+#       -c <config>.yaml -s <subscribers>.yaml -trace
 #
-# Non-UE-associated procedure: UEs running this flow are registered with
-# RanUeNgapId=0 in the worker pool.
+# Non-UE-associated procedure: UEs running this flow carry RAN UE NGAP ID 0.
 
 kind: flow
 name: ng_setup

@@ -1,7 +1,7 @@
 # Nudm_EE Delete an unknown event-exposure subscription — security/negative.
 # 3GPP TS 29.503 §6.4.7.3 (SUBSCRIPTION_NOT_FOUND; 404).
 # DELETE ee-subscriptions/{id} for a non-existent id — UDM must return 404 and
-# stay live. Uses SBI_Request DELETE — unlocked by the new generic SBI message.
+# stay live. Uses SBI_Request DELETE.
 
 kind: flow
 name: udm_ee_delete_subscription_unknown

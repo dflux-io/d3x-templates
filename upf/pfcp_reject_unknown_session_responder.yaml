@@ -15,7 +15,7 @@
 #
 # Pair: smf_pfcp_session_modify_unknown_fseid,
 # smf_pfcp_session_delete_unknown_fseid. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml).
+# (set in `<config>.yaml`).
 #
 kind: flow
 name: upf_pfcp_reject_unknown_session_responder

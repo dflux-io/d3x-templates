@@ -1,4 +1,4 @@
-# SBI wire-fuzz driver — W2-F3.
+# SBI wire-fuzz driver.
 #
 # nudr/nudr_influence_crud_ok.yaml reduced to its FIRST send (the influenceData
 # PUT) with a `fuzz:` block and relaxed assertions. Fuzzes the JSON request body
@@ -14,9 +14,9 @@
 #   survived  the UDR answered with anything at all — parser and handler held
 #   failed    no answer within the timeout: a hang, which is a finding
 #
-# The status is deliberately NOT asserted: a 400 on a corrupt body is CORRECT —
-# validateInfluenceData enforces the TS 29.519 oneOf constraints, so most
-# mutations should be rejected there. The finding to hunt for is a 201 on a body
+# The status is deliberately NOT asserted: a 400 on a corrupt body is CORRECT.
+# A UDR that enforces the TS 29.519 oneOf constraints rejects most mutations
+# there. The finding to hunt for is a 201 on a body
 # whose oneOf-relevant fields (afAppId / supi) were the corrupted bytes. This
 # driver does not DELETE, so successful writes leave infl-0001 behind.
 
@@ -66,7 +66,7 @@ states:
 
   wait_response:
     # A hang is the finding. Any answer — 201, 200, 400, 500 — means the NF
-    # parsed, decided and replied, which is what F3 asserts.
+    # parsed, decided and replied, which is what this driver asserts.
     on_timeout:
       duration: 10s
       target: failed

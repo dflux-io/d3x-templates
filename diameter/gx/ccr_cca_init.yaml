@@ -2,10 +2,10 @@
 # Credit-Control-Request/Answer (RFC 4006 §3.1).
 # CC-Request-Type=INITIAL_REQUEST(1) marks session establishment.
 #
-# The MsgType the bus produces for CCR (command 272, request bit set) is
-# "CCR" (dictionary short = "CC" + "R"); the FSM matches on that name even
-# though the action that built it was named "CCRInit" — the action name
-# selects an enricher, the event name comes off the wire.
+# Runik names the event for a CCR (command 272, request bit set) "CCR"
+# (dictionary short name "CC" + "R"); the flow matches on that name even
+# though the action that built it is named "CCRInit". The action name selects
+# how Runik builds the message; the event name comes off the wire.
 
 kind: flow
 name: diameter_gx_ccr_cca_init

@@ -8,7 +8,7 @@
 # expects the SMF to set the association up again.
 #
 # Pair: smf_pfcp_peer_restart_detected. Env: the SMF dials, the UPF listens
-# (runik/config/lab-pfcp.yaml). This flow is the listener: in a suite it goes
+# (set in `<config>.yaml`). This flow is the listener: in a suite it goes
 # under `background_flows:`.
 #
 kind: flow

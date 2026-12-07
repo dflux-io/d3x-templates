@@ -1,22 +1,20 @@
-# AF (Npcf_PolicyAuthorization) trigger for the lab QoS-change exit gate.
-# 3GPP TS 29.514 §4.2.2. Posts an app-session to the LAB PCF (via the
-# lab-af.yaml `pcf` binding → http://pcf:8088) for the registered lab UE,
-# inducing PCF→SMF UpdateNotify → SMF QoS modify → AMF
-# PDUSessionResourceModifyRequest over N2 — which the gNB leg
+# AF (Npcf_PolicyAuthorization) trigger for an end-to-end QoS-change test.
+# 3GPP TS 29.514 §4.2.2. Posts an app-session to the PCF (through the config's
+# `pcf` binding) for the registered UE, inducing PCF→SMF UpdateNotify → SMF QoS
+# modify → AMF PDUSessionResourceModifyRequest over N2, which the gNB leg
 # (gnb/pdu_session_af_qos_modify.yaml) observes and answers.
 #
-# Binding keys (TS 23.503 §6.1.3.6) must match the SM policy the lab SMF
+# Binding keys (TS 23.503 §6.1.3.6) must match the SM policy the SMF
 # created at PDU-session establishment:
-#   - supi: the DASH-LESS UDR seed form imsi-001010000000001 (E15) — NOT the
-#     dashed lab-subscribers.yaml `supi` field; the UDR store key is dash-less.
+#   - supi: the DASH-LESS form imsi-001010000000001, the key the UDR stores the
+#     subscriber under, NOT the dashed `supi` field of a subscribers file.
 #   - dnn: internet
-#   - sliceInfo: {sst:1, sd:"010203"} — the docker lab slice (seed S6 entry
-#     "01010203"; SMF sends sd at establishment per A3's S3c fix).
-# The media component carries an fDescs entry (E5).
+#   - sliceInfo: {sst:1, sd:"010203"}, the slice the session was established
+#     on (the SMF sends sd at establishment).
+# The media component carries an fDescs entry.
 #
-# Orchestrated by scripts/e2e-gnb-run.sh step 03-af-qos-modify (integrator,
-# OQ9): the gNB flow runs first (registers + establishes), then this AF flow
-# fires the trigger inside the gNB flow's 45s modify-wait window.
+# The gNB flow runs first (registers + establishes), then this AF flow fires
+# the trigger inside the gNB flow's 45s modify-wait window.
 
 kind: flow
 name: npcf_af_lab_trigger

@@ -6,20 +6,19 @@
 # the SBI consumer (the AF→NEF→UDR provisioning role). Every step is a single
 # deterministic execution scored on its own spec-correct terminal.
 #
-# SCOPE (be honest): these validate the Nudr influenceData SBI ROUND-TRIPS
+# SCOPE: these validate the Nudr influenceData SBI ROUND-TRIPS
 # ONLY — PUT (201+Location), GET (body dnn/snssai round-trip), the ?dnn=
 # collection filter, subs-to-notify create (201+Location), and the deletes
 # (204). The influence→SMF DNAI/FAR application (trafficRoutes acted on at PDU
-# establishment) and the TrafficInfluDataNotif fan-out both need the docker lab
-# + a live SMF and stay Go-gated.
+# establishment) and the TrafficInfluDataNotif fan-out both need a full core
+# with a live SMF and are not covered here.
 #
-# Run (script step 10-nudr-influence of the d3x-core UDR sanity run (tinycore/scripts)):
+# Run:
 #   rk run-suite -suite nudr-influence \
-#       -templates <templates-dir> -c <lab-config.yaml> -gen-subscriber -trace
+#       -templates <templates-dir> -c <config>.yaml -gen-subscriber -trace
 #
-# Requires the lab config to declare a `udr` NF binding at the UDR base URL
-# (http://udr:8087 in the lab). Empty
-# expected-fail list — every step must pass against the seeded UDR.
+# Requires the config to declare a `udr` NF binding at the UDR base URL. Empty
+# expected-fail list: every step must pass against the seeded UDR.
 
 kind: suite
 name: nudr-influence

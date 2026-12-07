@@ -22,9 +22,9 @@
 # Ambient responder: start it first, in its own rk process:
 #
 #   rk run-flow -flow diameter_gx_pcrf_ccr_rar_responder -templates . \
-#       -c <d3x>/runik/config/lab-diameter-pcrf.yaml -timeout 60s
+#       -c <pcrf-config>.yaml -timeout 60s
 #   rk run-flow -flow diameter_gx_pgw_ccr_rar_session -templates . \
-#       -c <d3x>/runik/config/lab-diameter-pgw-pcrf.yaml -subscriber-seed 1
+#       -c <pgw-config>.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_gx_pcrf_ccr_rar_responder

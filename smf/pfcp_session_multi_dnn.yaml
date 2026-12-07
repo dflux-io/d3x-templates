@@ -1,21 +1,20 @@
-# PFCP Session on a secondary DNN (F-06) — UE-IP from a second pool.
+# PFCP Session on a secondary DNN: UE-IP from a second pool.
 #
 # Runik (SMF) establishes a session whose uplink PDR pins PDI NetworkInstance
 # to a secondary DNN ("sanity2") and requests a UE IP via CHOOSE (chv4). The
-# standalone UPF resolves the DNN to its secondary pool and allocates a UE-IP
-# from it, then accepts; delete tears it down. Complements the unknown-DNN
-# negative (F-14): a *configured* DNN is accepted where an unknown one is
-# rejected, proving the per-DNN pool routing discriminates.
+# UPF resolves the DNN to its secondary pool and allocates a UE-IP from it,
+# then accepts; delete tears it down. Complements the unknown-DNN negative
+# (smf_pfcp_session_establish_unknown_dnn): a *configured* DNN is accepted
+# where an unknown one is rejected, proving the per-DNN pool routing
+# discriminates.
 #
-# REQUIRES the UPF launched with the secondary pool:
-#   ./bin/upf -datapath stub -n4-addr 127.0.0.1:8805 -node-id upf.sanity.local \
-#     -dnn-pool sanity2=10.46.0.0/24
-# Run via the upf_n4_multidnn mini-suite, not the default upf_n4.
+# REQUIRES a UPF configured with a UE address pool for the DNN "sanity2"
+# (for example 10.46.0.0/24). Run via the upf_n4_multidnn suite, not the
+# default upf_n4.
 #
-# Sanity scope: asserts the establish/delete are accepted (Cause "Request
-# accepted"). Asserting the allocated UE-IP falls inside 10.46.0.0/24 needs a
-# pfcp.ue_ip_address resolver path Runik doesn't expose (gap G7,
-# docs/upf/sanity-tests.md §9); the allocation itself is still exercised.
+# Scope: asserts the establish/delete are accepted (Cause "Request
+# accepted"). The flow does not check that the allocated UE-IP falls inside
+# the pool; the allocation itself is still exercised.
 
 kind: flow
 name: smf_pfcp_session_multi_dnn

@@ -147,14 +147,13 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-321).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-321 — PDUSessionEstablishmentReject received with a 5GSM cause from the enumerated
-# set in TS 24.501 §6.4.1.4.1, and no PDUSessionResourceSetupRequest arrives on N2
+# PDUSessionEstablishmentReject received with a 5GSM cause from the enumerated
+# set in TS 24.501 §6.4.1.4.1, and no PDUSessionResourceSetupRequest arrives on N2.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise
@@ -194,7 +193,7 @@ final_checks:
     metric: rx_events.NASDownlinkTransport.SecurityModeCommand
     op: greater_or_equal
     value: 1
-  # "…and no PDUSessionResourceSetupRequest arrives on N2" (REG-321).
+  # "…and no PDUSessionResourceSetupRequest arrives on N2".
   # The flow establishes no other session, so the count is the claim.
   - name: and no PDU SESSION RESOURCE SETUP REQUEST arrived on N2
     metric: rx_events.PDUSessionResourceSetupRequest

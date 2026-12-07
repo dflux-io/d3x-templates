@@ -1,21 +1,20 @@
-# BSTR-02 — bootstrapping remains public when oauth2_required is on.
+# Bootstrapping remains public when the NRF requires OAuth2.
 #
 # TS 29.510 §6.5.3: the bootstrapping endpoint must be reachable
 # without authentication even when the NRF requires OAuth2 for all
 # other services (otherwise a fresh NF can never bootstrap into the
-# deployment). Catches a regression where someone moves
-# oauth_required enforcement too early in the middleware chain so
-# that it gates /nnrf-bstr too.
+# deployment). The flow fails if OAuth2 enforcement also gates
+# /nnrf-bstr.
 #
 # Two requests, no Authorization header on either:
 #   1. GET /nnrf-bstr/v1/bootstrapping  → 200 (must be public)
-#   2. GET /nnrf-nfm/v1/nf-instances    → 401 (proves oauth2 mode is
-#                                             actually active — without
-#                                             this control the BSTR 200
-#                                             could be a fluke from
-#                                             oauth2 being disabled)
+#   2. GET /nnrf-nfm/v1/nf-instances    → 401 (proves OAuth2 is
+#                                             actually enforced; without
+#                                             this control the bootstrap
+#                                             200 could come from an NRF
+#                                             with OAuth2 disabled)
 #
-# Verification requires the NRF to be running with -oauth2.
+# Run it against an NRF configured to require OAuth2.
 
 kind: flow
 name: nrf_bstr_oauth_required_still_public

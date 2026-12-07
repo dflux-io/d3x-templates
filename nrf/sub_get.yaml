@@ -1,26 +1,21 @@
-# SUB-02 — GET subscription by ID round-trips the CREATED resource.
+# GET subscription by ID round-trips the CREATED resource.
 #
 # POST a subscription, extract subscriptionId from the 201, then
 # GET /nnrf-nfm/v1/subscriptions/{id} and assert the resource comes back
-# unchanged. DELETE for cleanup. The contract this flow is FOR is still
-# "GET returns the exact resource that was created — no fields synthesised,
-# no fields dropped"; what changed is which value counts as the created one.
+# unchanged. DELETE for cleanup. The contract this flow is FOR is
+# "GET returns the exact resource that was created: no fields synthesised,
+# no fields dropped", where the created value is the one the NRF returned.
 #
 # WHY `validityTime` IS NOT CHECKED AGAINST THE VALUE THIS FLOW ASKED FOR.
 #
-# It used to be: `rest.body.validityTime equals 2099-06-01T12:00:00Z`, the
-# literal this flow POSTs. That assertion could never pass. CreateSubscription
-# runs the requested lifetime through boundValidity, which caps it at
-# MaxSubscriptionValidity (24h by default, TS 29.510 §5.2.2.5.2), so the stored
-# and returned value is roughly now+24h and the check failed with
+# This flow POSTs a validityTime in 2099. An assertion that the response
+# echoes it cannot pass against an NRF that caps the requested lifetime at
+# its maximum subscription validity (TS 29.510 §5.2.2.5.2): the stored and
+# returned value is then far earlier than the one requested.
 #
-#     [FAIL] rest.body.validityTime equals 2099-06-01T12:00:00Z
-#            (actual=2026-08-07T16:02:34.691209+03:00)
-#
-# It is the SAME wrong assumption commit d13727e refuted and fixed for the
-# PATCH door in sub_create_patch_delete.yaml — that the response echoes the
-# consumer's requested lifetime — left standing on the POST door because nothing
-# ran it. TS 29.510 puts the lifetime in the NRF's gift on both doors: Table
+# The response does not have to echo the consumer's requested lifetime,
+# neither on the PATCH door (see sub_create_patch_delete.yaml) nor on the
+# POST door. TS 29.510 puts the lifetime in the NRF's gift on both doors: Table
 # 6.1.6.2.16-1 calls the consumer's `validityTime` "a hint to the server", and
 # §5.2.2.5.6 step 2b returns the value "as determined by the NRF". THE ONLY
 # OBLIGATION THE SPEC PLACES ON THE RESPONSE IS PRESENCE.
@@ -28,22 +23,21 @@
 # So the flow asserts what a conformant consumer is entitled to, in three parts:
 #
 #   1. On the 201, `validityTime` is PRESENT and is a well-formed date-time.
-#      That is the spec's actual requirement, and nothing asserted it anywhere
-#      before — SUB-01 checks only the status, the Location and the id.
+#      That is the spec's actual requirement; sub_create_patch_delete.yaml
+#      checks only the status, the Location and the id on create.
 #   2. On the 201, it is NOT the year that was suggested. This is the create
-#      door's cap, and it was likewise unasserted by any flow: SUB-01 proves the
-#      PATCH door caps, and until now nothing proved the POST door does. Without
-#      it an NRF that dropped boundValidity from CreateSubscription would go on
-#      passing every subscription flow in the tree.
-#   3. On the GET, it equals the value the 201 returned — carried across by an
-#      extract, not by a literal. THAT is the round-trip property SUB-02 exists
-#      to test: the resource you read back is the resource that was created. It
-#      holds no matter what the NRF decided, which is exactly why it is the
-#      right assertion and the literal never was.
+#      door's cap: sub_create_patch_delete.yaml proves the PATCH door caps,
+#      and this flow proves the POST door does. Without it an NRF that did
+#      not cap on create would pass every other subscription flow here.
+#   3. On the GET, it equals the value the 201 returned, carried across by an
+#      extract, not by a literal. THAT is the round-trip property this flow
+#      exists to test: the resource you read back is the resource that was
+#      created. It holds no matter what the NRF decided, which is exactly why
+#      it is the right assertion and a literal is not.
 #
 # The regex accepts a numeric UTC offset and fractional seconds as well as `Z`
-# because the NRF returns Go's `time.Time` zero-formatted in the server's local
-# zone (the `+03:00` above), and a check that silently required `Z` would be
+# because an NRF may return the date-time in the server's local zone (for
+# example `+03:00`), and a check that silently required `Z` would be
 # asserting the server's timezone rather than the format.
 #
 # THE POST DOOR NEEDS NO 200/204 SPLIT, AND THIS FLOW IS WHY.
@@ -105,8 +99,8 @@ states:
             field: rest.body.validityTime
             op: regex
             expected: '^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$'
-          # … and the CREATE door capped it, which no flow asserted before this
-          # one. The POST above suggests the year 2099; with the regex pinning
+          # … and the CREATE door capped it. The POST above suggests the
+          # year 2099; with the regex pinning
           # the year to 20xx, "not 2099" proves the returned lifetime is
           # strictly earlier than the one requested.
           - type: check

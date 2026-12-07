@@ -3,8 +3,8 @@
 # The probe is a strict byte-for-byte replay: the second UplinkNASTransport
 # carries the SAME NAS PDU as the first,
 #
-#     7e 02 80 9c 9c f2 01 | 2a f2 ac
-#     ^EPD ^hdr ^MAC       ^SN = 1
+#     7e 02 <MAC×4>  01 | …
+#     ^EPD ^hdr ^MAC ^SN = 1
 #
 # i.e. it is re-sent with an already-used NAS sequence number. An AMF that has
 # consumed COUNT 1 now expects 2, so the identical MAC no longer verifies and
@@ -83,14 +83,14 @@ states:
         actions:
           - { type: send, message: InitialContextSetupResponse }
           - { type: send, message: RegistrationComplete }
-          # COUNT 1 is the one RegistrationComplete just spent — an already-used
-          # sequence number, which is what this row asks for. Rewinding further
-          # would make this row a duplicate of smc_replay_stale_count.
+          # COUNT 1 is the one RegistrationComplete just spent: an already-used
+          # sequence number, which is what this flow asks for. Rewinding further
+          # would make this flow a duplicate of smc_replay_stale_count.
           - type: send
             message: SecuredUplinkStaleCount
             params: { force_uplink_count: 1 }
   wait_reaction:
-    # The §4.4.3.2 absence window (register absent_after_s: 8). Nothing is
+    # The §4.4.3.2 absence window (8 s). Nothing is
     # expected; what the window buys is the chance for something to arrive
     # before the COUNT-integrity probe muddies the trace.
     on_timeout:
@@ -109,7 +109,7 @@ states:
     # No answer to a message the AMF *can* verify is CONSISTENT with its uplink
     # COUNT having moved backwards with the replay — and with four other things,
     # none of which is a finding. So this window ends in a second question, not in
-    # the verdict it used to end in.
+    # a verdict.
     on_timeout:
       duration: 8s
       target: prove_association_live
@@ -143,7 +143,7 @@ states:
       - event: UEContextReleaseCommand
         target: tolerated
         actions: [{ type: send, message: UEContextReleaseComplete }]
-      # A late NAS answer means the COUNT was never moved after all, so the row
+      # A late NAS answer means the COUNT was never moved after all, so the flow
       # passes and the verdict does not depend on which side of the window boundary
       # the core's own timer falls.
       - event:
@@ -156,29 +156,29 @@ states:
 any_state_transitions:
   - { event: Error, target: failed }
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-453 (negative, expected_terminal: rejected) —
-# After security activation, an uplink NAS message re-sent with an already-used NAS
-# sequence number draws no downlink response and does not repeat the effect of the
-# original message, PROVED by a correctly counted DEREGISTRATION REQUEST at the next NAS
-# COUNT still drawing its DEREGISTRATION ACCEPT. The converse finding is equally
-# message-backed — where that accept does not come, the row reports the replay as
-# accepted only if the AMF then answers an NGAP UE CONTEXT RELEASE REQUEST for the same
-# UE, a channel carrying no NAS PDU and no MAC so that no COUNT state can suppress it,
-# which proves the silence was a COUNT state and not an outage. Silence on both channels
-# is neither the pass nor the finding.
+# WHAT THIS FLOW CLAIMS (negative, expected terminal `rejected`): after security
+# activation, an uplink NAS message re-sent with an already-used NAS sequence number
+# draws no downlink response and does not repeat the effect of the original message,
+# PROVED by a correctly counted DEREGISTRATION REQUEST at the next NAS COUNT still
+# drawing its DEREGISTRATION ACCEPT. The converse finding is equally message-backed:
+# where that accept does not come, the flow reports the replay as accepted only if the
+# AMF then answers an NGAP UE CONTEXT RELEASE REQUEST for the same UE, a channel
+# carrying no NAS PDU and no MAC so that no COUNT state can suppress it, which proves
+# the silence was a COUNT state and not an outage. Silence on both channels is neither
+# the pass nor the finding.
 #
-# REG-453: the replay must draw no downlink AND the context must be proved intact by a
-# correctly counted DEREGISTRATION REQUEST still drawing its ACCEPT — the
+# So the replay must draw no downlink AND the context must be proved intact by a
+# correctly counted DEREGISTRATION REQUEST still drawing its ACCEPT: the
 # prove_count_intact branch, which targets `rejected`. `tolerated` is the AMF answering
 # the NGAP UE CONTEXT RELEASE REQUEST after the NAS channel went quiet, which is the
 # criterion's converse finding; `unproven` is silence on both channels, which the
 # criterion calls "neither the pass nor the finding".
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

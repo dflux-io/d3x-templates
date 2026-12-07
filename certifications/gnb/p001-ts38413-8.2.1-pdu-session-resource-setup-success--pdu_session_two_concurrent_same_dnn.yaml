@@ -2,9 +2,7 @@
 # S-NSSAI — distinct PDU session IDs, distinct uplink GTP-U tunnels, and the
 # first session still alive when the second comes up.
 #
-# REG-307 — Two concurrent PDU sessions towards the same DNN and S-NSSAI.
-#
-# Clauses (retrieved with matrix/scripts/spec-clause.py):
+# Clauses:
 #
 #   TS 23.502 §4.3.2.2.4 (UE Requested PDU Session Establishment for
 #   home-routed/multiple sessions) and §4.3.2.2.1 step 1:
@@ -23,7 +21,7 @@
 #   * the second setup request names PDU session id 2 while the first named 1;
 #   * both setup requests name the SAME S-NSSAI (SST and SD) and both accepts
 #     the SAME DNN — compared against the FIRST session's values (extracted),
-#     not against literals, so the row asserts sameness rather than a
+#     not against literals, so the flow asserts sameness rather than a
 #     configuration constant;
 #   * the two uplink TEIDs DIFFER (`not_equals`) and both are usable (non-zero);
 #   * the first session is not torn down to make room for the second: no
@@ -33,17 +31,13 @@
 # WHY `not_equals` AND NOT `not_contains`. Stringified containment is a
 # substring test: TEID 1 vs TEID 12 would score "different" as a FAILURE
 # because "12" contains "1". That is a false red on a correct core, so the
-# distinctness check uses the exact-inequality op (fsm.CheckOpNotEquals).
+# distinctness check uses the exact-inequality op `not_equals`.
 #
-# HARNESS NOTE — the second establishment request must carry `pdu_session_id: 2`
-# EXPLICITLY. EnrichPDUSessionEstablishmentRequest reuses ue.NGAP.PduSessionId
-# when the param is absent, so an unqualified second request would silently ask
-# for session 1 again and this row would be testing duplicate-id handling
-# instead (that is pdu_session_duplicate_id_establishment.yaml's job).
-#
-# MEASURED ON tinycore (2026-08-11): both sessions establish; ids 1 and 2;
-# uplink TEIDs distinct; same DNN "internet" and same S-NSSAI SST 1 / SD 1 on
-# both; no release of session 1.
+# HARNESS NOTE: the second establishment request must carry `pdu_session_id: 2`
+# EXPLICITLY. When the param is absent Runik reuses the UE's current PDU session
+# id, so an unqualified second request would silently ask for session 1 again
+# and this flow would be testing duplicate-id handling instead (that is
+# pdu_session_duplicate_id_establishment.yaml's job).
 #
 # KNOWN RUNIK LIMIT, DELIBERATELY NOT ASSERTED: the gNB-side downlink TEID
 # (ue.NGAP.LocalTeid) is assigned once per UE, so both PDU SESSION RESOURCE
@@ -122,7 +116,7 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: wait_second_accept
         actions:
-          # Session ONE: established, on the slice and DNN the row compares
+          # Session ONE: established, on the slice and DNN the flow compares
           # session two against.
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
           - { type: check, field: pdu_session_resource_setup_request_items.0.nas_pdu, op: ie_present }
@@ -150,7 +144,7 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: two_sessions
         actions:
-          # --- THE row: a second, distinct session ------------------------
+          # --- THE claim: a second, distinct session ----------------------
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 2 }
           - { type: check, field: pdu_session_resource_setup_request_items.0.nas_pdu, op: ie_present }
 
@@ -170,7 +164,7 @@ states:
               { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
 
       # Establishing the second session must not cost the UE the first one.
-      # A release arriving in this window is the collapse this row is looking
+      # A release arriving in this window is the collapse this flow is looking
       # for, so it fails rather than being ignored.
       - event:
           or:
@@ -192,15 +186,14 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-307).
+# END-OF-FLOW ASSERTIONS: what this flow CLAIMS, said by the flow.
 #
-# REG-307 — Two PDUSessionEstablishmentAccept messages received for the same DNN and
+# The claim: two PDUSessionEstablishmentAccept messages received for the same DNN and
 # S-NSSAI with different PDU session IDs, and two PDUSessionResourceSetupRequest
-# messages with different UL GTP-U TEIDs
+# messages with different UL GTP-U TEIDs.
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the FSM's own transitions.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

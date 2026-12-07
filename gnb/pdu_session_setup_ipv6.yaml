@@ -2,9 +2,9 @@
 # (3GPP TS 24.501 §6.4.1 — PDU session type negotiation).
 #
 # Same as pdu_session_setup but the NAS PDUSessionEstablishmentRequest carries
-# PDU session type = IPv6 (via the pdu_session_type SendParam). The SMF either
-# accepts (PDUSessionResourceSetupRequest) or, if IPv6 is not supported on the
-# DNN, rejects (PDUSessionEstablishmentReject) — both are spec-valid and observed.
+# PDU session type = IPv6 (via the `pdu_session_type` send parameter). The SMF
+# either accepts (PDUSessionResourceSetupRequest) or, if IPv6 is not supported on
+# the DNN, rejects (PDUSessionEstablishmentReject). Both are spec-valid.
 #
 # Terminals: `established` (setup accepted), `rejected_ipv6` (SMF declined IPv6 —
 # a valid, documentable result), `failed`.
@@ -66,17 +66,13 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: established
         actions:
-          # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # `greater_than 0`, not `not_empty`: ue.UpfTeid, ue.PduSessionId and
+          # ue.Params.ps_ul_teid are numbers, and this check must fail on a zero TEID or an
+          # unallocated session id (0), which is exactly what it exists to catch.
           - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
           # N2 tunnel fidelity: the UPF's uplink GTP-U F-TEID must be present
-          # (non-zero) once the resource setup lands — proves the datapath
-          # tunnel was actually allocated (T2 item 5). Mirrors pdu_session_setup.
+          # (non-zero) once the resource setup lands, which proves the datapath
+          # tunnel was actually allocated. Mirrors pdu_session_setup.
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - type: send
             message: PDUSessionResourceSetupResponse
@@ -90,20 +86,16 @@ any_state_transitions:
   - event: Error
     target: failed
 
-# END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# END-OF-FLOW ASSERTIONS: Runik is the only thing that decides whether this flow
+# ran correctly, so the flow states its claim here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-301 (positive, expected_terminal: established) —
+# WHAT THIS FLOW CLAIMS (positive, expected terminal: established):
 # PDUSessionEstablishmentAccept received on N1 with Selected PDU session type = IPv6 and
 # a PDU address IE carrying an interface identifier; PDUSessionResourceSetupRequest
-# carries a GTP-U TEID
-#
-# REG-301: the accept with Selected PDU session type = IPv6 and an interface identifier
-# in the PDU address IE, and a PDUSessionResourceSetupRequest carrying a GTP-U TEID.
-# `rejected_ipv6` is the core refusing an IPv6 session.
+# carries a GTP-U TEID. `rejected_ipv6` is the core refusing an IPv6 session.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
+# above. checks_total is a FLOOR, not an equality: several of
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:

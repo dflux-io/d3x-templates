@@ -1,8 +1,7 @@
-# MTLS-05 — mutual TLS: server requires + accepts a trusted client cert.
-# See d3x-core docs/nrf/sanity-tests.md §4.7.7 (MTLS-05).
+# Mutual TLS: server requires + accepts a trusted client cert.
 #
-# NRF launched `-tls-client-auth require -tls-client-ca ca.crt`. The
-# client (peer nrf-mtls) presents a client cert signed by that CA, so the
+# The NRF requires a client certificate signed by the test CA (ca.crt).
+# The client (peer nrf-mtls) presents a client cert signed by that CA, so the
 # mutual handshake completes and the bootstrapping GET returns 200.
 
 kind: flow

@@ -2,7 +2,7 @@
 # 3GPP TS 29.503 §5.5.2.2 / §6.4.3.2 (POST {ueIdentity}/ee-subscriptions)
 #               §5.5.2.3 / §6.4.3.3 (DELETE {ueIdentity}/ee-subscriptions/{id}).
 # Subscribe -> extract Location -> Unsubscribe. Uses SBI_Request (POST/DELETE +
-# EeSubscription body) — unlocked by the new generic SBI message.
+# EeSubscription body).
 
 kind: flow
 name: udm_ee_create_delete_subscription_ok

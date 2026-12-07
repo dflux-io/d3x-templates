@@ -1,4 +1,4 @@
-# DISC-06 — empty collection on no-match → 200 + nfInstances: [].
+# Empty collection on no-match → 200 + nfInstances: [].
 #
 # Catches the common mistake of returning 404 Not Found when no
 # producer matches. Per REST conventions and TS 29.510, "no NWDAFs
@@ -7,8 +7,6 @@
 #
 # Query target type is NWDAF (no NWDAF is ever registered by this
 # suite or its peers, so the result is reliably empty).
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.3 DISC-06.
 
 kind: flow
 name: nrf_disc_empty_result
@@ -43,9 +41,8 @@ states:
             op: equals
             expected: 200
           # Body MUST contain an nfInstances array, even when empty.
-          # exists (not contains-on-raw-body) is the typed-SBI equivalent of
-          # the old rest.body substring guard: a handler that omits the key
-          # when the slice is nil fails this check.
+          # An NRF that omits the key when no instance matches fails this
+          # check.
           - type: check
             field: sbi.body.nfInstances
             op: exists

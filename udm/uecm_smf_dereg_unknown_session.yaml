@@ -1,8 +1,7 @@
 # Nudm_UECM SMF Deregistration of an unknown PDU session — security/negative.
 # 3GPP TS 29.503 §6.2.7.3 (CONTEXT_NOT_FOUND / 404).
 # DELETE smf-registrations/{id} for a session with no registration — UDM must
-# return 404 and stay live. Uses SBI_Request DELETE — unlocked by the new
-# generic SBI message.
+# return 404 and stay live. Uses SBI_Request DELETE.
 
 kind: flow
 name: udm_uecm_smf_dereg_unknown_session

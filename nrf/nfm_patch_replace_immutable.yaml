@@ -1,11 +1,9 @@
-# NFM-12 — PATCH attempting to replace nfInstanceId → 400 (immutable).
+# PATCH attempting to replace nfInstanceId → 400 (immutable).
 #
 # nfInstanceId is the resource key; allowing it to change via PATCH
 # would either succeed (data corruption — the resource now disagrees
 # with its URL) or be a no-op (silent ignore — equally wrong because
 # the caller thinks they updated it). Must be an explicit 400.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-12.
 
 kind: flow
 name: nrf_nfm_patch_replace_immutable

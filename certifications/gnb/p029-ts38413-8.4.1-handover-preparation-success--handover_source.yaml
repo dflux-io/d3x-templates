@@ -1,10 +1,9 @@
 # N2 inter-gNB handover from source-gNB perspective.
 #
-# YAML mirror of the built-in `handover_source` flow defined in
-# runik/flows/gnb/flow_handover_source.go. Composes registrationStates +
-# pduSessionStates(wait_handover_response, HandoverRequired) + the
-# handover-specific outcome and target-side notify states. Exercises
-# ngap_handover_swap.
+# YAML version of Runik's built-in `handover_source` flow: the registration
+# states, the PDU session states (ending in HandoverRequired and the wait for the
+# handover response), and the handover-specific outcome and target-side notify
+# states.
 
 kind: flow
 name: handover_source
@@ -112,12 +111,9 @@ states:
         target: wait_handover_response
         actions:
           # `greater_than 0`, NOT `not_empty`. ue.UpfTeid / ue.PduSessionId /
-          # ue.Params.ps_ul_teid resolve to a RAW uint32 (resolveUEField returns the Go
-          # value; only the NGAP/NAS/REST/SBI namespaces go through the JSON projection).
-          # `not_empty` is `value != nil && value != "" && value != 0.0`, and in Go
-          # `any(uint32(0)) != any(float64(0.0))` — the types differ — so it passed on a
-          # ZERO TEID and an UNALLOCATED session id, i.e. on exactly what it existed to
-          # catch. Pinned by runik/engine/uplane_assertion_ops_test.go.
+          # ue.Params.ps_ul_teid resolve to raw unsigned integers, and `not_empty` does not
+          # treat an integer zero as empty, so it would pass on a ZERO TEID and an
+          # UNALLOCATED session id, i.e. on exactly what these checks exist to catch.
           - type: check
             field: ue.PduSessionId
             op: greater_than
@@ -160,8 +156,8 @@ states:
       - event: ErrorIndication
         target: completed_prep_failure
 
-  # Terminal-but-not-final marker so dispatch tests can verify the
-  # HandoverNotify send action ran. Uses a tiny timeout fallback to land on
+  # Terminal-but-not-final marker that shows the HandoverNotify send action
+  # ran. Uses a tiny timeout fallback to land on
   # the success state when no further events arrive.
   wait_handover_notify_done:
     on_timeout:
@@ -173,22 +169,20 @@ any_state_transitions:
     target: failed
 
 # END-OF-FLOW ASSERTIONS — Runik is the only thing that decides whether this flow
-# ran correctly, so the row's claim is stated here rather than reassembled downstream.
+# ran correctly, so the flow's claim is stated here.
 #
-# THE REGISTER'S CLAIM, VERBATIM: REG-500 (positive, expected_terminal:
-# completed_success) — After HandoverRequired on the source gNB's N2 association, a
-# HANDOVER REQUEST is received on the second gNB's N2 association carrying the same AMF-
-# UE-NGAP-ID, and a HandoverCommand is received on the source association.
+# THE CLAIM (positive, expected terminal `completed_success`): After HandoverRequired
+# on the source gNB's N2 association, a HANDOVER REQUEST is received on the second
+# gNB's N2 association carrying the same AMF-UE-NGAP-ID, and a HandoverCommand is
+# received on the source association.
 #
-# REG-500: the HANDOVER REQUEST relayed to the second gNB with the same AMF-UE-NGAP-ID,
-# and a HandoverCommand back on the source association. `completed_prep_failure` is a
-# HANDOVER PREPARATION FAILURE or an ERROR INDICATION — the preparation the row is about
-# did not happen.
+# `completed_prep_failure` is a HANDOVER PREPARATION FAILURE or an ERROR INDICATION —
+# the preparation the flow is about did not happen.
 #
 # Counts below are derived from this FSM's own transitions and from the clauses named
-# above; no core was contacted. checks_total is a FLOOR, not an equality: several of
-# these flows can loop through a waiting state, and a floor cannot manufacture a failure
-# the way an equality can.
+# above. checks_total is a FLOOR, not an equality: several of these flows can loop
+# through a waiting state, and a floor cannot manufacture a failure the way an equality
+# can.
 final_checks:
   - name: the flow reached `completed_success` — the terminal this row claims
     metric: final_state_counts.completed_success

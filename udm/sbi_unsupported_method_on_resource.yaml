@@ -1,8 +1,8 @@
 # Wrong HTTP method on a read-only resource — security/negative.
 # 3GPP TS 29.500 §6.x; RFC 7231 405 Method Not Allowed.
 # POST to /{supi}/am-data (a GET-only resource) — UDM must reject with 405 (or
-# 4xx) and stay live. Uses SBI_Request arbitrary method — unlocked by the new
-# generic SBI message (the typed SDM enricher is GET-only).
+# 4xx) and stay live. Uses SBI_Request, which takes an arbitrary method (Runik's
+# typed SDM message only sends GET).
 
 kind: flow
 name: udm_sbi_unsupported_method_on_resource

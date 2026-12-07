@@ -1,4 +1,4 @@
-# NFM-09 — PUT bodies omitting required fields → 400 each.
+# PUT bodies omitting required fields → 400 each.
 #
 # Two probes:
 #   1. Body omitting nfType
@@ -7,14 +7,12 @@
 # accepts an under-specified body and stores a profile with nfType=""
 # or nfStatus="" (which then fails discovery downstream).
 #
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-09.
-#
-# Note: NRF unconditionally sets nfStatus=REGISTERED on PUT
-# (handler_nfm.go:49-56), so omitting nfStatus from the client body
-# may NOT actually trigger a 400 — the server fills it in. This flow
-# checks both probes; if the nfStatus-omission case passes (NRF
-# tolerates the omission), that's a discovery, not a regression — the
-# nfType probe still gates the test.
+# Note: an NRF that sets nfStatus=REGISTERED on every PUT may NOT
+# answer 400 when nfStatus is omitted from the client body, because the
+# server fills it in. This flow checks both probes; if the
+# nfStatus-omission case passes (NRF tolerates the omission), that is
+# an observation, not a failure of the NRF: the nfType probe still
+# gates the test.
 
 kind: flow
 name: nrf_nfm_register_missing_required

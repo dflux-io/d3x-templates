@@ -1,24 +1,24 @@
-# SBI wire-fuzz driver — W2-F1.
+# SBI wire-fuzz driver.
 #
 # ausf/ueauth_5g_aka_initiate_success.yaml with a `fuzz:` block and relaxed
 # assertions. Fuzzes the JSON request body of
 # POST /nausf-auth/v1/ue-authentications against a live AUSF.
 #
 # WHAT "WIRE-LEVEL" MEANS FOR SBI — READ THIS BEFORE COPYING THE PATTERN
-# For PFCP/NGAP/Diameter, TxFrame.Encoded IS the datagram. For SBI it is NOT:
-# sbi.tx.encode marshals an internal *SBIRequestEnvelope (method, path, query,
-# headers, body) that the HTTP adaptor unmarshals in order to BUILD the
-# request. So the mutate stage does not touch Encoded for SBI — it mutates the
-# envelope's BODY and re-marshals around it. Result: a well-formed envelope
-# carrying a malformed body, i.e. a real HTTP request with corrupt JSON, which
-# is what actually crosses the network. (Mutating the envelope wholesale would
-# only break Runik's own adaptor and never reach the AUSF at all.)
+# For PFCP/NGAP/Diameter, the encoded frame Runik mutates IS the datagram.
+# For SBI it is NOT: Runik first encodes an internal request envelope (method,
+# path, query, headers, body), and its HTTP client builds the request from
+# that envelope. So for SBI the mutate stage leaves the envelope alone and
+# mutates only its BODY. Result: a well-formed envelope carrying a malformed
+# body, i.e. a real HTTP request with corrupt JSON, which is what actually
+# crosses the network. (Mutating the envelope wholesale would only break
+# Runik's own HTTP client and never reach the AUSF at all.)
 #
 # CONSEQUENCE FOR EXPECTED YIELD — state it up front rather than discover it
 # The surface a byte-level mutation reaches here is the JSON parser and the
 # request-validation layer in front of the handler. That is a SHALLOW surface:
 # most bitflips produce a 400 and stop. This driver is the mechanism proof, not
-# a productive campaign. The productive SBI work is W2-F2's structure-aware
+# a productive campaign. Deeper SBI coverage needs structure-aware
 # mutators (valid JSON, illegal VALUES — out-of-range enums, oversized strings,
 # a SUCI whose scheme output does not match its scheme id) and the
 # state-illegal family. A high skipped=empty_payload or a flat run of 400s is
@@ -35,13 +35,12 @@
 # the body is the real evidence, and a 2xx on a body whose security-relevant
 # fields were corrupted is the finding to hunt for.
 #
-# Stronger rungs, same hierarchy as the PFCP driver: scrape
-# d3x_recovered_panics_total first, then GET /ready (W2-4: cached ~2s,
-# consults dependencies — never /health). On darwin, a 503 from an NF whose
-# N2/SCTP listener matters is the probe being honest, not a finding.
+# Stronger oracles, same order as the PFCP driver: first a recovered-panic
+# counter, if the NF exports one in its metrics, then a readiness probe that
+# consults the NF's dependencies rather than a bare liveness check.
 #
 #   rk run-flow -flow fuzz_ausf_ueauth_body \
-#     -templates . -c <lab-config.yaml> -gen-subscriber -trace
+#     -templates . -c <config>.yaml -gen-subscriber -trace
 
 kind: flow
 name: fuzz_ausf_ueauth_body
@@ -82,7 +81,7 @@ states:
 
   wait_response:
     # A hang is the finding. Any answer — 201, 400, 403, 500 — means the NF
-    # parsed, decided and replied, which is what F1 asserts.
+    # parsed, decided and replied, which is what this driver asserts.
     on_timeout:
       duration: 8s
       target: failed

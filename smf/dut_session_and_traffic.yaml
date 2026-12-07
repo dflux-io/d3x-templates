@@ -26,9 +26,9 @@
 # of Runik's own generator and proves nothing about the UPF — it is counted
 # after a send on an unconnected UDP socket (see gnb/uplane_traffic.yaml).
 #
-# A UPF with no user plane (tinycore `-datapath stub`) accepts the session and
-# forwards nothing: this flow FAILS against it, on pkt_rx. That is the answer,
-# not a template fault.
+# A UPF with no user plane (one that implements only N4) accepts the session
+# and forwards nothing: this flow FAILS against it, on pkt_rx. That is the
+# answer, not a template fault.
 #
 # HOW THE TUNNEL IS WIRED
 # -----------------------
@@ -47,8 +47,8 @@
 #   wait_heartbeat  Heartbeat Response -> completed (why this hop exists is
 #                 said at the state).
 #
-# The UE address is requested on the DOWNLINK PDR only. tinycore allocates one
-# address per PDR that carries CHOOSE, so asking on both would yield two
+# The UE address is requested on the DOWNLINK PDR only. A UPF may allocate one
+# address per PDR that carries CHOOSE, so asking on both could yield two
 # addresses and a downlink PDR keyed on the wrong one.
 #
 # Source/Destination Interface values are the proto enum's (ACCESS=1, CORE=2),
@@ -72,19 +72,18 @@
 # ENV — what this flow needs from it
 # ----------------------------------
 # An SMF on a pfcp client transport AND a gNB on a `gtpu` transport (N3 with no
-# N2); the engine attaches that gNB to the UE, the flow does not name it. The
-# sample is runik/config/lab-upf-dut.yaml in the d3x repo. Three things there
-# are load-bearing:
+# N2); Runik attaches that gNB to the UE, the flow does not name it. Three
+# things in that `<config>.yaml` are load-bearing:
 #
 #   * gtpu.local — the gNB's N3 address. GTP-U is always UDP/2152, so it must
 #     differ from the UPF's N3 address, and the UPF must be able to route to it.
 #   * gnb.uplane.target_addr — the inner destination. This flow deliberately
 #     does not set `target_addr`: what answers an echo on N6 is a property of
-#     the lab, not of the procedure. It must be an address reachable through
-#     the UPF's N6 that answers ICMP echo and routes the reply for the UE pool
-#     back into the UPF. It must NOT be an address of the UE pool: tinycore
-#     hands out the pool's first host (10.45.0.1 of 10.45.0.0/16) to the first
-#     session, which is the sample env's own default target.
+#     the test network, not of the procedure. It must be an address reachable
+#     through the UPF's N6 that answers ICMP echo and routes the reply for the
+#     UE pool back into the UPF. It must NOT be an address of the UE pool: a
+#     UPF may hand out the pool's first host (for example 10.45.0.1 of
+#     10.45.0.0/16) to the first session.
 #   * gnb.uplane.protocol: 1 (ICMP).
 #
 # Licence: proto.pfcp and proto.gtpu.
@@ -98,26 +97,16 @@
 # RUN
 # ---
 # Through a suite, which sets up the association first:
-#   rk run-suite -suite upf_dut -templates . -c config/lab-upf-dut.yaml \
+#   rk run-suite -suite upf_dut -templates . -c <config>.yaml \
 #       -gen-subscriber -trace
 #
-# PROVEN AGAINST (2026-10-11, see the PR that added this file for the output)
-# -------------------------------------------------------------------------
-# tinycore UPF `-datapath userspace`, UPF and rk in one unprivileged network
-# namespace (`unshare -Urn`), UPF N3 127.0.0.3, gNB N3 127.0.0.2, the N6 TUN
-# given 10.99.0.1/32 plus a route for the UE pool, target_addr 10.99.0.1. The
-# echo is answered by that namespace's kernel. PASS; and shown to FAIL — on
-# pkt_rx, with every N4 check still green — with the uplink TEID corrupted,
-# with the downlink TEID in Outer Header Creation corrupted, and against
-# `-datapath stub`.
-#
-# NOT COVERED: more than one session per run AS SHIPPED — suites/upf_dut.yaml
-# runs the traffic step with repetitions: 1 (the TEIDs happened to be 1 and 1
-# on a fresh UPF, so a UPF that swapped the two directions' TEIDs would not be
-# caught by a single-session run; raising repetitions runs N sessions, and its
-# final_checks are per UE, but the TEIDs still pair up 1:1 on a fresh UPF),
-# IPv6, QER/URR on the forwarding path, and
-# any UPF other than tinycore.
+# NOT COVERED: more than one session per run AS SHIPPED. suites/upf_dut.yaml
+# runs the traffic step with repetitions: 1 (on a fresh UPF the uplink and
+# downlink TEIDs can both be 1, so a UPF that swapped the two directions' TEIDs
+# would not be caught by a single-session run; raising repetitions runs N
+# sessions, and its final_checks are per UE, but the TEIDs may still pair up
+# 1:1 on a fresh UPF). Also not covered: IPv6, and QER/URR on the forwarding
+# path.
 
 kind: flow
 name: upf_dut_session_and_traffic
@@ -285,13 +274,13 @@ states:
   # ONE MORE HOP, AND NO CHECK ON IT — both on purpose.
   #
   # A UE whose check fails stops, but in the transition's TARGET state. With the
-  # gate on the transition into `completed`, a run with pkt_rx = 0 still counted
-  # `final_state_counts.completed = 1`, and a suite step written
-  # `success_when: { at_least_one_final_state: completed }` graded it PASS
-  # (success_when overrides the verdict). Measured 2026-10-11: run-flow FAIL,
-  # run-suite PASS, same run. So the gate sits one transition before the
-  # terminal, where failing it leaves the UE in a state that is not final, and
-  # the last transition asserts nothing. The heartbeat is the cheapest exchange
+  # gate on the transition into `completed`, a run with pkt_rx = 0 would still
+  # count `final_state_counts.completed = 1`, and a suite step written
+  # `success_when: { at_least_one_final_state: completed }` would grade it PASS
+  # (success_when overrides the verdict) while run-flow reports FAIL for the
+  # same run. So the gate sits one transition before the terminal, where
+  # failing it leaves the UE in a state that is not final, and the last
+  # transition asserts nothing. The heartbeat is the cheapest exchange
   # that makes that hop real: the UPF still answers N4 after the session it
   # forwarded for is gone.
   wait_heartbeat:

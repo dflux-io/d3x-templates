@@ -7,20 +7,16 @@
 # than acting on it.
 #
 # Success terminal is `handled`: the AMF flags the unknown session instead of
-# acting on it. REG-363 names PDU SESSION RELEASE REJECT with 5GSM cause #43.
-# nasEventMap has no NAS_PDUSessionReleaseReject entry, so the resolver never
-# emits PDUSessionReleaseReject — a transition on that string cannot fire, and
-# adding the map entry is an engine change this flow does not make. What this
-# AMF does send, and what the resolver does name, is a DL NAS TRANSPORT with
-# 5GMM cause #90 (TS 24.501 §5.4.5.3.2 case e), which tinycore builds in
-# sendN1SmNotForwarded. That event was not on this FSM, so the answer was
-# dropped and the wait timed out to `tolerated`. Silence stays `tolerated`
-# and the pin still fails closed on it. `failed` is a transport error or a
-# timeout during the registration preamble.
-# PDUSessionReleaseCommand stays a `handled` transition because this file's
-# claim is "the AMF flagged it", which already listed that command. REG-363
-# also says no PDUSessionResourceReleaseCommand may arrive; that branch is not
-# retargeted here, and tinycore does not send one for an unknown session.
+# acting on it. The criterion names PDU SESSION RELEASE REJECT with 5GSM cause
+# #43; Runik raises no event for that message, so a transition on it cannot
+# fire and this flow does not wait on it. What it does wait on is a DL NAS
+# TRANSPORT with 5GMM cause #90 (TS 24.501 §5.4.5.3.2 case e), the AMF's
+# answer when it cannot forward the 5GSM message for the unknown session.
+# Silence is `tolerated` and the pin fails closed on it. `failed` is a
+# transport error or a timeout during the registration preamble.
+# PDUSessionReleaseCommand is a `handled` transition because this flow's
+# claim is "the AMF flagged it". The criterion also says no
+# PDUSessionResourceReleaseCommand may arrive; this flow does not assert that.
 kind: flow
 name: pdu_session_release_for_unknown_session
 description: Release a non-existent PDU session id; assert AMF rejects/ignores (YAML)
@@ -76,10 +72,10 @@ states:
     on_timeout: { duration: 10s, target: tolerated }
     transitions:
       # No SM routing context: DL NAS TRANSPORT, 5GMM cause #90, the session id
-      # echoed. This is the name the resolver emits (PayloadNotForwarded). A
-      # PDU SESSION RELEASE REJECT cause #43 is the register's message, and it
-      # is not waited on here because the resolver has no name for it — see
-      # the header. nas.gmm_cause is the 5GMM cause; the container is the UE's
+      # echoed. Runik names this event PayloadNotForwarded. A PDU SESSION
+      # RELEASE REJECT cause #43 is the message the criterion names, and it is
+      # not waited on here because Runik raises no event for it (see the
+      # header). nas.gmm_cause is the 5GMM cause; the container is the UE's
       # own request, so it is not where cause #43 would be.
       - event: NASDownlinkTransport.DLNASTransport.PayloadNotForwarded
         target: handled

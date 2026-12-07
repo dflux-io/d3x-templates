@@ -1,7 +1,6 @@
 # Registration + immediate re-registration with same SUCI.
 #
-# YAML mirror of the built-in `duplicate_registration` flow defined in
-# runik/flows/gnb/flow_duplicate_registration.go.
+# YAML version of Runik's built-in `duplicate_registration` flow.
 
 kind: flow
 name: duplicate_registration
@@ -132,15 +131,15 @@ any_state_transitions:
   - event: UEContextReleaseCommand
     target: _self
 
-# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow (REG-142).
+# END-OF-FLOW ASSERTIONS — what this flow CLAIMS, said by the flow.
 #
-# REG-142 — The second registration draws an AuthenticationRequest, SecurityModeCommand
+# The second registration draws an AuthenticationRequest, SecurityModeCommand
 # or RegistrationAccept, and the first UE-associated NG connection does not continue to
 # be served (no further downlink NAS on the old AMF-UE-NGAP-ID)
 #
 # `final_states` lists every way this flow can END; only this block says which one it
-# claims. The counts below are derived from the FSM and the register row — NOT measured
-# against a core; the first live run is what confirms them.
+# claims. The counts below are derived from the flow's own transitions and the clauses
+# it cites.
 #
 # Ours are asserted exactly (every send is one this flow declares); the core's with a
 # floor, because a retransmission the spec permits must not fail a run that otherwise

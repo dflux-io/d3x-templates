@@ -11,7 +11,7 @@
 # in this directory.
 #
 # Pair: smf_pfcp_responder.
-# Env: the UPF dials, the SMF listens (runik/config/lab-pfcp-upf-dials.yaml).
+# Env: the UPF dials, the SMF listens (set in `<config>.yaml`).
 kind: flow
 name: upf_pfcp_association_setup
 description: UPF sets up the PFCP association — expects the SMF's Node ID and Cause Request accepted

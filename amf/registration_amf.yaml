@@ -1,7 +1,6 @@
 # AMF-side server-mode wiring stub.
 #
-# YAML mirror of the built-in `registration_amf` flow defined in
-# runik/flows/amf/flow_registration_amf.go.
+# YAML form of Runik's built-in `registration_amf` flow.
 #
 # Server-mode flow: receives an InitialUEMessage from any admitted gNB,
 # replies with UEContextReleaseCommand, and lands in the terminal
@@ -16,8 +15,8 @@ detail: |
   first NGAP InitialUEMessage from any admitted gNB, sends back a
   UEContextReleaseCommand carrying the standard NGAP IDs and a default
   NAS Cause, and transitions to a terminal state. Proves the full server
-  pipeline: amfs: config → SCTP listen → auto-admission NGSetup → bus
-  PostInbound → demux spawn-on-unknown → FSM dispatch → AMF-side TX
+  pipeline: amfs: config → SCTP listen → auto-admission NGSetup → inbound
+  bus → demux spawn-on-unknown → FSM dispatch → AMF-side TX
   through the unified NGAP TX bus → SCTP write to the admitted gNB.
   No authentication, security mode or registration accept: the full
   AMF-side registration is registration_full_amf.
@@ -47,9 +46,9 @@ states:
           - type: send
             message: UEContextReleaseCommand
 
-# `failed` is declared so Dispatch's ERROR INDICATION default is not a
-# no-op here. Without it the default names a terminal the FSM has never
-# heard of and falls through (fsm.DefaultErrorIndicationTarget).
+# `failed` is declared so Runik's default handling of an ERROR INDICATION
+# has a terminal state to go to. Without it the default names a terminal
+# this flow does not declare, and the ERROR INDICATION is ignored.
 any_state_transitions:
   - event: Error
     target: failed

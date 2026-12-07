@@ -3,29 +3,20 @@
 # subscribes to AMF status-change notifications by POSTing a SubscriptionData
 # to /namf-comm/v1/subscriptions; the AMF replies 201 + Location, and later
 # POSTs AMFStatusChangeNotify to the subscription's amfStatusUri on a status
-# transition (amf.SetStatus).
+# transition.
 #
-# Uses the `rest` protocol (NOT `sbi`): the AMF's Namf server is plain HTTP/1.1
-# (amf/server.go: bare http.Server, no h2c), while Runik's sbi client forces
-# HTTP/2 → "frame too large / looked like an HTTP/1.1 header". The rest
-# transport's http1 option (config lab-namf-rest.yaml) speaks HTTP/1.1.
+# Uses the `rest` protocol, not `sbi`: Runik's sbi client speaks HTTP/2 only,
+# and the rest transport's http1 option reaches an AMF whose Namf server
+# speaks plain HTTP/1.1. Use `sbi` instead for an AMF that serves HTTP/2.
 #
-# This flow covers the subscription CRUD half (POST 201 + Location). The
-# NOTIFY leg is NOT exercised in the lab: the AMF only calls amf.SetStatus on
-# graceful shutdown (amf/server.go), which would tear the lab down — so
-# faking a trigger is dishonest. The notify fan-out is covered authoritatively
-# by the Go test amf/notify_hooks_test.go (TestAMFStatusChangeNotify). See
-# d3x-core tinycore/docs/sanity-tests.md §Coverage-to-rebuild.
+# This flow covers the subscription CRUD half (POST 201 + Location). It does
+# not exercise the NOTIFY leg: an AMF changes its status on events such as a
+# shutdown, which a test cannot trigger without taking the AMF down.
 #
-# The guamiList names the lab AMF's own GUAMI: PLMN 001-01 (-plmn in the lab
-# compose file) and AMF id AAAAAA (the AMF's default; the lab sets no
-# -amf-id). The AMF notifies a subscription only for GUAMIs it serves
-# (amf/notify_hooks.go onAmfStatusChange), so a guamiList naming another AMF
-# is a subscription that can never be notified. d3x-core's
-# TestLabStatusChangeTemplateNamesTheLabGuami (tinycore/amf) reads this file
-# and the lab compose file and fails when they disagree.
-#
-# Orchestrated by scripts/e2e-gnb-run.sh step 05-namf-callbacks.
+# The guamiList names the GUAMI of the AMF under test: PLMN 001-01 and AMF id
+# AAAAAA. An AMF notifies a subscription only for GUAMIs it serves, so a
+# guamiList naming another AMF is a subscription that can never be notified.
+# Change both values to match the AMF you test.
 
 kind: flow
 name: namf_amf_statuschange_subscribe
