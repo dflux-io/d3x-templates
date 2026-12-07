@@ -1,5 +1,4 @@
-# MTLS-02 — untrusted CA correctly rejected. See d3x-core
-# docs/nrf/sanity-tests.md §4.7.7 (MTLS-02).
+# Untrusted CA correctly rejected.
 #
 # Client trusts only a FOREIGN CA (peer nrf-foreignca →
 # ca_file=foreign-ca.crt), so the good server cert chains to an unknown

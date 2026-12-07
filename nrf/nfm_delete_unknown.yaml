@@ -1,12 +1,11 @@
-# NFM-07 — DELETE on never-registered nfInstanceId returns 404 + ProblemDetails.
+# DELETE on never-registered nfInstanceId returns 404 + ProblemDetails.
 #
-# Many implementations bug out and return 204 (success) for DELETE of a
-# non-existent resource. That masks a class of bugs where the wrong UUID
-# is being deleted in the field, because the caller sees success either
-# way. Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-07.
+# Returning 204 (success) for DELETE of a non-existent resource masks a
+# class of bugs where the wrong UUID is being deleted in the field,
+# because the caller sees success either way.
 #
 # Uses an inline {{$uuid}} that has never been PUT. Same pattern as
-# NFM-06; no setup, no cleanup.
+# nfm_get_unknown.yaml; no setup, no cleanup.
 
 kind: flow
 name: nrf_nfm_delete_unknown

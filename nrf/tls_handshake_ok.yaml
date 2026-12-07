@@ -1,10 +1,9 @@
-# MTLS-01 — baseline server TLS against a trusted CA. See d3x-core
-# docs/nrf/sanity-tests.md §4.7.7 (MTLS-01).
+# Baseline server TLS against a trusted CA.
 #
 # Client trusts the CA that signed the server cert (peer nrf-tls →
 # ca_file=ca.crt). The TLS handshake completes and the public
-# bootstrapping GET returns 200. Run by scripts/nrf-mtls.sh with the NRF
-# launched `-tls-cert server-good -tls-key …` (no client auth).
+# bootstrapping GET returns 200. The NRF serves TLS with a valid server
+# certificate and does not require a client certificate.
 
 kind: flow
 name: nrf_tls_handshake_ok

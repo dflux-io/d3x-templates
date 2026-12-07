@@ -6,13 +6,13 @@
 #   - Pragma:        no-cache
 #
 # Then exercises the negative path: an unregistered nfInstanceId must
-# yield 400 + body.error == "invalid_client" (nrf/handler_token.go:71).
+# yield 400 + body.error == "invalid_client".
 #
 # Sequence: register SMF → token request (assert 200 + headers) → token
 # request with a fresh unregistered UUID (assert 400 + error) →
 # deregister SMF (cleanup).
 #
-# Form-urlencoded body workaround: see comment in oauth_token.yaml.
+# Token parameters travel in the URL query: see comment in oauth_token.yaml.
 
 kind: flow
 name: nrf_oauth_token_headers

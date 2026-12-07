@@ -1,5 +1,4 @@
-# MTLS-04 — expired server cert rejected. See d3x-core
-# docs/nrf/sanity-tests.md §4.7.7 (MTLS-04).
+# Expired server cert rejected.
 #
 # The NRF is launched with a server cert whose validity window is in the
 # past (CA-signed, SAN correct — only expiry is wrong). The client trusts

@@ -1,15 +1,12 @@
-# DISC-07 — discovery response carries Cache-Control: max-age=N (N > 0).
+# Discovery response carries Cache-Control: max-age=N (N > 0).
 #
 # Per TS 29.510 §6.2.3.2.4, NRF must return Cache-Control on discovery
-# responses so consumers can cache the result. Default validity is 86400 s
-# (one day); the test asserts the header is present and max-age is positive
-# without pinning the exact value (the handler reads it from config —
-# `result.ValidityPeriod` in handler_disc.go).
+# responses so consumers can cache the result. The test asserts the header
+# is present and max-age is positive without pinning the exact value,
+# because the validity period is an NRF configuration choice.
 #
-# Catches a handler that forgot to emit the header (consumers would
-# re-query NRF on every request) or set max-age=0 by accident.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.3 DISC-07.
+# Catches an NRF that omits the header (consumers would re-query NRF on
+# every request) or sets max-age=0 by accident.
 
 kind: flow
 name: nrf_disc_cache_control

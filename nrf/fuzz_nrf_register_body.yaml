@@ -1,4 +1,4 @@
-# REST wire-fuzz driver — W2-F3.
+# REST wire-fuzz driver for NF registration.
 #
 # nrf/nfm_register_201_location.yaml reduced to a single NF-register PUT with a
 # `fuzz:` block and relaxed assertions. Fuzzes the JSON request body of
@@ -62,8 +62,8 @@ states:
               }
 
   wait_response:
-    # A hang is the finding. Any answer — 201, 200, 400, 500 — means the NRF
-    # parsed, decided and replied, which is what F3 asserts.
+    # A hang is the finding. Any answer (201, 200, 400, 500) means the NRF
+    # parsed, decided and replied, which is what this flow asserts.
     on_timeout:
       duration: 8s
       target: failed

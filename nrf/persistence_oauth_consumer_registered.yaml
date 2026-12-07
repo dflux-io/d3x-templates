@@ -1,13 +1,12 @@
-# PERSIST-03 (flow A — register consumer). See d3x-core
-# docs/nrf/sanity-tests.md §2.14 and §4.7.6.
+# OAuth consumer persistence, flow A: register consumer.
 #
 # Registers a consumer AMF under a FIXED nfInstanceId. The NRF token
 # endpoint rejects a token request whose requester nfInstanceId is not a
-# registered NF (nrf/handler_token.go), so this proves the next half:
-# after a restart, the token endpoint must read the consumer identity
-# from the persistent store rather than a process-local cache. Fixed
-# UUID, so no cross-process handoff — persistence_oauth_token_after_restart
-# requests a token for the same UUID.
+# registered NF, so this sets up the next half: after a restart, the
+# token endpoint must read the consumer identity from the persistent
+# store rather than a process-local cache. Fixed UUID, so no
+# cross-process handoff: persistence_oauth_token_after_restart requests a
+# token for the same UUID.
 
 kind: flow
 name: nrf_persistence_oauth_consumer_registered

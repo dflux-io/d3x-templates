@@ -1,10 +1,8 @@
-# NFM-05 — JSON-Patch replace per allowed top-level field; verify each persists.
+# JSON-Patch replace per allowed top-level field; verify each persists.
 #
-# Catches a PATCH handler with a missing field case (silent no-op),
+# Catches an NRF that ignores a field in PATCH (silent no-op),
 # or a field that's accepted into the in-memory profile but never
 # persisted to the store.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-05.
 #
 # Fields probed (one PATCH each, followed by a GET that asserts the
 # new value):
@@ -15,8 +13,8 @@
 #
 # (nfStatus is excluded because the server overwrites it on each PUT
 # but PATCH is intended for that field per TS 29.510 §5.2.2.3; covered
-# implicitly by NFM-01's heartbeat PATCH. load is implementation-
-# defined and not in NRF's response by default.)
+# implicitly by the heartbeat PATCH in nfm_register_then_deregister.yaml.
+# load is implementation-defined and not in NRF's response by default.)
 
 kind: flow
 name: nrf_nfm_patch_all_fields

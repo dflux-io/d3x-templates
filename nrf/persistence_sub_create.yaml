@@ -1,17 +1,14 @@
-# PERSIST-02 (flow A — create). See d3x-core docs/nrf/sanity-tests.md
-# §2.14 and §4.7.6.
+# Subscription persistence, flow A: create.
 #
 # Subscriptions are the ONE persistence resource whose ID is
 # server-assigned (POST returns it in the Location header + body), so
 # unlike the NF-instance pairs this one cannot use a fixed client-chosen
 # UUID. Runik has no way to inject a value into a flow at invocation time
-# (the template function registry is fixed; there is no $env and no
-# -param flag), so the verify half is a *.tmpl* that the harness renders
-# with the captured subscriptionId — this is the "fixture file owned by
-# the harness, not runik" contract from §2.14.3.
+# (there is no $env and no -param flag), so the verify half is a *.tmpl*
+# file that you render with the captured subscriptionId before running it.
 #
 # This flow just creates the subscription and asserts the 201 contract;
-# the harness scrapes the subscriptionId from the run output to render
+# take the subscriptionId and validityTime from the run output to render
 # persistence_sub_verify.yaml.tmpl for flow B.
 
 kind: flow
@@ -64,11 +61,9 @@ states:
             op: equals
             expected: http://callback.persist.example.com/notify
           # The request above asks for 2099 deliberately: the NRF must CLAMP it
-          # to now + MaxSubscriptionValidity (24h) and return the reduced value
-          # (TS 29.510 §5.2.2.5.2, tinycore/nrf/handler_sub.go). Asserting the
-          # clamp here is what makes the request date meaningful — and it is
-          # the assertion whose absence let persistence_sub_verify's stale
-          # `== 2099` expectation survive (xp-168 #2).
+          # to its maximum subscription validity and return the reduced value
+          # (TS 29.510 §5.2.2.5.2). Asserting the clamp here is what makes the
+          # request date meaningful.
           - type: check
             field: rest.body.validityTime
             op: not_empty

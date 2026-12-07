@@ -1,13 +1,13 @@
-# ProblemDetails cross-cutting suite — single consolidated regression
-# gate for the RFC 7807 contract.
+# ProblemDetails cross-cutting suite: one consolidated check of the
+# RFC 7807 contract.
 #
-# One flow (PROB-01) chains 10 known 4xx-producing requests across
-# NFM, Discovery, and Subscriptions; each step asserts status code +
+# One flow (problem_json_shape) chains 10 known 4xx-producing requests
+# across NFM, Discovery, and Subscriptions; each step asserts status code +
 # Content-Type: application/problem+json + body.status. If any
-# handler regresses its error shape, exactly one flow turns red.
+# error response has the wrong shape, exactly one flow turns red.
 #
-# Coverage map (d3x-core docs/nrf/sanity-tests.md §4.2.7):
-#   PROB-01  problem_json_shape   10 negative paths in one flow
+# Coverage map:
+#   problem_json_shape   10 negative paths in one flow
 
 kind: suite
 name: nrf_problem

@@ -1,32 +1,26 @@
-# PERSIST-02 (flow B — verify after restart) TEMPLATE. See d3x-core
-# docs/nrf/sanity-tests.md §2.14 and §4.7.6.
+# Subscription persistence, flow B: verify after restart. TEMPLATE.
 #
-# This is NOT a runnable Runik flow on its own — it is rendered by
-# scripts/nrf-restart.sh, which substitutes ${SUB_ID} (the
-# server-assigned subscriptionId) and ${SUB_VALIDITY} (the
-# server-ASSIGNED validityTime), both scraped from
-# persistence_sub_create's run, via `envsubst '${SUB_ID},${SUB_VALIDITY}'`
-# into a temp templates dir, then runs the rendered flow against the
-# restarted NRF. envsubst is scoped to those two tokens only, so no other
-# token is touched.
+# This is NOT a runnable Runik flow on its own. Render it by substituting
+# ${SUB_ID} (the server-assigned subscriptionId) and ${SUB_VALIDITY} (the
+# server-ASSIGNED validityTime), both taken from persistence_sub_create's
+# run, for example with `envsubst '${SUB_ID},${SUB_VALIDITY}'` into a
+# templates dir, then run the rendered flow against the restarted NRF.
+# Scope envsubst to those two tokens only, so no other token is touched.
 #
 # Asserts the subscription created before the restart survived and
 # round-trips field-for-field.
 #
 # WHY validityTime IS A FIXTURE AND NOT A LITERAL
-# This file used to assert `validityTime == 2099-01-01T00:00:00Z` — the value
-# the create flow REQUESTS. The NRF does not store that: per TS 29.510
-# §5.2.2.5.2 it caps validityTime at cfg.MaxSubscriptionValidity (24h) and
-# returns the reduced value (tinycore/nrf/handler_sub.go). So the assertion
-# had been asserting a value the product never produces, and this pair was the
-# one nrf-restart.sh failure (3/4 passing). It rotted unnoticed because
-# nrf-restart.sh was not in the standing gate — it is now (xp-168 #2).
+# The create flow REQUESTS a validityTime in 2099. The NRF
+# does not store that: per TS 29.510 §5.2.2.5.2 it caps validityTime at its
+# maximum subscription validity and returns the reduced value. Asserting the
+# requested date would assert a value the NRF never produces.
 #
-# The fix is deliberately NOT "assert something looser". The point of
-# PERSIST-02 is field-for-field survival, so the harness captures the exact
-# value the NRF assigned at create time and asserts THAT value came back after
-# the restart. A hard-coded date could only ever rot again; a captured one
-# tracks the product by construction.
+# Asserting something looser would also miss the point: this pair checks
+# field-for-field survival, so the exact value the NRF assigned at create
+# time is captured and the flow asserts THAT value came back after the
+# restart. A captured value tracks the NRF's configuration; a hard-coded
+# date would not.
 
 kind: flow
 name: nrf_persistence_sub_verify

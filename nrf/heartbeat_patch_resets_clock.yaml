@@ -1,24 +1,23 @@
-# LONG-01 (cross-listed NFM-13) — PATCH resets the heartbeat clock.
-# See d3x-core docs/nrf/sanity-tests.md §4.7.2 (NFM-13) / §4.7.9.
+# PATCH resets the heartbeat clock.
 #
 # Proves a heartbeat PATCH refreshes the expiry timer (TS 29.510
-# §5.2.2.3): the SUT's UpdateNFInstance handler calls TouchHeartbeat,
-# pushing expiry to now+heartBeatTimer. Catches an implementation that
-# accepts the PATCH but forgets to reset the clock, letting the NF be
-# suspended on schedule anyway.
+# §5.2.2.3): the NRF pushes expiry to now+heartBeatTimer when it
+# accepts the heartbeat. Catches an implementation that accepts the
+# PATCH but forgets to reset the clock, letting the NF be suspended on
+# schedule anyway.
 #
-# Timing (verified against the SUT, NRF run with -heartbeat 20 → monitor
-# ticks every 20s):
+# Timing (NRF heartbeat monitor ticking every 20s):
 #   t=0    register heartBeatTimer=10 → expiry t≈10s
-#   t=14   PATCH (heartbeat) → TouchHeartbeat → expiry pushed to t≈24s
+#   t=14   PATCH (heartbeat) → expiry pushed to t≈24s
 #   t≈20   first monitor tick: expiry is now 24 > 20 → NF NOT suspended
 #          (without the PATCH, expiry would still be 10 and this tick
-#          would have flipped it to SUSPENDED — see LONG-04, which shows
-#          exactly that suspension at t≈20)
+#          would have flipped it to SUSPENDED; heartbeat_timeout_fsm.yaml
+#          shows exactly that suspension at t≈20)
 #   t=28   GET → still REGISTERED (before the next tick at t≈40)
 #
 # The survival of the t≈20 tick as REGISTERED is the proof the clock was
-# reset. REQUIRES -heartbeat 20 and a per-flow timeout > 35s.
+# reset. REQUIRES an NRF heartbeat monitor interval of 20s and a
+# per-flow timeout > 35s.
 
 kind: flow
 name: nrf_heartbeat_patch_resets_clock
@@ -94,7 +93,7 @@ states:
         actions:
           # TS 29.510 §5.2.2.3.2: a heart-beat is answered 204 No Content, or
           # 200 OK with the full profile. The PATCH restates nfStatus only, so
-          # tinycore answers 204; either is conformant.
+          # the NRF may answer 204; either is conformant.
           - type: check
             field: rest.status
             op: in

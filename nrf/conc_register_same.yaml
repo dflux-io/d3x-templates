@@ -1,4 +1,4 @@
-# CONC-02 — 100 concurrent PUTs to the SAME UUID (Layer B burst).
+# 100 concurrent PUTs to the SAME UUID, run as a concurrent burst.
 #
 # Every one of the N=100 burst UEs PUTs the SAME fixed client-chosen
 # nf-instance ID. Runik has no invocation-time parameter injection (no $env,
@@ -11,11 +11,9 @@
 # Per-UE invariant checked here: the response is 2xx (200 OR 201 — which
 # one a given UE gets is racy, so we bound rather than equate) and the
 # echoed nfInstanceId equals the fixed UUID (body consistency). The
-# "exactly 1 profile" invariant is Runik's curl step.
-#
-# Layer A counterpart: TestConcurrency_CONC02_SameUUIDPuts. On sqlite this
-# passes today because SetMaxOpenConns(1) serializes writers; the bug it
-# guards is a lost / torn read-modify-write.
+# "exactly 1 profile" invariant spans all UEs, so it is checked after the
+# burst by listing the NF instances, not by this flow. The failure it
+# guards against is a lost or torn read-modify-write.
 
 kind: flow
 name: nrf_conc_register_same

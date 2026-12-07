@@ -1,20 +1,16 @@
-# DISC-02 — remaining OpenAPI filters not covered by DISC-01.
+# Discovery filters not covered by disc_filter_matrix.yaml.
 #
 # Covers three filter families:
 #   - target-nf-instance-id  (positive narrow to one specific profile)
 #   - target-nf-set-id       (narrows to profiles in a named nfSet)
 #   - exclude-nfinst-list    (excludes one or more nfInstanceIds)
 #
-# Note: requester-nf-instance-id is in the OpenAPI but not in the
-# current handler's supportedDiscoveryParams (handler_disc.go); when
-# the SUT adds it, extend this flow to assert that filter too.
-# group-id-list is left for a future SUB / UDM-specific test (it
-# requires per-NF-type info objects with groupId set).
+# Note: requester-nf-instance-id and group-id-list are in the OpenAPI
+# but not asserted here (group-id-list requires per-NF-type info
+# objects with groupId set).
 #
 # Fixtures: 3 SMFs (alpha/beta/gamma) with distinct fqdns and
 # nfSetIdList = ["set-disc-test-1"] on alpha+beta, none on gamma.
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.3 DISC-02.
 
 kind: flow
 name: nrf_disc_filter_full_matrix

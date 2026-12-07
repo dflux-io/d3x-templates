@@ -1,7 +1,6 @@
-# PERSIST-01 (flow B — verify after restart). See d3x-core
-# docs/nrf/sanity-tests.md §2.14 and §4.7.6.
+# NF profile persistence, flow B: verify after restart.
 #
-# Run AFTER the harness has restarted the NRF against the same -db-dsn.
+# Run AFTER the NRF has been restarted against the same database.
 # GETs the fixed UUID that persistence_nfm_register registered and
 # asserts every field of the profile round-trips byte-for-byte. The
 # server is allowed to add fields; we assert the ones we sent rather

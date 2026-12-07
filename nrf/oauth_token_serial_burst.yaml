@@ -1,4 +1,4 @@
-# OAUTH-07 — repeated token issuance for the same consumer (serial coverage).
+# Repeated token issuance for the same consumer (serial coverage).
 #
 # This flow issues 5 tokens SEQUENTIALLY for the same registered consumer and
 # asserts each returns 200 + non-empty access_token. For a TRUE concurrent
@@ -13,10 +13,8 @@
 # What the parallel flow adds:
 #   - true concurrent burst (simultaneous POSTs; 200/429 split in the report)
 #
-# Still deferred (both flows):
-#   - distinct-jti assertion across 100+ tokens (needs Runik JWT-decode)
-#
-# Per d3x-core docs/nrf/sanity-tests.md §4.7.4 OAUTH-07.
+# Not covered by either flow:
+#   - distinct-jti assertion across 100+ tokens
 
 kind: flow
 name: nrf_oauth_token_serial_burst
@@ -122,12 +120,10 @@ states:
           - type: check
             field: rest.body.access_token
             op: not_empty
-          # Cross-token distinctness ("token N != token N-1") is left
-          # for the future JWT-decode-enabled flow — Runik's check.expected
-          # field doesn't currently resolve {{ue.Params.X}} templates, so
-          # the comparison can't be expressed today. The non-empty check
-          # above + the suite-step repetitions amplification still catch
-          # the issuer-returns-same-token bug at scale.
+          # Cross-token distinctness ("token N != token N-1") is not
+          # asserted by this flow. The non-empty check above + the
+          # suite-step repetitions amplification still exercise the issuer
+          # at scale.
           - type: send
             message: GetToken3
             peer: nrf-peer

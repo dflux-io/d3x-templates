@@ -1,17 +1,14 @@
-# CONC-01 — 100 distinct registrations (Layer B burst).
+# 100 distinct registrations, run as a concurrent burst.
 #
 # One UE = one PUT to a FRESH random UUID. The burst Runik fires N=100
 # of these at once (`run-flow -repetitions 100 -rate 0`), so the NRF sees
 # 100 concurrent PUTs to 100 distinct nf-instance IDs. Each must land its
-# own row; the cross-UE invariant — "exactly 100 NFs exist afterwards" —
-# is checked by Runik's curl step (a single UE/flow can't see other
-# UEs' results), NOT here.
+# own profile. The cross-UE invariant, "exactly 100 NFs exist
+# afterwards", is checked after the burst by listing the NF instances
+# (a single UE/flow can't see other UEs' results), NOT here.
 #
 # DELIBERATELY no cleanup (no deregister): the post-burst list count is
-# the assertion, so the rows must survive the flow.
-#
-# Layer A counterpart: TestConcurrency_CONC01_DistinctRegistrations in
-# d3x-core nrf/concurrency_test.go. Plan: docs/nrf/concurrency-test-plan.md.
+# the assertion, so the profiles must survive the flow.
 
 kind: flow
 name: nrf_conc_register

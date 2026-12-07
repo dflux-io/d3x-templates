@@ -1,26 +1,28 @@
 # Nnrf_NFManagement service suite — depth + negatives.
 #
-# 13 flows total (NFM-13 is deferred to nrf_longrun because of its
-# ~1 min wall-clock cost). Positives use stop_on_failure: true so the
-# first broken contract halts the suite for clear CI signal. Negatives
-# use stop_on_failure: false so a single missing 400/404 doesn't mask
-# the others — they're informational and the suite still gates pass/
-# fail via flows_failed + checks_failed in final_checks.
+# 14 flows. The heartbeat clock-reset flow (heartbeat_patch_resets_clock)
+# is not in this suite because of its ~1 min wall-clock cost. Positives
+# use stop_on_failure: true so the first broken contract halts the suite
+# with a clear signal. Negatives use stop_on_failure: false so a single
+# missing 400/404 doesn't mask the others; they're informational and the
+# suite still gates pass/fail via flows_failed + checks_failed in
+# final_checks.
 #
-# Coverage map (d3x-core docs/nrf/sanity-tests.md §4.2.2):
-#   NFM-01  register_then_deregister     — lifecycle smoke
-#   NFM-02  register_201_location        — 201 vs 200 idempotency
-#   NFM-14  update_via_put               — full-replace PUT semantics
-#   NFM-03  register_full_profile        — every optional field round-trips
-#   NFM-05  patch_all_fields             — JSON-Patch per allowed field
-#   NFM-04  list_filtered                — filter + limit boundaries
-#   NFM-06  get_unknown                  — 404 + ProblemDetails on GET
-#   NFM-07  delete_unknown               — 404 + ProblemDetails on DELETE
-#   NFM-08  register_bad_heartbeat       — 400 on heartBeatTimer 5 / 100000
-#   NFM-09  register_missing_required    — 400 on missing nfType
-#   NFM-10  register_invalid_nftype      — 400 on nfType="BOGUS"
-#   NFM-11  patch_invalid_path           — 400 on bogus JSON-Patch path/op
-#   NFM-12  patch_replace_immutable      — 400 on PATCH /nfInstanceId
+# Coverage map:
+#   register_then_deregister     lifecycle smoke
+#   register_201_location        201 vs 200 idempotency
+#   update_via_put               full-replace PUT semantics
+#   register_full_profile        every optional field round-trips
+#   patch_all_fields             JSON-Patch per allowed field
+#   list_filtered                filter + limit boundaries
+#   list_hal                     3gppHal UriList default shape
+#   get_unknown                  404 + ProblemDetails on GET
+#   delete_unknown               404 + ProblemDetails on DELETE
+#   register_bad_heartbeat       400 on heartBeatTimer 5 / 100000
+#   register_missing_required    400 on missing nfType
+#   register_invalid_nftype      400 on nfType="BOGUS"
+#   patch_invalid_path           400 on bogus JSON-Patch path/op
+#   patch_replace_immutable      400 on PATCH /nfInstanceId
 
 kind: suite
 name: nrf_nfm

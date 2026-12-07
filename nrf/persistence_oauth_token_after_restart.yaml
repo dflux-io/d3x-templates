@@ -1,16 +1,15 @@
-# PERSIST-03 (flow B — token after restart). See d3x-core
-# docs/nrf/sanity-tests.md §2.14 and §4.7.6.
+# OAuth consumer persistence, flow B: token after restart.
 #
-# Run AFTER the harness restarts the NRF against the same -db-dsn.
+# Run AFTER the NRF has been restarted against the same database.
 # Requests a client_credentials token for the consumer UUID that
 # persistence_oauth_consumer_registered registered before the restart.
 # A 200 + non-empty access_token proves the OAuth issuer reads consumer
 # identity from the persistent store, not an in-memory cache that the
 # restart would have cleared.
 #
-# Form params go in `query` (not body): Runik serializes `body` as JSON,
-# and the NRF token handler reads r.FormValue, which covers URL query.
-# Verification requires the NRF to run with -jwt-key.
+# Form params go in `query` (not body); see the comment in
+# oauth_token.yaml. Verification requires the NRF to have a token
+# signing key configured.
 #
 # Fixed UUID MUST match persistence_oauth_consumer_registered.yaml.
 

@@ -1,4 +1,4 @@
-# NFM-14 — PUT-as-update is full-replace semantics, not implicit PATCH.
+# PUT-as-update is full-replace semantics, not implicit PATCH.
 #
 # REST PUT semantics: re-PUT to an existing resource fully REPLACES the
 # representation. Any client-controlled field present in the first PUT
@@ -10,11 +10,11 @@
 # Per TS 29.510 §5.2.2.5, NRF unconditionally sets nfStatus=REGISTERED
 # on every PUT (NFRegister) — clients transition nfStatus via PATCH
 # (NFUpdate) or via heartbeat-monitor side-effects, never directly via
-# PUT. Verified against nrf/handler_nfm.go:49-56 where the server
-# overwrites whatever the client supplied. We therefore test full-replace
-# using only client-controlled fields: priority, capacity, locality.
+# PUT: the server overwrites whatever the client supplied. We therefore
+# test full-replace using only client-controlled fields: priority,
+# capacity, locality.
 #
-# Sequence (per d3x-core docs/nrf/sanity-tests.md §4.7.2 NFM-14):
+# Sequence:
 #   1. PUT initial body with priority=10, capacity=100, locality="site-a"
 #   2. PUT same UUID body with priority=50, capacity=200 (locality DROPPED)
 #   3. GET — assert (a) priority=50, (b) capacity=200,

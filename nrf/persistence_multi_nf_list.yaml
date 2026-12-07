@@ -1,12 +1,12 @@
-# PERSIST-04 (flow B — list + per-NF verify after restart). See
-# d3x-core docs/nrf/sanity-tests.md §2.14 and §4.7.6.
+# Multi-NF persistence, flow B: list + per-NF verify after restart.
 #
-# Run AFTER the harness restarts the NRF against the same -db-dsn (this
-# pair has its own fresh DB, so exactly the 5 NFs from flow A exist).
+# Run AFTER the NRF has been restarted against the same database (this
+# pair needs its own fresh database, so exactly the 5 NFs from flow A exist).
 # First asserts the list count survived via the default 3gppHal UriList
 # (totalItemCount == 5, _links.item length == 5), then GETs each of the 5
-# fixed UUIDs and asserts nfType — order-independent, so it does not rely on
-# list ordering. Fixed UUIDs MUST match persistence_multi_nf_register.yaml.
+# fixed UUIDs and asserts nfType. The checks are order-independent, so they
+# do not rely on list ordering. Fixed UUIDs MUST match
+# persistence_multi_nf_register.yaml.
 
 kind: flow
 name: nrf_persistence_multi_nf_list

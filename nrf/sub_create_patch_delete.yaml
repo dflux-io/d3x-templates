@@ -1,4 +1,4 @@
-# SUB-01 — NF Status Subscription happy-path lifecycle.
+# NF Status Subscription happy-path lifecycle.
 #
 # POST /nnrf-nfm/v1/subscriptions with the minimum body (just
 # nfStatusNotificationUri) → 201 + Location + body has subscriptionId.
@@ -8,11 +8,11 @@
 #
 # WHY THE PATCH ASSERTION IS NOT "the response echoes what I asked for".
 #
-# It used to be: `rest.body.validityTime equals 2099-12-31T23:59:59Z`. That is
-# testing the wrong property, and defending it kept a real defect open — the
-# create caps validityTime at MaxSubscriptionValidity but the patch did not, so
-# an NF holding a subscription id could give itself an immortal subscription in
-# two requests.
+# Asserting that the response echoes the requested validityTime (the last
+# second of 2099) would test the wrong property. If the NRF caps validityTime
+# on create but not on PATCH, an NF holding a subscription id can give itself
+# an immortal subscription in two requests; an echo assertion would accept
+# exactly that.
 #
 # TS 29.510 is explicit that the lifetime is the NRF's to decide on this
 # operation. Table 6.1.6.2.16-1 calls the consumer's value "a hint to the
@@ -27,24 +27,25 @@
 # The last of those three is expressed as two checks because Runik's
 # comparison ops are numeric and cannot order two RFC 3339 strings: the regex
 # pins the year to 20xx, and `not_contains "2099-"` excludes the requested year
-# itself. Year ≤ 2098 is strictly earlier than 2099-12-31T23:59:59Z, so the pair
-# proves the bound exactly. "2099-" and not "2099" deliberately: a fractional
+# itself. Year ≤ 2098 is strictly earlier than the last second of 2099, so the
+# pair proves the bound exactly. "2099-" and not "2099" deliberately: a fractional
 # second could contain "2099" by coincidence, and that would be a one-in-ten-
 # thousand flake rather than an assertion.
 #
-# THE STATUS-CODE SPLIT IS NOW ASSERTED, AND IT IS ASSERTED AS A PAIR (xp-213).
+# THE STATUS-CODE SPLIT IS ASSERTED, AND IT IS ASSERTED AS A PAIR.
 #
 # TS 29.510 §5.2.2.5.6 step 2a: an NRF that ACCEPTS the suggested value answers
 # "204 No Content"; step 2b reserves 200-with-a-body for the case where it
-# assigned something else. This NRF used to answer 200 with a body for both,
-# which made the two outcomes indistinguishable to a consumer reading the status
-# line — the one thing the split exists to make distinguishable.
+# assigned something else. An NRF that answers 200 with a body for both makes
+# the two outcomes indistinguishable to a consumer reading the status line,
+# which is the one thing the split exists to make distinguishable.
 #
-# So this flow now PATCHes twice, and the two PATCHes differ ONLY in the
+# So this flow PATCHes twice, and the two PATCHes differ ONLY in the
 # suggested lifetime:
 #
-#   1. year 2099 → beyond MaxSubscriptionValidity → the NRF assigns its own
-#      value → 200, and the body carries the value it picked (step 2b).
+#   1. year 2099 → beyond the NRF's maximum subscription validity → the NRF
+#      assigns its own value → 200, and the body carries the value it picked
+#      (step 2b).
 #   2. now + 1h  → inside the cap → the NRF takes the suggestion → 204 (step 2a).
 #
 # Asserting only one of those would be satisfied by an NRF that hardcodes that
@@ -52,12 +53,10 @@
 # this "the code the spec defines for THIS case" rather than "a success code".
 #
 # What this flow deliberately does NOT try to assert is that the 204 stored the
-# exact instant suggested — `$now_plus` is re-evaluated per interpolation, so
-# there is no stable value to compare a later GET against. That property is
-# pinned precisely in Go by
-# TestUpdateSubscription_AValidityTimeInsideTheCapIsHonouredVerbatim. What the
-# GET after step 2 is here for is the control: it proves the 204 was a real
-# success on a live subscription rather than a silent no-op on a vanished one.
+# exact instant suggested: `$now_plus` is re-evaluated per interpolation, so
+# there is no stable value to compare a later GET against. What the GET after
+# step 2 is here for is the control: it proves the 204 was a real success on a
+# live subscription rather than a silent no-op on a vanished one.
 
 kind: flow
 name: nrf_sub_create_patch_delete
@@ -143,7 +142,7 @@ states:
           # … and it is not the year 2099 that was suggested, i.e. the NRF
           # bounded it. With the regex above this proves "not later than
           # requested" exactly: any 20xx year that is not 2099 is earlier than
-          # 2099-12-31T23:59:59Z.
+          # the last second of 2099.
           - type: check
             field: rest.body.validityTime
             op: not_contains
@@ -189,7 +188,7 @@ states:
       - event: rest.GetSub_Answer
         target: deleting
         actions:
-          # The control on the 204: a handler that answered 204 by dropping the
+          # The control on the 204: an NRF that answered 204 by dropping the
           # request on the floor would pass the check above and fail here.
           - type: check
             field: rest.status
