@@ -1,15 +1,14 @@
 # Nsmf_PDUSession_CreateSMContext — happy path (3GPP TS 29.502 §5.2.2.2 / §6.1.3.2).
 #
-# Runik plays the AMF (Nsmf consumer) and drives a real Open5GS SMF. The AMF
+# Runik plays the AMF (Nsmf consumer) and sends the request to the SMF. The AMF
 # POSTs SmContextCreateData to /nsmf-pdusession/v1/sm-contexts; the SMF replies
 # 201 Created with a Location header pointing at the new smContextRef.
 #
 # RUNTIME RISK: a spec-correct CreateSMContext carries an embedded N1 SM NAS
 # PDU (PDU Session Establishment Request) in a multipart/related body. A plain
-# JSON message_body cannot carry the binary n1SmMsg part, so a real Open5GS SMF
-# will likely reject this single-part JSON request (4xx). The flow is therefore
-# structurally valid and asserts the spec success terminal, but the live run is
-# expected to surface a core/transport gap rather than a flow bug. Terminal is
+# JSON message_body cannot carry the binary n1SmMsg part, so an SMF may
+# reject this single-part JSON request (4xx). The flow is structurally valid
+# and asserts the spec success terminal. Terminal is
 # set conservatively (the 'created' success path AND a 'rejected' tolerated path
 # kept distinct from 'failed' so a no-answer is still a true failure).
 kind: flow

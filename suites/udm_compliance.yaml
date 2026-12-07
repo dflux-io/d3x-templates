@@ -1,8 +1,8 @@
-# Runik -> Open5GS UDM 5G SBI compliance suite — one UE/request per flow.
+# Runik -> UDM 5G SBI compliance suite, one UE/request per flow.
 #
 # Drives the standard Nudm service operations (SDM, UEAU, UECM, PP, EE) from
 # Runik acting as the SBI CONSUMER/peer (the role an AMF/SMF/AUSF plays) against
-# a real Open5GS UDM. Every step runs exactly ONE request for ONE execution
+# a 5G core UDM. Every step runs exactly ONE request for ONE execution
 # (repetitions: 1, no rate) so each procedure is exercised deterministically
 # and scored on its own — this is a conformance pass, not a load test.
 #
@@ -15,7 +15,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite udm-compliance \
-#       -templates <templates-dir> -c config/open5gs-udm.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml -trace
 #
 # stop_on_failure defaults to TRUE when unset, so every step that should NOT
 # abort the run sets it explicitly to false. The genuine GATES (stop_on_failure
@@ -42,50 +42,25 @@
 #   5. UECM SMF register -> dereg: same create-then-remove pairing.
 #   6. UECM get-registrations: read-only roll-up of whatever contexts remain.
 #   7. PP update / PP create-data-entry, then EE create+delete: provisioning
-#      and event-exposure writes last — they exercise UDM features Open5GS may
-#      not implement (see EXPECTED failures) and could leave dangling state, so
-#      they run after the core SDM/UEAU/UECM conformance is already scored.
+#      and event-exposure writes last: they exercise optional UDM services
+#      (see Preconditions below) and could leave dangling state, so they run
+#      after the core SDM/UEAU/UECM conformance is already scored.
 #
-# Known EXPECTED failures / runtime-risk against a real Open5GS UDM (genuine
-# core gaps or stub endpoints — these are the legitimate compliance findings
-# this suite exists to surface, NOT flow bugs; a live run uses this list to
-# tell a core gap from a regression in our flows):
-#   - pp_update_ok / pp_create_data_entry_ok (Nudm_PP): Open5GS UDM exposes only
-#     a partial nudm-pp surface; PATCH pp-data / PUT pp-data-store may return
-#     404/501 or silently no-op. The FAIL here is a core-coverage finding.
-#   - ee_create_delete_subscription_ok (Nudm_EE): Open5GS UDM's nudm-ee
-#     subscribe/delete is frequently not implemented or returns ProblemDetails;
-#     the create step (and thus the chained delete) may not reach `completed`.
-#   - sdm_get_smf_select_data_ok / sdm_get_nssai_ok: these return 200 only if
-#     the subscriber's slice/SMF-selection subscription data is provisioned in
-#     the Open5GS DB; an under-provisioned subscriber yields 404, which is a
-#     provisioning gap, not a flow bug.
+# Preconditions and accepted outcomes:
+#   - pp_update_ok / pp_create_data_entry_ok (Nudm_PP) and
+#     ee_create_delete_subscription_ok (Nudm_EE): these steps pass only when
+#     the UDM offers the Nudm_PP and Nudm_EE services (TS 29.503 §5.6, §5.5).
+#     The EE create step must reach `completed` for the chained delete to run.
+#   - sdm_get_sm_data_ok / sdm_get_smf_select_data_ok / sdm_get_nssai_ok:
+#     these return 200 only if the subscriber's session-management, slice and
+#     SMF-selection subscription data is provisioned; an under-provisioned
+#     subscriber yields 404.
 #   - ueau_confirm_auth_ok / ueau_delete_auth_ok: writing/clearing an
 #     auth-event requires the SUPI's auth context to exist; against a UDM that
 #     hasn't seen a prior generate-auth-data for this SUPI these may 404. They
 #     run AFTER ueau_generate_auth_data_ok on purpose to maximise the chance the
 #     auth context is present, but ordering across separate HTTP transactions is
 #     best-effort, not guaranteed.
-#   - uecm_smf_register_ok / uecm_get_registrations_ok: the SMF-registration
-#     sub-resource and the registrations roll-up are thinly implemented in some
-#     Open5GS builds; a 404/501 is a core gap.
-#
-# First-run results (2026-06-05, Open5GS v2.7.x, Runik as SBI consumer):
-# 11/20 pass. SBI h2c connectivity to the UDM on 172.22.0.13:7777 is solid
-# (RTT p50 ~1.4 ms). Pass: sdm_get_am_data (gate), sdm_get_nssai,
-# sdm_get_smf_select_data, sdm_get_datasets, ueau_generate_auth_data,
-# ueau_confirm_auth, uecm_amf_3gpp_register (gate), uecm_amf_3gpp_get,
-# uecm_smf_register, uecm_smf_dereg, uecm_get_registrations. Fail — all
-# CONFIRMED genuine Open5GS core gaps (UDM log evidence), not flow bugs:
-#   - pp_update / pp_create_data_entry / ee_create_delete_subscription: UDM
-#     logs `Not implemented API name [nudm-pp] / [nudm-ee]` — endpoints absent.
-#   - sdm_subscribe_unsubscribe / sdm_modify_subscription: UDM `cannot parse
-#     HTTP message` / partial nudm-sdm subscription surface.
-#   - sdm_get_sm_data: UDM `No SessionManagementSubscriptionData` (the slice
-#     SM-data isn't provisioned for the test SUPI — provisioning gap).
-#   - ueau_delete_auth / uecm_amf_3gpp_update / uecm_amf_3gpp_dereg: write/
-#     modify sub-resources thinly implemented; UDM `No success` /
-#     `No Amf3GppAccessRegistrationModification` / `Not supported version`.
 
 kind: suite
 name: udm-compliance

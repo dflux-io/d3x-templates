@@ -5,10 +5,10 @@
 # Authorization header. When the SMF enforces OAuth2 (TS 33.501 §13), it MUST
 # reject with 401 Unauthorized / 403 Forbidden (ProblemDetails) and stay up.
 #
-# RUNTIME NOTE: the Open5GS SA lab may run with service-mesh / NRF token
-# verification disabled, in which case the SMF answers on the operation's own
-# merits (commonly 4xx for the single-part body) instead of 401/403. The flow
-# asserts any clean 4xx rejection plus liveness, so it is meaningful either way.
+# RUNTIME NOTE: a deployment may run with OAuth2 token verification disabled,
+# in which case the SMF answers on the operation's own merits (commonly 4xx for
+# the single-part body) instead of 401/403. The flow asserts any clean 4xx
+# rejection plus liveness, so it is meaningful either way.
 kind: flow
 name: smf_nsmf_create_smcontext_unauthorized_token
 description: AMF CreateSMContext with forged OAuth2 token — expect 401/403/4xx rejection

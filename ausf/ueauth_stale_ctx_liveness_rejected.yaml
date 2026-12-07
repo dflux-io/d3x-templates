@@ -6,9 +6,8 @@
 # authentication context. Liveness is the cross-cutting signal (terminal
 # `tolerated`): any well-formed answer to the stale PUT proves the AUSF survived.
 #
-# RUNTIME RISK: Open5GS may not implement the optional DELETE on this resource;
-# if the DELETE answers 404/405 the stale PUT still exercises the late-confirm
-# path. Both arms are sorted by the live run.
+# RUNTIME RISK: if the AUSF does not offer the DELETE on this resource and
+# answers 404/405, the stale PUT still exercises the late-confirm path.
 
 kind: flow
 name: ausf_ueauth_stale_ctx_liveness_rejected

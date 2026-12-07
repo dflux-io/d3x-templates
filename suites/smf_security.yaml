@@ -2,8 +2,8 @@
 #
 # Drives abnormal, malformed, unauthorized, and oversized Nsmf_PDUSession SBI
 # requests (over N11, Runik plays the AMF / Nsmf consumer) and malformed/illegal
-# N4/PFCP requests (Runik plays the SMF toward the UPF) against a real Open5GS
-# deployment. The cross-cutting assertion is that the SMF/UPF reacts in a
+# N4/PFCP requests (Runik plays the SMF toward the UPF) against a 5G core SMF
+# and UPF. The cross-cutting assertion is that the SMF/UPF reacts in a
 # spec-correct way — rejects with the right class of error (4xx ProblemDetails
 # for SBI; a PFCP response with the spec-correct reject Cause for N4) or
 # tolerates the probe idempotently — and STAYS UP. These flows deliberately
@@ -17,7 +17,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite smf-security \
-#       -templates <templates-dir> -c config/open5gs-smf.yaml -trace
+#       -templates <templates-dir> -c <config>.yaml -trace
 #
 # stop_on_failure is false on every step: a misbehaviour on one probe must not
 # block discovering the others, and SMF/UPF liveness across the whole run is
@@ -36,56 +36,27 @@
 # Running these last keeps a dangling context from poisoning a following probe
 # that reuses the same SUPI.
 #
-# Known EXPECTED failures / runtime-risk against a real Open5GS (genuine
-# core/transport behaviour, NOT flow bugs — these are what the live run uses to
-# separate core gaps from flow bugs):
+# Expected outcomes worth knowing:
 #   - All CreateSMContext-based probes ride single-part application/json with no
 #     embedded N1 SM NAS PDU (a spec-correct create needs a multipart/related
-#     body). Open5GS may reject these for the MISSING-N1 reason rather than the
+#     body). An SMF may reject these for the missing N1 part rather than the
 #     specific abuse the probe targets (bad DNN, bad SNSSAI, dup id, ...). The
 #     security assertion (clean 4xx / tolerated + SMF stays up) still holds, but
-#     the EXACT reject cause may reflect the N1/multipart gap, not the probe's
+#     the exact reject cause may reflect the missing N1 part, not the probe's
 #     intended trigger. Read the trace to attribute the rejection.
 #   - update/release/retrieve_unknown_ref: target a fabricated smContextRef; a
-#     spec-correct SMF 404s. Expected to pass as a clean rejection.
+#     spec-correct SMF answers 404.
 #   - pfcp_session_est_no_association: deliberately sends an establishment with
-#     NO prior association; expects the UPF to reject (Cause 73, No established
-#     PFCP Association). pfcp_session_est_missing_mandatory_ie expects Cause 67;
-#     pfcp_session_mod_unknown_seid expects Cause 66. A UPF that silently drops
-#     instead of answering will time out — that itself is a finding.
+#     NO prior association; expects the UPF to reject it with Cause 72 (No
+#     established PFCP Association, TS 29.244 §8.2.1).
+#     pfcp_session_est_missing_mandatory_ie expects Cause 66 (Mandatory IE
+#     missing); pfcp_session_mod_unknown_seid expects Cause 65 (Session context
+#     not found). A UPF that does not answer times out and the step fails.
 #
-# N4 addressing note (REQUIREMENT, now resolved): the PFCP probes need NodeID ==
-# our own IP bound on UDP 8805 (Open5GS routes PFCP responses to NodeID:8805, not
-# the UDP source port). config/open5gs-smf.yaml sets pfcp.local "172.22.0.250:8805"
-# + node_id.value "172.22.0.250" and the harness runs Runik container on
-# --ip 172.22.0.250; Runik's PFCP RX path then receives + dispatches the responses
-# normally — there is NO Runik PFCP client-RX correlation bug (an earlier run
-# misdiagnosed the addressing issue as one).
-#
-# Results (2026-06-05, Open5GS v2.7.x, Runik as SMF consumer):
-# 18/20 pass — the strongest suite. Every Nsmf SBI negative (malformed JSON,
-# missing mandatory IE, unknown DNN, bad S-NSSAI, unsupported request-type,
-# unauthorized token, unsupported media type, oversized payload, update/release/
-# retrieve on unknown ref, unauthorized update, duplicate PDU-session-id, replay)
-# is answered correctly by the real SMF. The only 2 fails are
-# pfcp_session_est_missing_mandatory_ie and pfcp_session_est_no_association: the
-# UPF's response IS received and dispatched, but it answers Cause="Request
-# accepted" where the probe pinned the strict reject Cause ("Mandatory IE
-# missing" / "No established PFCP Association") — the real UPF accepts our bare
-# establishment rather than emitting the spec reject, so the strict pin scores
-# FAIL. That is a UPF Cause-fidelity observation, NOT a core gap or a Runik RX bug.
-# pfcp_session_mod_unknown_seid passes (Cause "Session context not found").
-#
-# PFCP STEPS, 2026-10-13 (Open5GS 2.8.0 UPF, each flow alone): the three PFCP
-# probes now run the rule-bearing flows (smf_pfcp_session_establish_missing_fseid,
-# ..._establish_no_association, ..._modify_unknown_fseid); the bare ones they
-# replace are gone. What the paragraph above reads as the UPF "accepting our
-# bare establishment" was this corpus: the old missing-IE flow wrote
-# `suppress_cp_fseid` into message_body, where it is ignored, so it never sent
-# a request with the IE missing. Sent properly, Open5GS answers "Mandatory IE
-# missing" and the step passes; unknown SEID passes ("Session context not
-# found"); no-association FAILS — Open5GS does not answer a peer it has no
-# association with, so there is no cause to read.
+# N4 addressing: advertise a Node ID equal to Runik's own IP address and bind
+# PFCP on that address at UDP 8805 (pfcp.local and node_id.value in
+# <config>.yaml). The UPF can then reach Runik whether it answers to the
+# request's source address or to the advertised Node ID.
 
 kind: suite
 name: smf-security

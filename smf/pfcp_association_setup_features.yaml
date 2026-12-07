@@ -8,8 +8,8 @@
 #
 # Which features come back is the UPF's business, so the flow asserts only
 # that it advertises some: a UPF that will allocate F-TEIDs or UE addresses
-# has to say so here. (upf_pfcp_responder advertises 0x11010000 — BUCP, FTUP,
-# EMPU; the Open5GS 2.8 UPF 0x10210004.)
+# has to say so here. (upf_pfcp_responder, for example, advertises 0x11010000:
+# BUCP, FTUP, EMPU.)
 #
 # Pair: upf_pfcp_responder. Env: the SMF dials, the UPF listens
 # (runik/config/lab-pfcp.yaml).

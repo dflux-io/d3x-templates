@@ -8,11 +8,10 @@
 #
 # RUNTIME RISK: both CreateSMContext (needs an embedded N1 SM NAS PDU /
 # multipart) and the N2-info update (needs a binary n2SmInfo part) cannot carry
-# their binary parts in single-part JSON, so a real Open5GS SMF is likely to
-# reject before a valid smContextRef is ever produced. The flow is structurally
-# valid and asserts the spec 200 success, but the live run is expected to expose
-# the multipart/N1-N2 transport gap rather than a flow bug. Multi-step
-# extract->reuse pipeline is exercised regardless.
+# their binary parts in single-part JSON, so an SMF may reject before a valid
+# smContextRef is ever produced. The flow is structurally valid and asserts the
+# spec 200 success. Multi-step extract->reuse pipeline is exercised
+# regardless.
 kind: flow
 name: smf_nsmf_update_smcontext_n2_info_happy
 description: AMF Create then Update (N2 info) SM context — expect 200 OK on modify

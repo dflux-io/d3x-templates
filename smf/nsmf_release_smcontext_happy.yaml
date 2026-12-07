@@ -5,10 +5,9 @@
 # SmContextReleaseData to {ref}/release. A spec-correct SMF replies 204 No
 # Content (or 200 with a release response body) and tears down the session.
 #
-# RUNTIME RISK: depends on a successfully created SM context; CreateSMContext via
-# single-part JSON (no embedded N1 SM NAS) is likely rejected by Open5GS, so the
-# live run is expected to expose the multipart/N1 transport gap before release.
-# Structurally valid; asserts the spec 2xx success (204 or 200). Exercises the
+# RUNTIME RISK: depends on a successfully created SM context; an SMF may
+# reject a CreateSMContext sent as single-part JSON (no embedded N1 SM NAS),
+# and then this step never reaches its own request. Structurally valid; asserts the spec 2xx success (204 or 200). Exercises the
 # create->extract->release chain.
 kind: flow
 name: smf_nsmf_release_smcontext_happy
