@@ -19,7 +19,7 @@ detail: |
   PDUSessionResourceNotify whose released list references the active PDU session
   id (3GPP TS 38.413 §8.2.5). A compliant AMF accepts the notification and stays
   healthy. Reaching `notified` (quiet timeout) or `handled` (a 5GMM STATUS) is
-  the assertion; an ERROR INDICATION is the failure the row names.
+  the assertion; an ERROR INDICATION is the failure the flow names.
 category: functional
 type: client
 protocol: ngap

@@ -71,7 +71,7 @@ states:
           # ARRAY, and `not_empty` is `value != nil && value != "" && value != 0.0`
           # — an EMPTY array satisfies all three, so `not_empty` would pass on
           # `"triggers": []`, i.e. on a PCF that armed nothing. The claim in this
-          # row's header is that triggers are ARMED at create, so count them.
+          # flow's header is that triggers are ARMED at create, so count them.
           - type: check
             field: sbi.body.triggers.length
             op: greater_or_equal

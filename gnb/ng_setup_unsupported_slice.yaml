@@ -68,7 +68,7 @@ detail: |
   `slice_not_advertised` (NG SETUP RESPONSE whose mandatory Slice Support List does not
   advertise SST 3). Which one the core chose is recorded by the terminal it reaches.
 
-  An NG SETUP RESPONSE that echoes SST 3 back as supported is the finding this row exists to
+  An NG SETUP RESPONSE that echoes SST 3 back as supported is the finding this flow exists to
   catch: the core claiming a slice it does not serve, which turns into mysterious per-session
   failures later. Silence within the budget fails.
 category: negative

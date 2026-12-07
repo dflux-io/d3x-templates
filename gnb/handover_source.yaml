@@ -184,7 +184,7 @@ any_state_transitions:
 # through a waiting state, and a floor cannot manufacture a failure the way an equality
 # can.
 final_checks:
-  - name: the flow reached `completed_success` — the terminal this row claims
+  - name: the flow reached `completed_success` — the terminal this flow claims
     metric: final_state_counts.completed_success
     op: equals
     value: 1

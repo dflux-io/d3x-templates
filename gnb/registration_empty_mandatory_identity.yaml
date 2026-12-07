@@ -266,7 +266,7 @@ any_state_transitions:
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
-  - name: the flow reached `error_reported_and_alive` — the terminal this row claims
+  - name: the flow reached `error_reported_and_alive` — the terminal this flow claims
     metric: final_state_counts.error_reported_and_alive
     op: equals
     value: 1

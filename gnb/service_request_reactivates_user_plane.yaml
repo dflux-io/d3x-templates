@@ -143,7 +143,7 @@ name: service_request_reactivates_user_plane
 description: Service request from idle carrying Uplink data status in the §4.4.6 container; assert the PDU session reactivation result, the re-signalled CN tunnel, and traffic actually crossing it (TS 24.501 §5.6.1.4.1)
 detail: |
   Registration, one PDU session, and a user-plane window that must succeed —
-  the tunnel this row will later require to come back.
+  the tunnel this flow will later require to come back.
 
   A gNB-initiated UE Context Release then takes the UE to CM-IDLE, which per
   TS 23.502 §4.2.6 deactivates the user plane and leaves the PDU session alive,
@@ -447,7 +447,7 @@ any_state_transitions:
 final_checks:
   # PER UE: a `value` beside `value_metric: flows_started` is a multiplier, so each
   # count below is per UE and the block holds for one UE and for a fleet alike.
-  - name: the flow reached `user_plane_reactivated` — the terminal this row claims
+  - name: the flow reached `user_plane_reactivated` — the terminal this flow claims
     metric: final_state_counts.user_plane_reactivated
     op: equals
     value: 1

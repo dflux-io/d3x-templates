@@ -68,7 +68,7 @@ description: Register, establish a PDU session, prove the N3 tunnel carries traf
 detail: |
   Registration, one PDU session, and a user-plane window that must succeed:
   ICMP echo encapsulated in GTP-U on the UPF's TEID, answered on the DL TEID
-  this gNB signalled. That is the row's precondition — a tunnel that demonstrably
+  this gNB signalled. That is the flow's precondition — a tunnel that demonstrably
   worked.
 
   The UE then de-registers (TS 24.501 §5.5.2.1). The AMF releases the SM

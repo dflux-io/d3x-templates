@@ -132,7 +132,7 @@ final_checks:
   # target is fast. When 2-3 runs against a given target are on record, fork a
   # per-target threshold from the observed p95 plus a small margin, and say in
   # the file which runs it came from.
-  - name: p95 flow latency stayed inside the lab head-room bound
+  - name: p95 flow latency stayed inside the head-room bound
     metric: p95_latency_ms
     op: less_than
     value: 50

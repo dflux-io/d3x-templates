@@ -45,7 +45,7 @@
 
 kind: flow
 name: ng_setup_multi_tac_multi_slice
-description: NG SETUP with two Supported TA Items and two S-NSSAIs per broadcast PLMN — assert acceptance and that the PLMN Support List covers both advertised S-NSSAIs (TS 38.413 §9.2.6.1/§9.2.6.2)
+description: NG SETUP with two Supported TA Items and two S-NSSAIs per broadcast PLMN — assert acceptance and that the PLMN Support List reports slice support for SST 1 (TS 38.413 §9.2.6.1/§9.2.6.2)
 detail: |
   The gNB advertises a realistic multi-cell site: two Supported TA Items (TAC 1 and TAC 2),
   each broadcasting its own PLMN with two S-NSSAIs (SST 1 and SST 2). Both are ordinary uses
@@ -53,13 +53,12 @@ detail: |
 
   Two assertions. First, the AMF must ACCEPT it — an NG SETUP RESPONSE, not an NG SETUP FAILURE
   and not silence; reaching the `completed` terminal is that assertion. Second, the mandatory
-  PLMN Support List of §9.2.6.2 must report slice support COVERING the advertised S-NSSAIs:
-  both SST 1 and SST 2 must appear in its Slice Support List, because that list is how the RAN
-  learns which of the slices it broadcasts the core can serve.
+  PLMN Support List of §9.2.6.2 must report slice support: its Slice Support List is not
+  empty and contains SST 1. That list is how the RAN learns which of the slices it
+  broadcasts the core can serve.
 
-  A core that advertises only one S-NSSAI against a two-slice site leaves the RAN selecting a
-  slice the core will refuse later, at session-establishment time, with nothing at the
-  interface level to explain it. The second assertion is what catches that.
+  The Slice Support List holds the AMF's own slices, so SST 2 is not required of a core
+  that does not provision it, and the flow does not assert it.
 category: functional
 type: client
 protocol: ngap

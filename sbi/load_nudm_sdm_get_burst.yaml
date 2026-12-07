@@ -128,7 +128,7 @@ final_checks:
   # The protocol-sharded key (`sbi_p95_rtt_ms`, not the global `p95_rtt_ms`) is
   # deliberate — it stays correct if this flow is ever run in a suite alongside
   # another protocol.
-  - name: p95 SBI round-trip stayed inside the lab head-room bound
+  - name: p95 SBI round-trip stayed inside the head-room bound
     metric: sbi_p95_rtt_ms
     op: less_than
     value: 50

@@ -135,7 +135,7 @@ detail: |
   Every path out of the probe window sends a well-formed, protected
   DEREGISTRATION REQUEST, which §5.5.2.2 obliges the network to answer. That is
   the positive discriminator: it separates a silent AMF from a dead one and, at
-  the same time, asserts the row's premise that a malformed update cannot corrupt
+  the same time, asserts the flow's premise that a malformed update cannot corrupt
   a live registered context.
 category: negative
 type: client
@@ -300,7 +300,7 @@ any_state_transitions:
 # through a waiting state, and a floor cannot manufacture a failure the way an equality
 # can.
 final_checks:
-  - name: the flow reached `rejected` — the terminal this row claims
+  - name: the flow reached `rejected` — the terminal this flow claims
     metric: final_state_counts.rejected
     op: equals
     value: 1

@@ -158,7 +158,7 @@ any_state_transitions:
 # these flows can loop through a waiting state, and a floor cannot manufacture a failure
 # the way an equality can.
 final_checks:
-  - name: the flow reached `connection_kept` — the terminal this row claims
+  - name: the flow reached `connection_kept` — the terminal this flow claims
     metric: final_state_counts.connection_kept
     op: equals
     value: 1

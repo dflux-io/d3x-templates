@@ -74,10 +74,9 @@ unsupported_states:
   - state: emergency_rejected
     reason: >-
       The AMF answered an emergency-type REGISTRATION REQUEST with a REGISTRATION REJECT:
-      it declined to perform the procedure rather than performing it. REG-112, verbatim:
-      "A RegistrationAccept, AuthenticationRequest, IdentityRequest or RegistrationReject
-      arrives within absent_after_s of the InitialUEMessage" — the register counts the
-      reject as a legitimate answer, so nothing here is a defect, and the first three
+      it declined to perform the procedure rather than performing it. A RegistrationAccept,
+      AuthenticationRequest, IdentityRequest or RegistrationReject after the
+      InitialUEMessage is each a legitimate answer, so nothing here is a defect, and the first three
       arrivals (which reach `emergency_accepted`) are the AMF engaging with the emergency
       registration while this one is the AMF refusing it. NOTE THE LIMIT OF THE CLAIM:
       this flow does not read the 5GMM cause, so a reject for a reason unrelated to

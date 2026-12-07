@@ -131,12 +131,11 @@ any_state_transitions:
 unsupported_states:
   - state: suspend_refused
     reason: >-
-      REG-263, verbatim: "UEContextSuspendResponse or UEContextSuspendFailure received on
-      N2 for the UE's AP IDs" — the register names the FAILURE as an acceptable answer,
+      A UE CONTEXT SUSPEND FAILURE on N2 for the UE's AP IDs is an acceptable answer,
       so a core that sends it has not misbehaved. What it has done is decline the UE
       CONTEXT SUSPEND procedure (TS 38.413 §8.3.5), the NGAP half of RRC INACTIVE: an
       explicit, addressed refusal of an optional capability rather than a wrong answer to
-      the question the row asks. The suspend this row claims did not happen, so the run is
+      the question the flow asks. The suspend this flow claims did not happen, so the run is
       not a pass either.
 
 # END-OF-FLOW ASSERTIONS: what this flow CLAIMS.

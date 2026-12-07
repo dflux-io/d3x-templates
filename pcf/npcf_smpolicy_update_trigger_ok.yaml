@@ -89,7 +89,7 @@ states:
           # object/array, and `not_empty` is `value != nil && value != "" &&
           # value != 0.0` — an EMPTY `{}` / `[]` satisfies all three, so
           # `not_empty` would pass on a decision carrying NO session rules, which is
-          # precisely the answer this row exists to reject.
+          # precisely the answer this flow exists to reject.
           - type: check
             field: sbi.body.sessRules.length
             op: greater_or_equal
