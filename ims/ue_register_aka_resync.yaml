@@ -1,0 +1,120 @@
+# IMS AKA resynchronisation — Runik is the UE, the far end a P-CSCF.
+#
+# 3GPP TS 24.229 §5.1.1.5.3 (the UE's SQN check fails), 3GPP TS 33.102
+# §6.3.5 (re-synchronisation), 3GPP TS 33.203 §6.1.2, RFC 3310 (auts).
+#
+# The UE's USIM has already seen a higher sequence number than the network's
+# vector carries (`sqn_ms`): AUTN's MAC verifies but its SQN is out of range,
+# so the UE answers the 401 with AUTS in the auts parameter and an empty
+# response. The network recovers SQN_MS from AUTS, builds a vector past it and
+# challenges again; that second challenge is accepted, answered with RES, and
+# the registration completes with 200 OK.
+#
+# `sqn_ms: 1048576` must be above the SQN the network holds for the
+# subscriber. Raise it for a subscriber whose SQN is already past it.
+#
+# Outcomes: `registered` after a second challenge is the one this flow claims.
+# A 200 to the first answer (`no_sync_failure`) means the network's SQN was
+# already past `sqn_ms`, so no resynchronisation took place. A 403 ends in
+# `rejected`.
+#
+#   rk run-flow -flow ims_ue_register_aka_resync -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_ue_register_aka_resync
+description: "UE's SQN is ahead of the IMS AKA vector: AUTS, a new challenge, then 200 OK"
+detail: |
+  The UE takes a 401 AKAv1-MD5 challenge whose SQN is below the USIM's, and
+  answers with AUTS (TS 24.229 §5.1.1.5.3; TS 33.102 §6.3.5; RFC 3310). The
+  flow passes when the network resynchronises, challenges again with a vector
+  the UE accepts, and answers the UE's RES with 200 OK and a Service-Route.
+category: functional
+type: client
+protocol: sip
+nf: ue
+dut: pcscf
+
+initial_state: idle
+final_states: [registered, no_sync_failure, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_challenge
+        actions:
+          - type: send
+            message: SIPRegister
+
+  # The first challenge: its SQN is at or below sqn_ms, so the answer
+  # carries AUTS.
+  wait_challenge:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.401
+        target: wait_new_challenge
+        actions:
+          - type: check
+            field: sip.header.www-authenticate.algorithm
+            op: equals
+            expected: AKAv1-MD5
+          - type: send
+            message: SIPRegister
+            params: { sqn_ms: 1048576 }
+      - event: sip.REGISTER.timeout
+        target: failed
+
+  # The challenge after resynchronisation: its SQN is past sqn_ms.
+  wait_new_challenge:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.401
+        target: wait_registered
+        actions:
+          - type: check
+            field: sip.header.www-authenticate.nonce
+            op: not_empty
+          - type: send
+            message: SIPRegister
+            params: { sqn_ms: 1048576 }
+      - event: sip.REGISTER.200
+        target: no_sync_failure
+      - event: sip.REGISTER.403
+        target: rejected
+      - event: sip.REGISTER.timeout
+        target: failed
+
+  wait_registered:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.200
+        target: registered
+        actions:
+          - type: check
+            field: sip.header.service-route
+            op: not_empty
+      - event: sip.REGISTER.403
+        target: rejected
+      - event: sip.REGISTER.timeout
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `registered` after a second challenge — the terminal this flow claims
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every check on the challenges and the 200 OK held
+    metric: checks_failed
+    op: equals
+    value: 0

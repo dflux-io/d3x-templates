@@ -1,0 +1,108 @@
+# IMS registration, then UE-initiated de-registration — Runik is the UE, the
+# far end a P-CSCF.
+#
+# 3GPP TS 24.229 §5.1.1.2 and §5.1.1.5 (registration with IMS AKA), §5.1.1.6
+# (UE-initiated deregistration); RFC 3261 §10.2.2 (removing bindings).
+#
+# The UE registers with IMS AKA as in ims_ue_register_aka, then sends a
+# REGISTER for the same Call-ID with Expires: 0 and its Contact, which
+# removes the binding. The network answers 200 OK. Should it challenge the
+# de-registration, the UE answers the challenge with Expires: 0 again.
+#
+# Outcomes: `deregistered` is the one this flow claims. A registration that
+# does not complete ends in `not_registered`; a 403 to the de-registration in
+# `rejected`.
+#
+#   rk run-flow -flow ims_ue_deregister -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_ue_deregister
+description: "UE registers with IMS AKA, then de-registers with Expires: 0; the network answers 200 OK"
+detail: |
+  The UE registers with IMS AKA (AKAv1-MD5), then sends a REGISTER with
+  Expires: 0 for its Contact (TS 24.229 §5.1.1.6; RFC 3261 §10.2.2). The flow
+  passes when the network answers the de-registration with 200 OK.
+category: lifecycle
+type: client
+protocol: sip
+nf: ue
+dut: pcscf
+
+initial_state: idle
+final_states: [deregistered, not_registered, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_challenge
+        actions:
+          - type: send
+            message: SIPRegister
+
+  wait_challenge:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.401
+        target: wait_registered
+        actions:
+          - type: send
+            message: SIPRegister
+      - event: sip.REGISTER.403
+        target: not_registered
+      - event: sip.REGISTER.timeout
+        target: failed
+
+  wait_registered:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.200
+        target: wait_deregistered
+        actions:
+          - type: check
+            field: sip.header.service-route
+            op: not_empty
+          - type: send
+            message: SIPRegister
+            message_body: '{"expires": 0}'
+      - event: sip.REGISTER.403
+        target: not_registered
+      - event: sip.REGISTER.timeout
+        target: failed
+
+  wait_deregistered:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.200
+        target: deregistered
+      - event: sip.REGISTER.401
+        target: wait_deregistered
+        actions:
+          - type: send
+            message: SIPRegister
+            message_body: '{"expires": 0}'
+      - event: sip.REGISTER.403
+        target: rejected
+      - event: sip.REGISTER.timeout
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `deregistered` — the terminal this flow claims
+    metric: final_state_counts.deregistered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every check on the answers held
+    metric: checks_failed
+    op: equals
+    value: 0

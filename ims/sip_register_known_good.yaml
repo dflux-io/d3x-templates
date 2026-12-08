@@ -1,0 +1,38 @@
+# Known-good replay for the SIP fuzz target: a clean initial REGISTER that
+# a live P-CSCF answers (401 with the challenge, or 200). If it stops being
+# answered, the campaign corrupted the P-CSCF's state and fails.
+
+kind: flow
+name: sip_register_known_good
+description: Clean initial REGISTER a live P-CSCF answers (fuzz known-good oracle)
+category: robustness
+type: client
+protocol: sip
+nf: ue
+
+initial_state: idle
+final_states:
+  - answered
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_answer
+        actions:
+          - type: send
+            message: SIPRequest
+            message_body: '{"method": "REGISTER", "request_uri": "sip:ims.mnc001.mcc001.3gppnetwork.org", "from": "<sip:001010000000001@ims.mnc001.mcc001.3gppnetwork.org>", "to": "<sip:001010000000001@ims.mnc001.mcc001.3gppnetwork.org>", "contact": ["<sip:001010000000001@127.0.0.1:5070>"], "expires": 600}'
+
+  wait_answer:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.401
+        target: answered
+      - event: sip.REGISTER.200
+        target: answered
+      - event: sip.REGISTER.timeout
+        target: failed

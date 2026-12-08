@@ -1,0 +1,69 @@
+# SIP registration with HTTP digest — Runik is the registrar (an S-CSCF).
+#
+# RFC 3261 §10.3 and §22.4 (registrar, digest authentication), RFC 7616;
+# RFC 3608 (Service-Route), RFC 3327 (Path).
+#
+# The far end for ims_ue_register_digest. Runik challenges the REGISTER with
+# an MD5 digest challenge (qop auth) for the user its Authorization names,
+# checks the answer against the subscriber's `sip_password`, and answers
+# 200 OK with a Service-Route, a P-Associated-URI and the Path the request
+# brought, echoed.
+#
+# Outcomes: `registered` is the one this flow claims. A wrong answer is
+# refused with 403 (`rejected`).
+#
+#   rk run-flow -flow ims_scscf_register_digest -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_scscf_register_digest
+description: "Registrar challenges a REGISTER with MD5 digest, verifies the answer and answers 200 with Service-Route"
+detail: |
+  The registrar challenges the REGISTER with an MD5 digest challenge, checks
+  the response against the subscriber's password, and answers 200 OK with a
+  Service-Route, a P-Associated-URI and the request's Path (RFC 3261 §10.3,
+  §22.4; RFC 7616; RFC 3608). The flow passes when the answer verifies.
+category: functional
+type: server
+protocol: sip
+nf: scscf
+
+initial_state: idle
+final_states: [registered, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: sip.REGISTER
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: MD5 }
+
+  challenged:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.auth_ok
+        target: registered
+        actions:
+          - type: send
+            message: SIP200OK
+            message_body: '{"service_route": ["<sip:orig@scscf.{{sip.request_uri.host}};lr>"], "p_associated_uri": ["{{sip.header.to}}"]}'
+      - event: sip.REGISTER.auth_failed
+        target: rejected
+        actions:
+          - type: send
+            message: SIP403Forbidden
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `registered` — the terminal this flow claims
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started

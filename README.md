@@ -59,6 +59,7 @@ rk run-suite \
 | `rest/` | SCP-admin REST; scrapes of a UPF's Prometheus endpoint (`upf_metrics_*`) |
 | `scp/` | SCP policy (Diameter lifecycle) |
 | `multinf/` | Multi-protocol (NGAP + Diameter on one UE) |
+| `ims/` | SIP: IMS registration with IMS AKA and digest, Runik as the UE or the S-CSCF; P-CSCF REGISTER fuzzing |
 | `suites/` | Multi-flow packs (compliance, security, smoke, load, PFCP loopback) |
 
 A PFCP flow lives in the directory of the NF Runik plays in it, and its `nf:` says the same: `smf/pfcp_*` flows have Runik as the SMF, `upf/pfcp_*` flows have Runik as the UPF. Most come in pairs — the side that sends a request and the side that answers it — and the two `suites/pfcp_loopback_*` suites run every pair with Runik on both ends of N4, no core needed:
@@ -71,6 +72,8 @@ rk run-suite -suite pfcp_loopback_upf_dials -templates . -c <config>.yaml
 To test a real UPF, run the `smf/pfcp_*` side against it; to test a real SMF, the `upf/pfcp_*` side.
 
 `diameter/` holds two kinds of flow: echo flows for an SCP in echo mode, and request/answer pairs — MME↔HSS on S6a, PGW↔PCRF on Gx — that run against a real HSS/PCRF or with Runik on both ends in two rk processes. `diameter/README.md` lists the pairs and how to run them.
+
+`ims/README.md` lists the IMS registration pairs and how to run them Runik against Runik.
 
 `nrf/README.md` is the operational manual for the NRF suites (bring-up, JWT key, persistence / mTLS / concurrency workers).
 
