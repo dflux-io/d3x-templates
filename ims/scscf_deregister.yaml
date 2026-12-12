@@ -1,0 +1,94 @@
+# IMS registration, then UE-initiated de-registration — Runik is the S-CSCF.
+#
+# 3GPP TS 24.229 §5.4.1.2 (registration) and §5.4.1.4 (user-initiated
+# deregistration); RFC 3261 §10.3 (removing bindings).
+#
+# The far end for ims_ue_deregister. Runik registers the UE with IMS AKA as
+# in ims_scscf_register_aka, then takes a REGISTER with Expires: 0 for the
+# same Call-ID and answers it 200 OK, which lists no binding (they are
+# removed).
+#
+# Outcomes: `deregistered` is the one this flow claims. A refused answer to
+# the challenge ends in `rejected`; a UE that stays registered times out to
+# `failed`.
+#
+#   rk run-flow -flow ims_scscf_deregister -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_scscf_deregister
+description: "S-CSCF registers a UE with IMS AKA, then answers its REGISTER with Expires: 0 with 200 OK"
+detail: |
+  The S-CSCF registers the UE with IMS AKA (AKAv1-MD5), then receives a
+  REGISTER with Expires: 0 and answers 200 OK, removing the binding (TS 24.229
+  §5.4.1.4; RFC 3261 §10.3). The flow passes when the de-registration arrives
+  and is answered.
+category: lifecycle
+type: server
+protocol: sip
+nf: scscf
+
+initial_state: idle
+final_states: [deregistered, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: sip.REGISTER
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+
+  challenged:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.auth_ok
+        target: registered
+        actions:
+          - type: send
+            message: SIP200OK
+            message_body: '{"service_route": ["<sip:orig@scscf.{{sip.request_uri.host}};lr>"], "p_associated_uri": ["{{sip.header.to}}"]}'
+      - event: sip.REGISTER.auth_resync
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+      - event: sip.REGISTER.auth_failed
+        target: rejected
+        actions:
+          - type: send
+            message: SIP403Forbidden
+
+  registered:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER
+        target: deregistered
+        actions:
+          - type: check
+            field: sip.expires
+            op: equals
+            expected: 0
+          - type: send
+            message: SIP200OK
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `deregistered` — the terminal this flow claims
+    metric: final_state_counts.deregistered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every de-registration carried Expires 0
+    metric: checks_failed
+    op: equals
+    value: 0

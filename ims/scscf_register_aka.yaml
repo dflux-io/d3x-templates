@@ -1,0 +1,95 @@
+# IMS registration with IMS AKA — Runik is the S-CSCF, the far end a UE
+# (through a P-CSCF, or directly).
+#
+# 3GPP TS 24.229 §5.4.1.2 (S-CSCF, initial registration), 3GPP TS 33.203
+# §6.1, RFC 3310 (AKAv1-MD5), RFC 3608 (Service-Route), RFC 3327 (Path),
+# RFC 7315 §4.1 (P-Associated-URI).
+#
+# On a REGISTER, Runik finds the subscriber by the IMPI in the request's
+# Authorization (else its From), builds an AKA vector from its K, OPc and SQN,
+# and challenges with 401 Unauthorized (WWW-Authenticate, algorithm
+# AKAv1-MD5, nonce RAND and AUTN). The second REGISTER answers it: Runik
+# checks RES against XRES and, when it matches, answers 200 OK with a
+# Service-Route back to itself, the To URI as P-Associated-URI, the Contact
+# bindings with their expiry, and the Path the REGISTER brought, echoed.
+#
+# Outcomes: `registered` is the one this flow claims. A wrong RES is answered
+# 403 Forbidden (`rejected`). An answer with AUTS (the UE's SQN is ahead of
+# the vector's) is resynchronised and challenged again, so a UE whose USIM is
+# out of step still registers; ims_scscf_register_aka_resync is the flow that
+# requires the resynchronisation.
+#
+# A server flow: start it first, and it serves the run's repetitions. The
+# subscribers are the run's (`-s` or `-subscriber-seed`).
+#
+#   rk run-flow -flow ims_scscf_register_aka -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_scscf_register_aka
+description: "S-CSCF challenges a REGISTER with an AKAv1-MD5 vector, verifies RES and answers 200 with Service-Route, P-Associated-URI and Path"
+detail: |
+  The S-CSCF challenges the first REGISTER with 401 and an IMS AKA vector built
+  from the subscriber's K and OPc, verifies RES in the second REGISTER, and
+  answers 200 OK with a Service-Route, a P-Associated-URI and the Path the
+  request brought (TS 24.229 §5.4.1.2; TS 33.203 §6.1; RFC 3310, RFC 3608,
+  RFC 3327). The flow passes when the UE's answer verifies.
+category: functional
+type: server
+protocol: sip
+nf: scscf
+
+initial_state: idle
+final_states: [registered, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: sip.REGISTER
+        target: challenged
+        actions:
+          - type: check
+            field: sip.header.authorization.username
+            op: not_empty
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+
+  challenged:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.auth_ok
+        target: registered
+        actions:
+          - type: send
+            message: SIP200OK
+            message_body: '{"service_route": ["<sip:orig@scscf.{{sip.request_uri.host}};lr>"], "p_associated_uri": ["{{sip.header.to}}"]}'
+      - event: sip.REGISTER.auth_failed
+        target: rejected
+        actions:
+          - type: send
+            message: SIP403Forbidden
+      # AUTS: the UE's SQN is ahead. Runik resynchronises (TS 33.102
+      # §6.3.5) and challenges again with a vector past the UE's SQN.
+      - event: sip.REGISTER.auth_resync
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `registered` — the terminal this flow claims
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every REGISTER named its user in Authorization
+    metric: checks_failed
+    op: equals
+    value: 0

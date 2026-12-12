@@ -1,0 +1,101 @@
+# IMS AKA resynchronisation — Runik is the S-CSCF.
+#
+# 3GPP TS 24.229 §5.4.1.2.2, 3GPP TS 33.102 §6.3.5 (re-synchronisation),
+# 3GPP TS 33.203 §6.1.2, RFC 3310 (auts).
+#
+# The far end for ims_ue_register_aka_resync. Runik challenges the REGISTER
+# with an AKAv1-MD5 vector; the UE's USIM has seen a higher SQN and answers
+# with AUTS. Runik checks MAC-S in AUTS, takes SQN_MS from it, and challenges
+# again with a vector whose SQN follows SQN_MS. The UE accepts that one and
+# answers with RES, and Runik registers it with 200 OK.
+#
+# Outcomes: `registered` after the resynchronisation is the one this flow
+# claims. A correct answer to the first challenge (`registered_without_resync`)
+# means the UE never asked for one; a wrong answer is refused with 403
+# (`rejected`).
+#
+#   rk run-flow -flow ims_scscf_register_aka_resync -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_scscf_register_aka_resync
+description: "S-CSCF takes AUTS from the UE, resynchronises the SQN, challenges again and registers the UE"
+detail: |
+  The S-CSCF challenges the REGISTER with an AKAv1-MD5 vector, receives AUTS
+  in the answer, recovers the UE's SQN from it and challenges again with a
+  vector past it (TS 24.229 §5.4.1.2.2; TS 33.102 §6.3.5; RFC 3310). The flow
+  passes when the second answer verifies and the UE is registered with 200 OK.
+category: functional
+type: server
+protocol: sip
+nf: scscf
+
+initial_state: idle
+final_states: [registered, registered_without_resync, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: sip.REGISTER
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+
+  challenged:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.auth_resync
+        target: resynchronised
+        actions:
+          - type: check
+            field: sip.header.authorization.auts
+            op: not_empty
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+      - event: sip.REGISTER.auth_ok
+        target: registered_without_resync
+        actions:
+          - type: send
+            message: SIP200OK
+            message_body: '{"service_route": ["<sip:orig@scscf.{{sip.request_uri.host}};lr>"], "p_associated_uri": ["{{sip.header.to}}"]}'
+      - event: sip.REGISTER.auth_failed
+        target: rejected
+        actions:
+          - type: send
+            message: SIP403Forbidden
+
+  resynchronised:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.auth_ok
+        target: registered
+        actions:
+          - type: send
+            message: SIP200OK
+            message_body: '{"service_route": ["<sip:orig@scscf.{{sip.request_uri.host}};lr>"], "p_associated_uri": ["{{sip.header.to}}"]}'
+      - event: sip.REGISTER.auth_failed
+        target: rejected
+        actions:
+          - type: send
+            message: SIP403Forbidden
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `registered` after a resynchronisation — the terminal this flow claims
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every answer that asked for a resynchronisation carried AUTS
+    metric: checks_failed
+    op: equals
+    value: 0

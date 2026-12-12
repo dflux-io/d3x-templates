@@ -1,0 +1,111 @@
+# IMS registration with IMS AKA — Runik is the UE, the far end a P-CSCF.
+#
+# 3GPP TS 24.229 §5.1.1.2 (initial registration) and §5.1.1.5 (IMS AKA),
+# 3GPP TS 33.203 §6.1, RFC 3310 (AKAv1-MD5).
+#
+# The UE sends an initial REGISTER with an Authorization that carries only its
+# IMPI (username), the realm and empty nonce and response. The network
+# challenges it with 401 Unauthorized: a WWW-Authenticate of algorithm
+# AKAv1-MD5 whose nonce is RAND and AUTN. Runik runs Milenage with the
+# subscriber's K and OPc, checks AUTN and answers with RES in a second
+# REGISTER. The registrar accepts it with 200 OK, which carries the
+# Service-Route (RFC 3608) the UE routes its later requests by, and the
+# P-Associated-URI (RFC 7315 §4.1) with the public identities registered.
+#
+# Outcomes: `registered` is the only one this flow claims. A 200 to the first
+# REGISTER means the network registered a UE it never authenticated
+# (`registered_unauthenticated`); a 403 means it refused a correct RES
+# (`rejected`). Both are final states the assertions count against.
+#
+# The subscriber must be one the network holds, with its K and OPc: run with
+# `-s` or `-subscriber-seed`. The P-CSCF is the env's SIP peer.
+#
+#   rk run-flow -flow ims_ue_register_aka -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_ue_register_aka
+description: "UE registers with IMS AKA (AKAv1-MD5): 401 challenge, REGISTER with RES, 200 with Service-Route and P-Associated-URI"
+detail: |
+  The UE sends an initial REGISTER, takes the 401 challenge, runs IMS AKA
+  with the subscriber's K and OPc and answers with RES (TS 24.229 §5.1.1.2,
+  §5.1.1.5; TS 33.203 §6.1; RFC 3310). The flow passes when the network
+  answers 200 OK with a Service-Route and a P-Associated-URI.
+category: functional
+type: client
+protocol: sip
+nf: ue
+dut: pcscf
+
+initial_state: idle
+final_states: [registered, registered_unauthenticated, rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_challenge
+        actions:
+          - type: send
+            message: SIPRegister
+
+  wait_challenge:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.401
+        target: wait_registered
+        actions:
+          - type: check
+            field: sip.header.www-authenticate.algorithm
+            op: equals
+            expected: AKAv1-MD5
+          - type: check
+            field: sip.header.www-authenticate.nonce
+            op: not_empty
+          # Answered with RES from the subscriber's K and OPc.
+          - type: send
+            message: SIPRegister
+      - event: sip.REGISTER.200
+        target: registered_unauthenticated
+      - event: sip.REGISTER.403
+        target: rejected
+      - event: sip.REGISTER.timeout
+        target: failed
+
+  wait_registered:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.200
+        target: registered
+        actions:
+          - type: check
+            field: sip.header.service-route
+            op: not_empty
+          - type: check
+            field: sip.header.p-associated-uri
+            op: not_empty
+          - type: check
+            field: sip.contact[0].expires
+            op: not_empty
+      - event: sip.REGISTER.403
+        target: rejected
+      - event: sip.REGISTER.timeout
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `registered` — the terminal this flow claims
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every check on the challenge and the 200 OK held
+    metric: checks_failed
+    op: equals
+    value: 0

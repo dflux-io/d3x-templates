@@ -1,0 +1,88 @@
+# IMS AKA with a wrong RES — Runik is the UE, the far end a P-CSCF.
+#
+# 3GPP TS 24.229 §5.4.1.2.2 (the S-CSCF's check of the answer), 3GPP TS
+# 33.203 §6.1.2 (user authentication failure), RFC 3310.
+#
+# The UE registers as in ims_ue_register_aka, but answers the 401 challenge
+# with a RES one bit off (`wrong_res: true`): AUTN still verifies, so the
+# answer is a normal one with a response that does not match XRES. The
+# network must not register the UE: the flow claims 403 Forbidden.
+#
+# Outcomes: `rejected` (403) is the one this flow claims. A 200 to the wrong
+# answer ends in `registered_with_wrong_res`, a second challenge in
+# `challenged_again`; both are final states the assertions count against.
+#
+#   rk run-flow -flow ims_ue_register_aka_wrong_res -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_ue_register_aka_wrong_res
+description: "UE answers the IMS AKA challenge with a wrong RES; the network must answer 403 Forbidden"
+detail: |
+  The UE sends an initial REGISTER, takes the 401 AKAv1-MD5 challenge and
+  answers with a RES one bit off (TS 24.229 §5.4.1.2.2; TS 33.203 §6.1.2;
+  RFC 3310). The flow passes when the network refuses the registration with
+  403 Forbidden.
+category: negative
+type: client
+protocol: sip
+nf: ue
+dut: pcscf
+
+initial_state: idle
+final_states: [rejected, registered_with_wrong_res, challenged_again, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_challenge
+        actions:
+          - type: send
+            message: SIPRegister
+
+  wait_challenge:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.401
+        target: wait_answer
+        actions:
+          - type: check
+            field: sip.header.www-authenticate.algorithm
+            op: equals
+            expected: AKAv1-MD5
+          - type: send
+            message: SIPRegister
+            params: { wrong_res: true }
+      - event: sip.REGISTER.timeout
+        target: failed
+
+  wait_answer:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.403
+        target: rejected
+      - event: sip.REGISTER.200
+        target: registered_with_wrong_res
+      - event: sip.REGISTER.401
+        target: challenged_again
+      - event: sip.REGISTER.timeout
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `rejected` — the terminal this flow claims
+    metric: final_state_counts.rejected
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every check on the challenge held
+    metric: checks_failed
+    op: equals
+    value: 0

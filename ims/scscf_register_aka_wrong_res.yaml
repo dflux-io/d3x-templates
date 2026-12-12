@@ -1,0 +1,76 @@
+# IMS AKA, the answer is wrong — Runik is the S-CSCF.
+#
+# 3GPP TS 24.229 §5.4.1.2.2 (the S-CSCF's check of the answer), 3GPP TS
+# 33.203 §6.1.2 (user authentication failure), RFC 3310.
+#
+# The far end for ims_ue_register_aka_wrong_res. Runik challenges the
+# REGISTER with an AKAv1-MD5 vector built from the subscriber's K and OPc and
+# checks the answer: a response that does not match XRES is refused with 403
+# Forbidden and the UE is not registered.
+#
+# Outcomes: `rejected` is the one this flow claims. A correct answer is
+# registered (200 OK, `registered`), and an answer with AUTS resynchronised
+# and challenged again; both are correct behaviour of an S-CSCF, but not the
+# case this flow is for, and the assertions count them against it.
+#
+#   rk run-flow -flow ims_scscf_register_aka_wrong_res -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+
+kind: flow
+name: ims_scscf_register_aka_wrong_res
+description: "S-CSCF challenges a REGISTER with IMS AKA and refuses a wrong RES with 403 Forbidden"
+detail: |
+  The S-CSCF challenges the REGISTER with an AKAv1-MD5 vector, finds that the
+  RES in the answer does not match XRES, and answers 403 Forbidden (TS 24.229
+  §5.4.1.2.2; TS 33.203 §6.1.2; RFC 3310). The flow passes when the UE's
+  answer fails verification and is refused.
+category: negative
+type: server
+protocol: sip
+nf: scscf
+
+initial_state: idle
+final_states: [rejected, registered, failed]
+
+states:
+  idle:
+    transitions:
+      - event: sip.REGISTER
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+
+  challenged:
+    on_timeout:
+      duration: 40s
+      target: failed
+    transitions:
+      - event: sip.REGISTER.auth_failed
+        target: rejected
+        actions:
+          - type: send
+            message: SIP403Forbidden
+      - event: sip.REGISTER.auth_ok
+        target: registered
+        actions:
+          - type: send
+            message: SIP200OK
+            message_body: '{"service_route": ["<sip:orig@scscf.{{sip.request_uri.host}};lr>"], "p_associated_uri": ["{{sip.header.to}}"]}'
+      - event: sip.REGISTER.auth_resync
+        target: challenged
+        actions:
+          - type: send
+            message: SIP401Unauthorized
+            params: { algorithm: AKAv1-MD5 }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `rejected` — the terminal this flow claims
+    metric: final_state_counts.rejected
+    op: equals
+    value: 1
+    value_metric: flows_started

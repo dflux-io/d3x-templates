@@ -1,0 +1,88 @@
+# SIP structure-aware fuzz driver: an initial REGISTER to a P-CSCF.
+#
+# The initial REGISTER is what any UE sends before it has credentials or a
+# security association (3GPP TS 24.229 §5.1.1.2, RFC 3261 §10.2), so the
+# P-CSCF parses it from anyone. This driver mutates it in sip.tx.mutate and
+# watches for an answer.
+#
+# STRATEGIES (set `strategy:` to one):
+#   field       one value corrupted: Content-Length, CR/LF in a value,
+#               folding, a long value, a bad URI, SIP-Version, method,
+#               CSeq, a body that does not match its Content-Type
+#   ie-drop     a mandatory header removed
+#   ie-dup      a header duplicated, or by long and compact name, or many Via
+#   ie-reorder  header lines shuffled, or the Via values reversed
+#   unknown-ie  extension headers, many of them, or an unknown Require option
+#   nest        the body nested in multipart bodies `depth` levels deep
+#
+# A mutation that breaks the framing (Content-Length) is marked
+# framing_break in campaign.json; over UDP each datagram stands alone.
+#
+# The env has one SIP NF of role ue whose peer is the P-CSCF under test, and
+# a UDP listener on 127.0.0.1:5070, the address the REGISTER's Contact names
+# (change both together). sip_register_known_good is the oracle's replay.
+#
+#   rk run-flow -flow fuzz_sip_register -templates . -c <ue-config>.yaml \
+#     -gen-subscriber -fuzz-known-good sip_register_known_good
+
+kind: flow
+name: fuzz_sip_register
+description: Structure-aware fuzz of an initial REGISTER against a P-CSCF (Gm)
+category: robustness
+type: client
+protocol: sip
+nf: ue
+
+initial_state: idle
+final_states:
+  - survived_answered
+  - survived_ignored
+
+fuzz:
+  seed: 0x5eed
+  targets: [SIPRequest]
+  strategy: field
+  rate: 1.0
+  budget: 300
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_answer
+        actions:
+          - type: send
+            message: SIPRequest
+            message_body: '{"method": "REGISTER", "request_uri": "sip:ims.mnc001.mcc001.3gppnetwork.org", "from": "<sip:001010000000001@ims.mnc001.mcc001.3gppnetwork.org>", "to": "<sip:001010000000001@ims.mnc001.mcc001.3gppnetwork.org>", "contact": ["<sip:001010000000001@127.0.0.1:5070>"], "expires": 600}'
+
+  # An answer the flow does not name (or none: Timer F, 64*T1) ends on the
+  # timeout. Whether the P-CSCF survived is the oracle's call.
+  wait_answer:
+    on_timeout:
+      duration: 40s
+      target: survived_ignored
+    transitions:
+      - event: sip.REGISTER.200
+        target: survived_answered
+      - event: sip.REGISTER.400
+        target: survived_answered
+      - event: sip.REGISTER.401
+        target: survived_answered
+      - event: sip.REGISTER.403
+        target: survived_answered
+      - event: sip.REGISTER.405
+        target: survived_answered
+      - event: sip.REGISTER.420
+        target: survived_answered
+      - event: sip.REGISTER.481
+        target: survived_answered
+      - event: sip.REGISTER.500
+        target: survived_answered
+      - event: sip.REGISTER.501
+        target: survived_answered
+      - event: sip.REGISTER.505
+        target: survived_answered
+      - event: sip.REGISTER.513
+        target: survived_answered
+      - event: sip.REGISTER.timeout
+        target: survived_ignored
