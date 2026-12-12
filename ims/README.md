@@ -4,6 +4,16 @@ SIP flows for IMS registration (3GPP TS 24.229, TS 33.203): Runik as the UE in
 front of a P-CSCF, Runik as the S-CSCF that authenticates it, and the fuzz
 driver for a P-CSCF's REGISTER parser.
 
+## Requirements
+
+- `rk` v0.3.0 or later, the first release with SIP.
+- The UE flows run without a licence. The S-CSCF flows answer inbound traffic
+  (licence feature `server.mode`) and `fuzz_sip_register` is a fuzz driver;
+  both need a Pro or Enterprise licence, or a trial.
+
+Without one, `rk` stops before the run with exit code 5 and names the
+feature it needs.
+
 ## Registration pairs
 
 Each UE flow has a far end that plays the S-CSCF. Run the UE side against a

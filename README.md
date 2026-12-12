@@ -26,6 +26,8 @@ rk run-flow \
     -trace
 ```
 
+Use `rk` v0.3.0 or later. An older `rk` does not know `protocol: sip` and refuses to load this repository, whichever flow you run. `rk version` prints yours.
+
 `-templates` is required. The loader walks the directory, picks up every `kind: flow` and `kind: suite` YAML, and resolves `-flow` / `-suite` **by the YAML `name:` field**, not by file path. It leaves out directories whose name starts with a dot (`.github/`) and `certifications/`; point `-templates` at `certifications/<pack>` to run a pack.
 
 ```bash
