@@ -13,6 +13,11 @@
 # does not complete ends in `not_registered`; a 403 to the de-registration in
 # `rejected`.
 #
+# Runik sends every REGISTER without IPsec, so the network must accept IMS AKA
+# without it. A network that requires the protected REGISTER of TS 33.203
+# challenges again with 401, the registration does not complete, and this flow
+# fails. See ims/README.md.
+#
 #   rk run-flow -flow ims_ue_deregister -templates . -c <ue-config>.yaml -s <subscribers>.yaml
 
 kind: flow

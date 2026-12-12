@@ -1,6 +1,6 @@
 # IMS AKA, the answer is wrong — Runik is the S-CSCF.
 #
-# 3GPP TS 24.229 §5.4.1.2.2 (the S-CSCF's check of the answer), 3GPP TS
+# 3GPP TS 24.229 §5.4.1.2.3A (a wrong answer to the challenge), 3GPP TS
 # 33.203 §6.1.2 (user authentication failure), RFC 3310.
 #
 # The far end for ims_ue_register_aka_wrong_res. Runik challenges the
@@ -21,7 +21,7 @@ description: "S-CSCF challenges a REGISTER with IMS AKA and refuses a wrong RES 
 detail: |
   The S-CSCF challenges the REGISTER with an AKAv1-MD5 vector, finds that the
   RES in the answer does not match XRES, and answers 403 Forbidden (TS 24.229
-  §5.4.1.2.2; TS 33.203 §6.1.2; RFC 3310). The flow passes when the UE's
+  §5.4.1.2.3A; TS 33.203 §6.1.2; RFC 3310). The flow passes when the UE's
   answer fails verification and is refused.
 category: negative
 type: server

@@ -18,6 +18,11 @@
 # already past `sqn_ms`, so no resynchronisation took place. A 403 ends in
 # `rejected`.
 #
+# Runik sends every REGISTER without IPsec, so the network must accept IMS AKA
+# without it. A network that requires the protected REGISTER of TS 33.203
+# challenges again with 401 instead of answering 200, and this flow fails. See
+# ims/README.md.
+#
 #   rk run-flow -flow ims_ue_register_aka_resync -templates . -c <ue-config>.yaml -s <subscribers>.yaml
 
 kind: flow

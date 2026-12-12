@@ -20,6 +20,11 @@
 # The subscriber must be one the network holds, with its K and OPc: run with
 # `-s` or `-subscriber-seed`. The P-CSCF is the env's SIP peer.
 #
+# Runik sends every REGISTER without IPsec, so the network must accept IMS AKA
+# without it. A network that requires the protected REGISTER of TS 33.203
+# challenges again with 401 instead of answering 200, and this flow fails. See
+# ims/README.md.
+#
 #   rk run-flow -flow ims_ue_register_aka -templates . -c <ue-config>.yaml -s <subscribers>.yaml
 
 kind: flow
