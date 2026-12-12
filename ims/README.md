@@ -42,6 +42,23 @@ the REGISTER's Authorization; by default the IMPI is
 `<IMSI>@ims.mnc<MNC>.mcc<MCC>.3gppnetwork.org` (TS 23.003 §13.3), and a
 subscriber may set its own `impi` and `impu`.
 
+## IMS AKA without IPsec
+
+Runik does not set up the IPsec security associations of TS 33.203: the
+REGISTER that answers the challenge goes out unprotected, like the first one.
+Run the IMS AKA UE flows (`ims_ue_register_aka`, its `_wrong_res` and `_resync`
+variants, and `ims_ue_deregister`) against a network that accepts IMS AKA
+without IPsec.
+
+An S-CSCF that requires the protected REGISTER takes the second one for a new
+registration and challenges it again with 401 (TS 24.229 §5.4.1.2.1). That is
+correct behaviour, and these flows fail against it. For
+`ims_ue_register_aka_wrong_res` it ends in `challenged_again`: the 403 the flow
+claims is what TS 24.229 §5.4.1.2.3A requires for a protected REGISTER with a
+wrong answer.
+
+The digest flows do not depend on IPsec.
+
 ## Runik vs Runik
 
 The two ends are two rk processes, each with its own env. The UE's SIP peer

@@ -1,6 +1,6 @@
 # IMS AKA with a wrong RES — Runik is the UE, the far end a P-CSCF.
 #
-# 3GPP TS 24.229 §5.4.1.2.2 (the S-CSCF's check of the answer), 3GPP TS
+# 3GPP TS 24.229 §5.4.1.2.3A (a wrong answer to the challenge), 3GPP TS
 # 33.203 §6.1.2 (user authentication failure), RFC 3310.
 #
 # The UE registers as in ims_ue_register_aka, but answers the 401 challenge
@@ -12,6 +12,11 @@
 # answer ends in `registered_with_wrong_res`, a second challenge in
 # `challenged_again`; both are final states the assertions count against.
 #
+# Runik sends every REGISTER without IPsec, so the network must accept IMS AKA
+# without it. A network that requires the protected REGISTER of TS 33.203
+# challenges again with 401 (`challenged_again`), which is correct for it and
+# fails this flow. See ims/README.md.
+#
 #   rk run-flow -flow ims_ue_register_aka_wrong_res -templates . -c <ue-config>.yaml -s <subscribers>.yaml
 
 kind: flow
@@ -19,7 +24,7 @@ name: ims_ue_register_aka_wrong_res
 description: "UE answers the IMS AKA challenge with a wrong RES; the network must answer 403 Forbidden"
 detail: |
   The UE sends an initial REGISTER, takes the 401 AKAv1-MD5 challenge and
-  answers with a RES one bit off (TS 24.229 §5.4.1.2.2; TS 33.203 §6.1.2;
+  answers with a RES one bit off (TS 24.229 §5.4.1.2.3A; TS 33.203 §6.1.2;
   RFC 3310). The flow passes when the network refuses the registration with
   403 Forbidden.
 category: negative
