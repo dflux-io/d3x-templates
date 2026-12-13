@@ -10,7 +10,7 @@
 #
 # YAML version of Runik's built-in `ng_setup` flow. Run with:
 #
-#   ./bin/rk run -flow gnb/ng_setup.yaml \
+#   rk run-flow -flow ng_setup -templates . \
 #       -c <config>.yaml -s <subscribers>.yaml -trace
 #
 # Non-UE-associated procedure: UEs running this flow carry RAN UE NGAP ID 0.

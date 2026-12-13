@@ -56,7 +56,9 @@ summarizes what's runnable.
 | OAuth2 enforcement | `oauth_required_mode.yaml`, `bstr_oauth_required_still_public.yaml` |
 | concurrent-request burst N=100 | 4 `conc_*.yaml`, each burst ×100 |
 
-**The env config** (`<config>.yaml`) needs two bindings to the same NRF:
+**The env config** (`<config>.yaml`; its keys are in
+[The environment](https://docs.dflux.io/runik/latest/concepts/environment),
+`sbi` and `rest`) needs two bindings to the same NRF:
 `nrf-peer`, `role: external` on a REST transport for the REST flows, and
 `nrf`, `role: nrf` on an SBI transport for the typed-SBI flows
 `nrf_nfm_register_then_deregister`, `nrf_nfm_register_201_location` and

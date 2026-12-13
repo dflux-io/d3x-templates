@@ -20,7 +20,7 @@
 #
 # YAML mirror of Runik's built-in `registration` flow. Run with:
 #
-#   rk run -flow gnb/registration.yaml \
+#   rk run-flow -flow registration -templates . \
 #       -c <config>.yaml -s <subscribers>.yaml -trace
 #
 # Demonstrates `message_body`: the flow author pre-populates a few fields on

@@ -40,7 +40,9 @@ no answer. The client flows' `final_checks` are count-free (`failed equals 0`,
 ## Runik vs Runik
 
 Diameter is one stack per rk env, so the two ends are two rk processes, each
-with its own env file. Start the responder first; it waits for the peer's CER
+with its own env file: the `diameter` transport in
+[The environment](https://docs.dflux.io/runik/latest/concepts/environment)
+says what each side's file holds. Start the responder first; it waits for the peer's CER
 (`responder.timeout`):
 
 ```bash

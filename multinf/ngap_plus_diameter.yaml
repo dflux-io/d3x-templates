@@ -17,10 +17,9 @@
 #   - SCP in server mode for Diameter ULR/ULA
 # with an env config that declares both peers:
 #
-#   ./bin/rk run \
+#   rk run-flow -flow multinf_ngap_plus_diameter -templates . \
 #       -c <config>.yaml \
 #       -s <subscribers>.yaml \
-#       -flow template/multinf/ngap_plus_diameter.yaml \
 #       -trace
 #
 # The env declares one gNB NF (NGAP client to AMF), one MME NF (Diameter
