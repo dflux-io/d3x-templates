@@ -54,7 +54,7 @@ detail: |
   with no AUTHENTICATION REQUEST in between: the standby rehydrated the UE's
   5GMM and NAS security context from the shared store, and the SMF kept the
   session. Retries every 3 s, 12 times, while the gNB reconnects.
-category: resilience
+category: stability
 type: client
 protocol: ngap
 nf: gnb

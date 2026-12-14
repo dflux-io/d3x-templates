@@ -162,7 +162,6 @@ states:
       - event:
           or:
             - NASDownlinkTransport.AuthenticationReject
-            - NASDownlinkTransport.SecurityModeReject
             - UEContextReleaseCommand
         target: rejected
       # THE ONE ANSWER THAT DISCRIMINATES NOTHING. An NGAP ERROR INDICATION says our message was
@@ -213,7 +212,6 @@ states:
       - event:
           or:
             - NASDownlinkTransport.AuthenticationReject
-            - NASDownlinkTransport.SecurityModeReject
             - UEContextReleaseCommand
         target: rejected
       - event: ErrorIndication
