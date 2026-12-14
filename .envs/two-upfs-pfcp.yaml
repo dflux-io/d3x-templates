@@ -1,0 +1,41 @@
+# rk as an SMF in front of two UPFs, and as both UPFs, in one process. The suite
+# pfcp_two_upfs runs on it as it is.
+#
+#   rk run-suite -suite pfcp_two_upfs -templates . -c envs/two-upfs-pfcp.yaml -gen-subscriber
+#
+# To test your own two UPFs with the flow smf_pfcp_two_upfs, remove upf-internet and
+# upf-ims with their transports, and change the lines marked CHANGE.
+
+nfs:
+  - { name: smf-internet, role: smf, transport: n4-internet }
+  - { name: smf-ims,      role: smf, transport: n4-ims }
+  - { name: upf-internet, role: upf, transport: upf-internet }
+  - { name: upf-ims,      role: upf, transport: upf-ims }
+
+transports:
+  n4-internet:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.1:0"                             # CHANGE: this host's N4 address
+      peer: { addr: "127.0.0.1", port: 8805 }          # CHANGE: the first UPF's N4 address
+      node_id: { type: ipv4, value: "127.0.0.1" }      # CHANGE: the same as local
+  n4-ims:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.1:0"                             # CHANGE: this host's N4 address
+      peer: { addr: "127.0.0.1", port: 8806 }          # CHANGE: the second UPF's N4 address
+      node_id: { type: ipv4, value: "127.0.0.1" }      # CHANGE: the same as local
+  upf-internet:
+    protocol: pfcp
+    pfcp:
+      mode: server
+      local: "127.0.0.1:8805"
+      node_id: { type: ipv4, value: "127.0.0.1" }
+  upf-ims:
+    protocol: pfcp
+    pfcp:
+      mode: server
+      local: "127.0.0.1:8806"
+      node_id: { type: ipv4, value: "127.0.0.1" }

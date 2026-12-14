@@ -1,0 +1,76 @@
+# A REST request with a token that a local program prints, for an API whose tokens
+# come from a tool of your own.
+#
+# `printf` stands in for that program. To use yours, copy the flow and change `argv`.
+# There is no shell: every argument is an element of the list. rk runs no program
+# unless you allow it:
+#
+#   rk run-flow -flow rest_token_from_command -templates . -c envs/external-rest.yaml \
+#       -gen-subscriber -allow-cmd-actions
+#
+# For a token that does not change, the environment can do it without a program: see
+# `auth:` in envs/external-rest.yaml.
+#
+# rest_token_protected_server is the other side, on envs/external-rest-server.yaml.
+
+kind: flow
+name: rest_token_from_command
+description: Client gets a bearer token from a local program and reads a protected resource with it
+category: functional
+type: client
+protocol: rest
+nf: external
+peer_flow: rest_token_protected_server
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_status
+        actions:
+          # It runs before the request goes out, and a non-zero exit fails the UE.
+          - type: cmd
+            argv: [printf, "%s", example-token]
+            timeout: 5s
+            store_stdout: token
+          - type: send
+            message: GetStatus
+            message_body: |
+              {
+                "method": "GET",
+                "url": "/example/status",
+                "headers": { "Authorization": "Bearer {{ue.Params.token}}" }
+              }
+
+  wait_status:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: rest.GetStatus_Answer
+        target: completed
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 200
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: the status was checked
+    metric: checks_total
+    op: equals
+    value: 1
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

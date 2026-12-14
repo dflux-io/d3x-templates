@@ -1,0 +1,72 @@
+# Stepped load on a UDM: the flow carries its own load profile. `rk run-flow` with no
+# load flag runs the steps of the `load:` block in order and stops at the first one
+# that `stop_when` trips on. The last clean step is the knee.
+#
+#   rk run-flow -flow load_nudm_sdm_get_steps -templates . -c envs/peers-sbi.yaml -gen-subscriber
+#
+# Flags replace the keys of the block: -steps 100:30s,200:30s. The suite
+# sbi_load_steps runs the same flow with steps of its own.
+#
+# The rates are a start, not a claim about any UDM. Raise them until the run ends
+# with a knee. A run that finds one passes: the result is the knee.
+
+kind: flow
+name: load_nudm_sdm_get_steps
+description: Stepped SBI load on a UDM (Nudm SDM Get) that looks for the rate it cannot keep up with
+category: load
+type: client
+protocol: sbi
+nf: udm
+peer_flow: sbi_nudm_sdm_get_server
+initial_state: idle
+final_states: [completed, failed]
+
+load:
+  steps:
+    - { rate: 50, duration: 5s }
+    - { rate: 100, duration: 5s }
+    - { rate: 200, duration: 5s }
+  drain: 5s                  # how long the last UEs of a step may take to finish
+  stop_when:
+    success_below: 99.9      # percent of the step's UEs
+    p99_above: 250ms         # or a multiple of the first step: 3x_first
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_response
+        actions:
+          - type: send
+            message: Nudm_SDM_GetSubscriptionData
+            peer: udm-peer
+
+  wait_response:
+    on_timeout:
+      duration: 2s
+      target: failed
+    transitions:
+      # An error is an answer too, and a fast one. Without this check a UDM that
+      # refuses everything would look like the fastest.
+      - event: sbi.Nudm_SDM_GetSubscriptionData_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# No check on failed UEs: how many may fail is what stop_when says.
+final_checks:
+  - name: the status was checked
+    metric: checks_total
+    op: greater_or_equal
+    value: 1
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1

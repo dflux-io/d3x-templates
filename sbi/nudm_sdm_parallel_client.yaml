@@ -1,0 +1,64 @@
+# Two requests at once: rk is an AMF that asks a UDM for the access and mobility data
+# of a subscriber and for data that many subscribers share (3GPP TS 29.503 §5.2.2.2).
+#
+# The shared data id is an example: a real UDM needs one that it has.
+#
+# The two answers may come in either order. `event: {and: [...]}` waits for both, in
+# one state: a transition, also one to the same state, forgets the part that has
+# arrived. The actions read the answer that came last, so this flow checks the two
+# statuses in final_checks.
+#
+#   rk run-flow -flow sbi_nudm_sdm_parallel_server -templates . -c envs/udm-sbi-server.yaml -gen-subscriber &
+#   rk run-flow -flow sbi_nudm_sdm_parallel_client -templates . -c envs/peers-sbi.yaml -gen-subscriber
+
+kind: flow
+name: sbi_nudm_sdm_parallel_client
+description: AMF asks a UDM for a subscriber's data and for shared data at once, and waits for both answers
+category: functional
+type: client
+protocol: sbi
+nf: udm
+peer_flow: sbi_nudm_sdm_parallel_server
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_both
+        actions:
+          - type: send
+            message: Nudm_SDM_GetSubscriptionData
+            peer: udm-peer
+          - type: send
+            message: SBI_Request
+            peer: udm-peer
+            message_body: |
+              {"method": "GET", "path": "/nudm-sdm/v2/shared-data",
+               "query": {"shared-data-ids": "90170-example"}}
+
+  wait_both:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event:
+          and:
+            - sbi.Nudm_SDM_GetSubscriptionData_Answer
+            - sbi.SBI_Request_Answer
+        target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: both answers were a 200
+    metric: msg_types.rx.sbi.status_200
+    op: equals
+    value: 2

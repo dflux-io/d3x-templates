@@ -1,0 +1,42 @@
+# S6a, an HSS that knows no subscriber (3GPP TS 29.272 §7.4.3.1). It refuses every AIR
+# with Experimental-Result-Code 5001 and ends after 5 s without one. The MME side is
+# diameter_s6a_mme_air_user_unknown, which says how to run the two.
+
+kind: flow
+name: diameter_s6a_hss_user_unknown_responder
+description: HSS refuses every S6a AIR as an unknown subscriber (Experimental-Result-Code 5001)
+category: negative
+type: server
+protocol: diameter
+nf: hss
+peer_flow: diameter_s6a_mme_air_user_unknown
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 5s
+      target: completed
+    transitions:
+      - event: AIR
+        target: waiting
+        actions:
+          # Named after the ULA, but it answers the request that arrived: here it
+          # is an AIA.
+          - type: send
+            message: ULAUserUnknown
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: at least one AIR arrived
+    metric: rx_events.AIR
+    op: greater_or_equal
+    value: 1
+  - name: no UE ended in failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0

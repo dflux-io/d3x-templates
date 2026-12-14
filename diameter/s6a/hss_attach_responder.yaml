@@ -1,0 +1,62 @@
+# The S6a half of an LTE attach, the HSS side (3GPP TS 29.272 §5.2.3.1 and
+# §5.2.1.1). It answers from its subscribers: an AIR with a vector computed from the
+# subscriber's K and OPc, a ULR with Subscription-Data. An IMSI it does not have is
+# refused with 5001. So the run needs subscribers, the same as the MME's. With
+# -subscriber-seed give -subscriber-count too, or every IMSI is known.
+#
+# It ends after 5 s without a message. The MME side is diameter_s6a_mme_attach,
+# which says how to run the two.
+
+kind: flow
+name: diameter_s6a_hss_attach_responder
+description: HSS answers an AIR with a real authentication vector and a ULR with subscription data
+category: functional
+type: server
+protocol: diameter
+nf: hss
+peer_flow: diameter_s6a_mme_attach
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 5s
+      target: completed
+    transitions:
+      - event: AIR
+        target: waiting
+        actions:
+          - type: send
+            message: AIA
+            params:
+              vectors: true
+      - event: ULR
+        target: waiting
+        actions:
+          - type: send
+            message: ULA
+            params:
+              subscription_data: true
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: at least one AIR arrived
+    metric: rx_events.AIR
+    op: greater_or_equal
+    value: 1
+  - name: at least one ULR arrived
+    metric: rx_events.ULR
+    op: greater_or_equal
+    value: 1
+  - name: at least one AIA was sent
+    metric: msg_types.tx.diameter.AIA
+    op: greater_or_equal
+    value: 1
+  - name: at least one ULA was sent
+    metric: msg_types.tx.diameter.ULA
+    op: greater_or_equal
+    value: 1

@@ -1,0 +1,95 @@
+# The S6a half of an LTE attach: rk is the MME (3GPP TS 29.272 §5.2.3.1 and
+# §5.2.1.1). It asks for an authentication vector and checks it as the USIM would,
+# with the subscriber's own K and OPc. Then it registers the UE and reads the
+# subscription.
+#
+# The keys have to be those the HSS has: give a real HSS's subscribers with -s.
+# With diameter_s6a_hss_attach_responder as the HSS, give both sides the same seed
+# and count:
+#
+#   rk run-flow -flow diameter_s6a_hss_attach_responder -templates . -c envs/hss-diameter.yaml -subscriber-seed 1 -subscriber-count 100 &
+#   rk run-flow -flow diameter_s6a_mme_attach -templates . -c envs/mme-diameter.yaml -subscriber-seed 1 -subscriber-count 100
+
+kind: flow
+name: diameter_s6a_mme_attach
+description: MME gets a vector from the HSS and verifies it, then updates the location and reads the subscription data
+category: functional
+type: client
+protocol: diameter
+nf: mme
+peer_flow: diameter_s6a_hss_attach_responder
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_vector
+        actions:
+          - type: send
+            message: AIR
+
+  wait_vector:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: AIA
+        target: wait_subscription
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+          # rk computes the E-UTRAN vector again from the UE's K and OPc. Any
+          # value but ok names the part that is wrong.
+          - type: check
+            field: vars.s6a_vectors
+            op: equals
+            expected: ok
+          - type: send
+            message: ULR
+
+  wait_subscription:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: ULA
+        target: completed
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+          # Without a default APN the MME cannot set up the default bearer.
+          - type: check
+            field: Subscription-Data.APN-Configuration-Profile.APN-Configuration.Service-Selection
+            op: not_empty
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: no UE ended in failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: an AIA arrived
+    metric: rx_events.AIA
+    op: greater_or_equal
+    value: 1
+  - name: a ULA arrived
+    metric: rx_events.ULA
+    op: greater_or_equal
+    value: 1
+  - name: every vector was right and every ULA carried an APN
+    metric: checks_failed
+    op: equals
+    value: 0

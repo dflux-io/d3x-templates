@@ -1,0 +1,76 @@
+# The UDM side of sbi_nudm_sdm_parallel_client, which says how to run the two. It
+# answers one request for access and mobility data and one for shared data, in any
+# order, and then ends.
+
+kind: flow
+name: sbi_nudm_sdm_parallel_server
+description: UDM answers one request for access and mobility data and one for shared data
+category: functional
+type: server
+protocol: sbi
+nf: udm
+peer_flow: sbi_nudm_sdm_parallel_client
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    transitions:
+      - event: sbi.Nudm_SDM_GetSubscriptionData
+        target: wait_shared
+        actions:
+          - type: send
+            message: Nudm_SDM_GetSubscriptionData_Answer
+            message_body: |
+              {"status": 200, "body": {"subscribedUeAmbr": {"uplink": "1 Gbps", "downlink": "2 Gbps"}}}
+      - event: sbi.GET./nudm-sdm/v2/shared-data
+        target: wait_subscriber
+        actions:
+          - type: send
+            message: SBI_Request_Answer
+            message_body: |
+              {"status": 200, "body": [{"sharedDataId": "90170-example"}]}
+
+  wait_shared:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: sbi.GET./nudm-sdm/v2/shared-data
+        target: completed
+        actions:
+          - type: send
+            message: SBI_Request_Answer
+            message_body: |
+              {"status": 200, "body": [{"sharedDataId": "90170-example"}]}
+
+  wait_subscriber:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: sbi.Nudm_SDM_GetSubscriptionData
+        target: completed
+        actions:
+          - type: send
+            message: Nudm_SDM_GetSubscriptionData_Answer
+            message_body: |
+              {"status": 200, "body": {"subscribedUeAmbr": {"uplink": "1 Gbps", "downlink": "2 Gbps"}}}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: one request for the subscriber's data arrived
+    metric: rx_events.sbi.Nudm_SDM_GetSubscriptionData
+    op: equals
+    value: 1
+  - name: one request for shared data arrived
+    metric: rx_events.sbi.GET./nudm-sdm/v2/shared-data
+    op: equals
+    value: 1

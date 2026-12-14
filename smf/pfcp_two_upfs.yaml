@@ -1,0 +1,159 @@
+# One SMF and two UPFs: a session to each, as an SMF has when a UE uses two data
+# networks that different UPFs serve. rk is the SMF (3GPP TS 29.244 §6.2.6 and §6.3.2).
+#
+# A PFCP send goes out on the N4 of the NF the flow plays. This flow plays two, one
+# in front of each UPF, so `nf:` on each send says which. The names are those of
+# envs/two-upfs-pfcp.yaml.
+#
+# Against two UPFs, change their addresses in that file. With rk on every end, the
+# suite pfcp_two_upfs runs it with upf_pfcp_bound_internet and upf_pfcp_bound_ims.
+
+kind: flow
+name: smf_pfcp_two_upfs
+description: SMF sets up a PFCP association and a session on each of two UPFs
+category: functional
+type: client
+protocol: pfcp
+nf: smf
+peer_flow: upf_pfcp_bound_internet
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_assoc_internet
+        actions:
+          - type: send
+            message: PFCPAssociationSetupRequest
+            nf: smf-internet
+
+  wait_assoc_internet:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationSetupResponse
+        target: wait_session_internet
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            nf: smf-internet
+            message_body: |
+              {
+                "create_pdr": [
+                  { "pdr_id": {"value": 1}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 1, "local_f_teid": {"ch": true, "v4": true},
+                             "network_instance": {"value": "internet"} },
+                    "outer_header_removal": {"description": 1},
+                    "far_id": {"value": 1} },
+                  { "pdr_id": {"value": 2}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 2, "network_instance": {"value": "internet"},
+                             "ue_ip_address": {"v4": true, "sd": true, "ipv4_address": "{{$b64_ipv4 \"10.45.0.2\"}}"} },
+                    "far_id": {"value": 2} }
+                ],
+                "create_far": [
+                  { "far_id": {"value": 1}, "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2,
+                                               "network_instance": {"value": "internet"} } },
+                  { "far_id": {"value": 2}, "apply_action": {"flags": 4} }
+                ],
+                "pdn_type": {"value": 1}
+              }
+
+  wait_session_internet:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: wait_assoc_ims
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: send
+            message: PFCPAssociationSetupRequest
+            nf: smf-ims
+
+  wait_assoc_ims:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationSetupResponse
+        target: wait_session_ims
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            nf: smf-ims
+            message_body: |
+              {
+                "create_pdr": [
+                  { "pdr_id": {"value": 1}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 1, "local_f_teid": {"ch": true, "v4": true},
+                             "network_instance": {"value": "ims"} },
+                    "outer_header_removal": {"description": 1},
+                    "far_id": {"value": 1} },
+                  { "pdr_id": {"value": 2}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 2, "network_instance": {"value": "ims"},
+                             "ue_ip_address": {"v4": true, "sd": true, "ipv4_address": "{{$b64_ipv4 \"10.46.0.2\"}}"} },
+                    "far_id": {"value": 2} }
+                ],
+                "create_far": [
+                  { "far_id": {"value": 1}, "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2,
+                                               "network_instance": {"value": "ims"} } },
+                  { "far_id": {"value": 2}, "apply_action": {"flags": 4} }
+                ],
+                "pdn_type": {"value": 1}
+              }
+
+  wait_session_ims:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: completed
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: two associations were accepted
+    metric: rx_events.pfcp.PFCPAssociationSetupResponse
+    op: equals
+    value: 2
+  - name: two sessions were accepted
+    metric: rx_events.pfcp.PFCPSessionEstablishmentResponse
+    op: equals
+    value: 2
+  - name: all 4 causes were checked
+    metric: checks_total
+    op: equals
+    value: 4
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

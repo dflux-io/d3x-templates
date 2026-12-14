@@ -1,0 +1,47 @@
+# S6a Purge-UE, the HSS side (3GPP TS 29.272 §5.2.1.3). It accepts every PUR and
+# ends after 5 s without one. The MME side is diameter_s6a_mme_pur, which says how
+# to run the two.
+
+kind: flow
+name: diameter_s6a_hss_pur_responder
+description: HSS accepts every S6a PUR with a PUA (Result-Code 2001)
+category: functional
+type: server
+protocol: diameter
+nf: hss
+peer_flow: diameter_s6a_mme_pur
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 5s
+      target: completed
+    transitions:
+      - event: PUR
+        target: waiting
+        actions:
+          - type: check
+            field: User-Name
+            op: exists
+          - type: send
+            message: PUA
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: at least one PUR arrived
+    metric: rx_events.PUR
+    op: greater_or_equal
+    value: 1
+  - name: at least one PUA was sent
+    metric: msg_types.tx.diameter.PUA
+    op: greater_or_equal
+    value: 1
+  - name: every PUR carried User-Name
+    metric: checks_failed
+    op: equals
+    value: 0
