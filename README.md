@@ -13,8 +13,8 @@ A flow succeeded **if and only if** Runik says so: the FSM reached a state the t
 ## Quick start
 
 ```bash
-git clone git@github.com:dflux-io/d3x-templates.git
-# Runik binary comes from the d3x suite (rk)
+git clone https://github.com/dflux-io/d3x-templates.git
+# Install rk: https://docs.dflux.io/runik/latest/get-started/install
 
 rk lint -templates ./d3x-templates
 
@@ -25,6 +25,8 @@ rk run-flow \
     -s subscribers.yaml \
     -trace
 ```
+
+`lab.yaml` is your [environment](https://docs.dflux.io/runik/latest/concepts/environment) (the NFs `rk` plays and where the core is) and `subscribers.yaml` your [subscribers](https://docs.dflux.io/runik/latest/concepts/subscribers). The [quickstart](https://docs.dflux.io/runik/latest/get-started/quickstart) shows how to write both.
 
 Use `rk` v0.3.0 or later. An older `rk` does not know `protocol: sip` and refuses to load this repository, whichever flow you run. `rk version` prints yours.
 
@@ -37,6 +39,8 @@ rk run-suite \
     -c lab.yaml \
     -s subscribers.yaml
 ```
+
+`rk run-suite` needs a licence that grants the feature `suites`. Without one `rk` exits 5 and names the feature.
 
 ## Layout
 

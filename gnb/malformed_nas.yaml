@@ -2,7 +2,7 @@
 #
 # YAML version of Runik's built-in `malformed_nas` flow. Run with:
 #
-#   ./bin/rk run -flow gnb/malformed_nas.yaml \
+#   rk run-flow -flow malformed_nas -templates . \
 #       -c <config>.yaml -s <subscribers>.yaml -trace
 #
 # Sends an InitialUEMessage with a garbage NAS PDU to verify the AMF

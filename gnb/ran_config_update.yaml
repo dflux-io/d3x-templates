@@ -2,7 +2,7 @@
 #
 # YAML mirror of Runik's built-in `ran_config_update` flow. Run with:
 #
-#   rk run -flow gnb/ran_config_update.yaml \
+#   rk run-flow -flow ran_config_update -templates . \
 #       -c <config>.yaml -s <subscribers>.yaml -trace
 #
 # Non-UE-associated procedure. Performs NG Setup first, then sends a
