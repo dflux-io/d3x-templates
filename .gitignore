@@ -1,3 +1,5 @@
 .DS_Store
 *.swp
 *~
+# What a fuzz run writes (-fuzz-out)
+/fuzz-runs/

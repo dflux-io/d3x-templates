@@ -1,0 +1,60 @@
+# rk as a PCRF: it listens, and a PGW (Gx) or an AF (Rx) connects to it
+# (Diameter over SCTP).
+#
+# The other end is a real PGW or AF, or the rk that
+# `rk init env -role pcrf -protocol diameter -peer` writes a file for. Start
+# this side first: it waits up to responder.timeout for a peer to connect.
+#
+#   rk run-flow -flow diameter_gx_pcrf_ccr_responder -templates ./d3x-templates -c pcrf-diameter.yaml -timeout 60s
+
+nfs:
+  - name: pcrf-1
+    role: pcrf
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN; a Diameter NF needs one
+    transport: gx-rx
+
+transports:
+  gx-rx:
+    protocol: diameter
+    diameter:
+      local:                                # rk's own identity, sent in the CEA
+        origin_host: pcrf.epc.example.org   # CHANGE
+        origin_realm: epc.example.org       # CHANGE
+        application_ids: [16777238, 16777236]    # Gx and Rx
+        watchdog_interval: 30s
+        listen:                             # makes rk accept peers
+          transport: sctp                   # sctp, tcp, tls or dtls
+          addr: 127.0.0.1                   # CHANGE: where the PGW and the AF connect
+          port: 3868
+        responder:
+          timeout: 30s
+
+      # With listen set, any peer that completes the capabilities exchange is
+      # accepted. These entries name the ones that are expected; rk does not
+      # connect to them (connection_mode responder), so addr and port only
+      # describe them.
+      peers:
+        - name: pgw-1
+          destination_host: pgw.epc.example.org    # CHANGE: the PGW's Origin-Host
+          destination_realm: epc.example.org       # CHANGE: the PGW's realm
+          transport: sctp
+          addr: 127.0.0.1
+          port: 3868
+          connection_mode: responder
+        - name: af-1
+          destination_host: af.ims.example.org     # CHANGE: the AF's Origin-Host
+          destination_realm: ims.example.org       # CHANGE: the AF's realm
+          transport: sctp
+          addr: 127.0.0.1
+          port: 3868
+          connection_mode: responder
+
+      routes:
+        - realm: epc.example.org            # requests of a flow on this side that go to the PGW
+          application_ids: [16777238]
+          peers:
+            - { name: pgw-1, rating: 10 }
+        - realm: ims.example.org            # and to the AF
+          application_ids: [16777236]
+          peers:
+            - { name: af-1, rating: 10 }

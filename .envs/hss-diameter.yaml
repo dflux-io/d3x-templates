@@ -1,0 +1,48 @@
+# rk as an HSS on S6a: it listens, and an MME connects to it (Diameter over SCTP).
+#
+# The other end is a real MME, or the rk that
+# `rk init env -role hss -protocol diameter -peer` writes a file for. Start
+# this side first: it waits up to responder.timeout for the MME to connect.
+#
+#   rk run-flow -flow diameter_s6a_hss_air_responder -templates ./d3x-templates -c hss-diameter.yaml -timeout 60s
+
+nfs:
+  - name: hss-1
+    role: hss
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN; a Diameter NF needs one
+    transport: s6a
+
+transports:
+  s6a:
+    protocol: diameter
+    diameter:
+      local:                                # rk's own identity, sent in the CEA
+        origin_host: hss.epc.example.org    # CHANGE
+        origin_realm: epc.example.org       # CHANGE
+        application_ids: [16777251]         # S6a
+        watchdog_interval: 30s
+        listen:                             # makes rk accept peers
+          transport: sctp                   # sctp, tcp, tls or dtls
+          addr: 127.0.0.1                   # CHANGE: where the MME connects
+          port: 3868
+        responder:
+          timeout: 30s
+
+      # With listen set, any peer that completes the capabilities exchange is
+      # accepted. This entry names the one that is expected; rk does not
+      # connect to it (connection_mode responder), so addr and port only
+      # describe it.
+      peers:
+        - name: mme-1
+          destination_host: mme.epc.example.org    # CHANGE: the MME's Origin-Host
+          destination_realm: epc.example.org       # CHANGE: the MME's realm
+          transport: sctp
+          addr: 127.0.0.1
+          port: 3868
+          connection_mode: responder
+
+      routes:
+        - realm: epc.example.org            # CHANGE: the same realm as the peer's
+          application_ids: [16777251]
+          peers:
+            - { name: mme-1, rating: 10 }

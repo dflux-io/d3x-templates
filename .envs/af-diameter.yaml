@@ -1,0 +1,41 @@
+# rk as an AF on Rx, in front of a PCRF (Diameter over SCTP).
+#
+# For your own PCRF, change the lines marked CHANGE.
+#
+#   rk run-flow -flow diameter_rx_aar_aaa_success -templates ./d3x-templates -c af-diameter.yaml -subscriber-seed 1
+#
+# The other end that `rk init env -role af -protocol diameter -peer` writes is
+# rk as the PCRF. It accepts the connection and advertises Rx, and the flow it
+# runs answers. The PCRF flows of d3x-templates answer Gx, so one that answers
+# an AAR is a flow of your own.
+
+nfs:
+  - name: af-1
+    role: af
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN; a Diameter NF needs one
+    transport: rx
+
+transports:
+  rx:
+    protocol: diameter
+    diameter:
+      local:                                # rk's own identity, sent in the CER
+        origin_host: af.ims.example.org     # CHANGE
+        origin_realm: ims.example.org       # CHANGE
+        application_ids: [16777236]         # Rx
+        watchdog_interval: 30s
+
+      peers:
+        - name: pcrf-1                      # routes refer to the peer by this
+          destination_host: pcrf.epc.example.org   # CHANGE: the PCRF's Origin-Host
+          destination_realm: epc.example.org       # CHANGE: the PCRF's realm
+          transport: sctp                   # or tcp
+          addr: 127.0.0.1                   # CHANGE: the PCRF's address
+          port: 3868
+          connection_mode: initiator        # rk connects to the peer
+
+      routes:                               # where a request goes, by realm and application
+        - realm: epc.example.org            # CHANGE: the same realm as the peer's
+          application_ids: [16777236]
+          peers:
+            - { name: pcrf-1, rating: 10 }

@@ -1,0 +1,26 @@
+# rk on both ends of N4 in one process: the UPF sends the first request, the
+# SMF listens (PFCP over UDP). No network function is needed.
+#
+#   rk run-suite -suite pfcp_loopback_upf_dials -templates . -c envs/upf-dials-pfcp.yaml
+#
+# The suite where the SMF sends first is pfcp_loopback_smf_dials, on smf-dials-pfcp.yaml.
+# To test a real SMF, or a real UPF, use smf-pfcp.yaml or upf-pfcp.yaml.
+
+nfs:
+  - { name: upf-1, role: upf, transport: n4-upf }
+  - { name: smf-1, role: smf, transport: n4-smf }
+
+transports:
+  n4-upf:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.1:0"                  # port 0 picks a free one
+      peer: { addr: "127.0.0.1", port: 8805 }
+      node_id: { type: ipv4, value: "127.0.0.1" }
+  n4-smf:
+    protocol: pfcp
+    pfcp:
+      mode: server
+      local: "127.0.0.1:8805"
+      node_id: { type: ipv4, value: "127.0.0.1" }

@@ -10,6 +10,7 @@ category: functional
 type: client
 protocol: sbi
 nf: udm
+peer_flow: sbi_nudm_sdm_get_server
 
 initial_state: idle
 final_states:

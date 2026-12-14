@@ -13,9 +13,9 @@
 # first; it waits for the MME's CER (responder.timeout in the env):
 #
 #   rk run-flow -flow diameter_s6a_hss_air_responder -templates . \
-#       -c <hss-config>.yaml -timeout 60s
+#       -c envs/hss-diameter.yaml -timeout 60s
 #   rk run-flow -flow diameter_s6a_mme_air -templates . \
-#       -c <mme-config>.yaml -subscriber-seed 1
+#       -c envs/mme-diameter.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_s6a_hss_air_responder
@@ -24,6 +24,7 @@ category: functional
 type: server
 protocol: diameter
 nf: hss
+peer_flow: diameter_s6a_mme_air
 initial_state: waiting
 final_states: [completed, failed]
 

@@ -1,0 +1,19 @@
+# rk on both ends of an SBI service in one process: a UDM that answers, and the
+# consumer that calls it. No network function is needed. It shows how much load
+# this host can make before you read a number as a fact about a real UDM.
+#
+#   rk run-suite -suite sbi_load_baseline -templates . -c envs/udm-loopback-sbi.yaml -gen-subscriber
+
+nfs:
+  - { name: udm-peer, role: udm, transport: client }    # the flows say peer: udm-peer
+  - { name: udm-1,    role: udm, transport: server }    # a server flow with nf: udm answers on it
+
+transports:
+  client:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8080"
+  server:
+    protocol: sbi
+    sbi:
+      listen: { addr: "127.0.0.1", port: 8080 }

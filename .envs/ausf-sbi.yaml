@@ -1,0 +1,27 @@
+# rk as an SBI consumer: it calls the AUSF under test over HTTP/2.
+#
+# An SBI environment names the NF that is called, not the one that calls: the
+# role is the NF's, and base_url is where it is. For your own NF, change the
+# lines marked CHANGE.
+#
+#   rk validate -flow <flow> -templates ./d3x-templates -c ausf-sbi.yaml
+#   rk run-flow -flow <flow> -templates ./d3x-templates -c ausf-sbi.yaml -gen-subscriber
+#
+# The other end, rk serving the AUSF itself on the same address, is what
+# `rk init env -role ausf -protocol sbi -peer` writes.
+
+nfs:
+  # A send reaches this NF by its name: `peer: ausf` in the flow. Most flows
+  # of d3x-templates name the NF by its role; a flow that says another name,
+  # such as `peer: ausf-peer`, needs the NF named so.
+  - name: ausf
+    role: ausf
+    transport: sbi
+
+transports:
+  sbi:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8080"     # CHANGE: the NF's address; http is cleartext HTTP/2 (h2c)
+      # For https, verify the NF's certificate with a CA file:
+      #   tls: { ca_file: ca.pem }

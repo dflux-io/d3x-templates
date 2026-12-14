@@ -16,7 +16,7 @@
 #
 # The subscribers file gives each subscriber its `sip_password`.
 #
-#   rk run-flow -flow ims_ue_register_digest -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow ims_ue_register_digest -templates . -c envs/ue-sip.yaml -s envs/subscribers.yaml
 
 kind: flow
 name: ims_ue_register_digest
@@ -30,6 +30,7 @@ category: functional
 type: client
 protocol: sip
 nf: ue
+peer_flow: ims_scscf_register_digest
 dut: pcscf
 
 initial_state: idle

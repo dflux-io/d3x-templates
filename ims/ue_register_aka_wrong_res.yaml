@@ -17,7 +17,7 @@
 # challenges again with 401 (`challenged_again`), which is correct for it and
 # fails this flow. See ims/README.md.
 #
-#   rk run-flow -flow ims_ue_register_aka_wrong_res -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow ims_ue_register_aka_wrong_res -templates . -c envs/ue-sip.yaml -s envs/subscribers.yaml
 
 kind: flow
 name: ims_ue_register_aka_wrong_res
@@ -31,6 +31,7 @@ category: negative
 type: client
 protocol: sip
 nf: ue
+peer_flow: ims_scscf_register_aka_wrong_res
 dut: pcscf
 
 initial_state: idle

@@ -40,24 +40,24 @@ no answer. The client flows' `final_checks` are count-free (`failed equals 0`,
 ## Runik vs Runik
 
 Diameter is one stack per rk env, so the two ends are two rk processes, each
-with its own env file: the `diameter` transport in
-[The environment](https://docs.dflux.io/runik/latest/concepts/environment)
-says what each side's file holds. Start the responder first; it waits for the peer's CER
+with its own environment from [`envs/`](../.envs): the files fit each other as they
+are. They use SCTP; on a host without it, change `transport: sctp` to `tcp` on
+both sides. Start the responder first; it waits for the peer's CER
 (`responder.timeout`):
 
 ```bash
 # HSS (pick the responder for the exchange), then the MME
 rk run-flow -flow diameter_s6a_hss_air_responder -templates . \
-    -c <hss-config>.yaml -timeout 60s &
+    -c envs/hss-diameter.yaml -timeout 60s &
 rk run-flow -flow diameter_s6a_mme_air -templates . \
-    -c <mme-config>.yaml \
+    -c envs/mme-diameter.yaml \
     -subscriber-seed 1 -repetitions 1000 -rate 200
 
 # PCRF, then the PGW
 rk run-flow -flow diameter_gx_pcrf_ccr_responder -templates . \
-    -c <pcrf-config>.yaml -timeout 60s &
+    -c envs/pcrf-diameter.yaml -timeout 60s &
 rk run-flow -flow diameter_gx_pgw_ccr_session -templates . \
-    -c <pgw-config>.yaml \
+    -c envs/pgw-diameter.yaml \
     -subscriber-seed 1 -repetitions 1000 -rate 200
 ```
 

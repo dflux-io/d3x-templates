@@ -8,6 +8,7 @@ category: functional
 type: client
 protocol: sbi
 nf: ausf
+peer_flow: sbi_nausf_authenticate_server
 
 initial_state: idle
 final_states:

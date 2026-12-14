@@ -10,6 +10,7 @@ category: functional
 type: client
 protocol: pfcp
 nf: smf
+peer_flow: pfcp_sm_setup_server
 
 initial_state: idle
 final_states:

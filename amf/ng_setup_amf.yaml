@@ -25,6 +25,7 @@ category: functional
 type: server
 protocol: ngap
 nf: amf
+peer_flow: ng_setup
 initial_state: idle
 final_states:
   - answered

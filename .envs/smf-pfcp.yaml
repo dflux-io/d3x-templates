@@ -1,0 +1,30 @@
+# rk as an SMF on N4, in front of a UPF (PFCP over UDP).
+#
+# The addresses are loopback, so this file runs as it is against the other
+# end, which `rk init env -role smf -protocol pfcp -peer` writes. For your own
+# UPF, change the lines marked CHANGE.
+#
+#   rk run-flow -flow smf_pfcp_association_setup -templates ./d3x-templates -c smf-pfcp.yaml -gen-subscriber
+#
+# N4 carries no subscriber identity, but every UE of a run has a subscriber:
+# -gen-subscriber makes them up.
+# To send user-plane traffic through the UPF as well, use the file of
+# `rk init env -role gnb -protocol gtpu`.
+
+nfs:
+  - name: smf-1
+    role: smf
+    transport: n4
+
+transports:
+  n4:
+    protocol: pfcp
+    pfcp:
+      mode: client                          # rk sends the first request
+      local: "127.0.0.1:0"                  # CHANGE: this host's N4 address; port 0 picks a free one
+      peer:
+        addr: "127.0.0.1"                   # CHANGE: the UPF's N4 address
+        port: 8805
+      node_id:                              # rk's own Node ID, sent in Association Setup
+        type: ipv4                          # ipv4, ipv6 or fqdn
+        value: "127.0.0.1"                  # CHANGE

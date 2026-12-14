@@ -12,7 +12,7 @@
 # the challenge ends in `rejected`; a UE that stays registered times out to
 # `failed`.
 #
-#   rk run-flow -flow ims_scscf_deregister -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow ims_scscf_deregister -templates . -c envs/scscf-sip.yaml -s envs/subscribers.yaml
 
 kind: flow
 name: ims_scscf_deregister
@@ -26,6 +26,7 @@ category: lifecycle
 type: server
 protocol: sip
 nf: scscf
+peer_flow: ims_ue_deregister
 
 initial_state: idle
 final_states: [deregistered, rejected, failed]
