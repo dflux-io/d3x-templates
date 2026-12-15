@@ -43,6 +43,10 @@ final_checks:
     metric: final_state_counts.completed
     op: equals
     value: 1
+  - name: one GetStatus answer was sent
+    metric: msg_types.tx.rest.GetStatus_Answer
+    op: equals
+    value: 1
   - name: the token was checked
     metric: checks_total
     op: equals
