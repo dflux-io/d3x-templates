@@ -14,6 +14,7 @@
 kind: flow
 name: nrf_oauth_token_expired
 description: Token exp claim is future at issue, past after the 30s window.
+category: functional
 type: client
 protocol: rest
 nf: external

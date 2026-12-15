@@ -28,7 +28,6 @@ states:
     on_timeout: { duration: 10s, target: tolerated }
     transitions:
       - { event: NASDownlinkTransport.AuthenticationReject, target: rejected }
-      - { event: NASDownlinkTransport.SecurityModeReject, target: rejected }
       - { event: NASDownlinkTransport.RegistrationReject, target: rejected }
       - { event: NASDownlinkTransport.5GMMStatus, target: rejected }
       - { event: NASDownlinkTransport.AuthenticationRequest, target: rejected }

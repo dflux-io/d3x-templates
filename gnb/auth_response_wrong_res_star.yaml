@@ -28,7 +28,6 @@ states:
     on_timeout: { duration: 10s, target: tolerated }
     transitions:
       - { event: NASDownlinkTransport.AuthenticationReject, target: rejected }
-      - { event: NASDownlinkTransport.SecurityModeReject, target: rejected }
       - { event: NASDownlinkTransport.RegistrationReject, target: rejected }
       - { event: NASDownlinkTransport.5GMMStatus, target: rejected }
       - { event: NASDownlinkTransport.AuthenticationRequest, target: rejected }
@@ -43,7 +42,7 @@ any_state_transitions:
 # THE CLAIM (negative, expected terminal `rejected`): After AuthResponse carrying a deliberately wrong RES*, an AUTHENTICATION REJECT or a
 # UEContextReleaseCommand is observed and no REGISTRATION ACCEPT is ever sent.
 #
-# `rejected` is the only terminal a MESSAGE can reach: every one of the seven
+# `rejected` is the only terminal a MESSAGE can reach: every one of the six
 # transitions out of wait_reaction targets it, and `tolerated` is reached by the bare 10
 # s timer alone. Silence after a wrong RES* is not the AMF tolerating the forgery, it is
 # an absence we cannot tell from a dead association — and TS 33.501 obliges the AMF to

@@ -14,12 +14,12 @@
 #
 # Expected-correct behavior: the AMF cannot confirm the replayed
 # capabilities, so registration MUST NOT complete. The compliant reaction is to
-# reject/abort — a NASDownlinkTransport.SecurityModeReject, a
-# NASDownlinkTransport.RegistrationReject, or a UEContextReleaseCommand tearing
-# down the context. Crucially, an InitialContextSetupRequest.RegistrationAccept
-# would mean the AMF accepted a bidding-down-vulnerable completion and is a
-# COMPLIANCE FAILURE — that path maps to 'failed'. Success terminal =
-# rejection or release (reg_rejected).
+# reject/abort: a NASDownlinkTransport.RegistrationReject, or a
+# UEContextReleaseCommand tearing down the context. (SECURITY MODE REJECT is not
+# one of them: the UE sends it, TS 24.501 §8.2.27, never the AMF.) Crucially, an
+# InitialContextSetupRequest.RegistrationAccept would mean the AMF accepted a
+# bidding-down-vulnerable completion and is a COMPLIANCE FAILURE: that path maps
+# to 'failed'. Success terminal = rejection or release (reg_rejected).
 
 kind: flow
 name: security_mode_bidding_down
@@ -33,9 +33,8 @@ detail: |
   The replayed initial NAS message is the mechanism that lets the AMF detect a
   bidding-down attack on the UE security capabilities. A spec-compliant AMF
   therefore must NOT complete registration: the correct reactions are
-  SecurityModeReject, RegistrationReject, or a UEContextReleaseCommand. The
-  compliance assertion is that registration is rejected or the context is
-  released. If instead the AMF returns a RegistrationAccept, that is a
+  RegistrationReject or a UEContextReleaseCommand. The compliance assertion is
+  that registration is rejected or the context is released. If instead the AMF returns a RegistrationAccept, that is a
   bidding-down vulnerability and is mapped to the failure terminal.
 category: negative
 finding:
@@ -104,12 +103,11 @@ states:
       duration: 10s
       target: failed
     transitions:
-      # Spec-correct reaction: the AMF refuses to complete registration. Any of a
-      # SecurityModeReject, RegistrationReject, or context release is the success
-      # terminal (the compliance assertion).
+      # Spec-correct reaction: the AMF refuses to complete registration. Either a
+      # RegistrationReject or a context release is the success terminal (the
+      # compliance assertion).
       - event:
           or:
-            - NASDownlinkTransport.SecurityModeReject
             - NASDownlinkTransport.RegistrationReject
             - UEContextReleaseCommand
         target: reg_rejected
