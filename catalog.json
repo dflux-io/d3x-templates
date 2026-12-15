@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 549,
-    "suites": 45
+    "flows": 564,
+    "suites": 47
   },
   "matched": {
-    "flows": 549,
-    "suites": 45
+    "flows": 564,
+    "suites": 47
   },
   "counts": {
     "protocol": {
-      "diameter": 24,
+      "diameter": 31,
       "ngap": 210,
-      "pfcp": 82,
-      "rest": 71,
-      "sbi": 151,
+      "pfcp": 85,
+      "rest": 73,
+      "sbi": 154,
       "sip": 12
     },
     "nf": {
@@ -24,36 +24,36 @@
       "amf": 7,
       "ausf": 29,
       "bsf": 6,
-      "external": 71,
+      "external": 73,
       "gnb": 204,
-      "hss": 2,
-      "mme": 14,
+      "hss": 5,
+      "mme": 17,
       "nrf": 3,
       "nssf": 6,
       "pcf": 19,
       "pcrf": 2,
-      "pgw": 4,
+      "pgw": 5,
       "scscf": 5,
-      "smf": 83,
-      "udm": 55,
+      "smf": 84,
+      "udm": 58,
       "udr": 4,
       "ue": 7,
-      "upf": 28
+      "upf": 30
     },
     "type": {
-      "client": 502,
-      "server": 47
+      "client": 510,
+      "server": 54
     },
     "category": {
-      "functional": 300,
+      "functional": 311,
       "lifecycle": 3,
-      "load": 3,
-      "negative": 161,
+      "load": 4,
+      "negative": 163,
       "robustness": 16,
-      "stability": 3
+      "stability": 4
     },
     "uses": {
-      "$b64_ipv4": 32,
+      "$b64_ipv4": 33,
       "$b64_u32": 20,
       "$jwt_decode": 1,
       "$n3_teid": 1,
@@ -61,26 +61,32 @@
       "$now_plus": 1,
       "$padding": 3,
       "$uuid": 29,
+      "action_nf": 1,
       "action_protocol": 1,
-      "any_state_transitions": 268,
-      "check": 516,
+      "any_state_transitions": 283,
+      "binding": 2,
+      "check": 526,
+      "cmd": 1,
       "dut": 6,
+      "event_and": 1,
       "event_or": 53,
       "extract": 155,
-      "final_checks": 306,
+      "final_checks": 321,
       "finding": 8,
       "fuzz": 13,
-      "message_body": 408,
+      "hold_state": 1,
+      "load": 1,
+      "message_body": 413,
       "nfs": 1,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 474,
+      "on_timeout": 488,
       "parallel_send": 2,
-      "params": 153,
-      "peer": 249,
-      "peer_flow": 120,
-      "send": 547,
-      "template": 199,
+      "params": 154,
+      "peer": 251,
+      "peer_flow": 135,
+      "send": 562,
+      "template": 201,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -1655,6 +1661,41 @@
       ]
     },
     {
+      "name": "diameter_gx_pgw_session_hold",
+      "file": "diameter/gx/pgw_session_hold.yaml",
+      "description": "PGW opens Gx sessions, holds them open together, then terminates each",
+      "type": "client",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "pgw",
+      "nfs": [
+        "pgw"
+      ],
+      "category": "stability",
+      "peer_flow": "diameter_gx_pcrf_ccr_responder",
+      "send_messages": [
+        "CCRInit",
+        "CCRTerminate"
+      ],
+      "events": [
+        "CCA",
+        "Error",
+        "HoldRelease",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "hold_state",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
+      ]
+    },
+    {
       "name": "diameter_s6a_rx_combined",
       "file": "diameter/multi/s6a_rx_combined.yaml",
       "description": "Multi-app S6a+Rx 4-step echo on one SCTP association",
@@ -1839,6 +1880,70 @@
       ]
     },
     {
+      "name": "diameter_s6a_hss_attach_responder",
+      "file": "diameter/s6a/hss_attach_responder.yaml",
+      "description": "HSS answers an AIR with a real authentication vector and a ULR with subscription data",
+      "type": "server",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "hss",
+      "nfs": [
+        "hss"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_s6a_mme_attach",
+      "send_messages": [
+        "AIA",
+        "ULA"
+      ],
+      "events": [
+        "AIR",
+        "Error",
+        "ULR"
+      ],
+      "uses": [
+        "send",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "params"
+      ]
+    },
+    {
+      "name": "diameter_s6a_hss_pur_responder",
+      "file": "diameter/s6a/hss_pur_responder.yaml",
+      "description": "HSS accepts every S6a PUR with a PUA (Result-Code 2001)",
+      "type": "server",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "hss",
+      "nfs": [
+        "hss"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_s6a_mme_pur",
+      "send_messages": [
+        "PUA"
+      ],
+      "events": [
+        "Error",
+        "PUR"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
+      ]
+    },
+    {
       "name": "diameter_s6a_hss_ulr_responder",
       "file": "diameter/s6a/hss_ulr_responder.yaml",
       "description": "HSS answers every S6a ULR with ULA (Result-Code 2001)",
@@ -1863,6 +1968,36 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
+      ]
+    },
+    {
+      "name": "diameter_s6a_hss_user_unknown_responder",
+      "file": "diameter/s6a/hss_user_unknown_responder.yaml",
+      "description": "HSS refuses every S6a AIR as an unknown subscriber (Experimental-Result-Code 5001)",
+      "type": "server",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "hss",
+      "nfs": [
+        "hss"
+      ],
+      "category": "negative",
+      "peer_flow": "diameter_s6a_mme_air_user_unknown",
+      "send_messages": [
+        "ULAUserUnknown"
+      ],
+      "events": [
+        "AIR",
+        "Error"
+      ],
+      "uses": [
+        "send",
         "final_checks",
         "any_state_transitions",
         "on_timeout",
@@ -1919,6 +2054,104 @@
       "events": [
         "AIA",
         "Error",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
+      ]
+    },
+    {
+      "name": "diameter_s6a_mme_air_user_unknown",
+      "file": "diameter/s6a/mme_air_user_unknown.yaml",
+      "description": "MME asks for vectors of an unknown subscriber and expects an AIA with Experimental-Result-Code 5001",
+      "type": "client",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "mme",
+      "nfs": [
+        "mme"
+      ],
+      "category": "negative",
+      "peer_flow": "diameter_s6a_hss_user_unknown_responder",
+      "send_messages": [
+        "AIR"
+      ],
+      "events": [
+        "AIA",
+        "AIA.5001",
+        "Error",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
+      ]
+    },
+    {
+      "name": "diameter_s6a_mme_attach",
+      "file": "diameter/s6a/mme_attach.yaml",
+      "description": "MME gets a vector from the HSS and verifies it, then updates the location and reads the subscription data",
+      "type": "client",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "mme",
+      "nfs": [
+        "mme"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_s6a_hss_attach_responder",
+      "send_messages": [
+        "AIR",
+        "ULR"
+      ],
+      "events": [
+        "AIA",
+        "Error",
+        "Start",
+        "ULA"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
+      ]
+    },
+    {
+      "name": "diameter_s6a_mme_pur",
+      "file": "diameter/s6a/mme_pur.yaml",
+      "description": "MME tells the HSS that it deleted a UE (S6a PUR) and expects a PUA with Result-Code 2001",
+      "type": "client",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "mme",
+      "nfs": [
+        "mme"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_s6a_hss_pur_responder",
+      "send_messages": [
+        "PUR"
+      ],
+      "events": [
+        "Error",
+        "PUA",
         "Start"
       ],
       "uses": [
@@ -14973,6 +15206,72 @@
       ]
     },
     {
+      "name": "rest_token_from_command",
+      "file": "rest/token_from_command_client.yaml",
+      "description": "Client gets a bearer token from a local program and reads a protected resource with it",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "rest_token_protected_server",
+      "send_messages": [
+        "GetStatus"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "rest.GetStatus_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "cmd",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
+      ]
+    },
+    {
+      "name": "rest_token_protected_server",
+      "file": "rest/token_protected_server.yaml",
+      "description": "Mock API that checks the bearer token of one GET /example/status and answers 200",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "rest_token_from_command",
+      "send_messages": [
+        "GetStatus_Answer"
+      ],
+      "events": [
+        "Error",
+        "rest.GET./example/status"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "peer_flow",
+        "message_body"
+      ]
+    },
+    {
       "name": "upf_metrics_qers_active",
       "file": "rest/upf_metrics_qers_active.yaml",
       "description": "Assert the UPF reports upf_qers_active 1 after one establish-with-QER",
@@ -15230,6 +15529,43 @@
       ]
     },
     {
+      "name": "load_nudm_sdm_get_steps",
+      "file": "sbi/load_nudm_sdm_get_steps.yaml",
+      "description": "Stepped SBI load on a UDM (Nudm SDM Get) that looks for the rate it cannot keep up with",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "load",
+      "peer_flow": "sbi_nudm_sdm_get_server",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nudm_SDM_GetSubscriptionData_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "load",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "peer"
+      ],
+      "suites": [
+        "sbi_load_steps"
+      ]
+    },
+    {
       "name": "sbi_nausf_authenticate_client",
       "file": "sbi/nausf_authenticate_client.yaml",
       "description": "Client POST against AUSF Nausf_UEAuthentication_Authenticate",
@@ -15316,6 +15652,9 @@
         "on_timeout",
         "peer_flow",
         "peer"
+      ],
+      "suites": [
+        "sbi_load_steps"
       ]
     },
     {
@@ -15347,6 +15686,74 @@
       ],
       "suites": [
         "sbi_load_baseline"
+      ]
+    },
+    {
+      "name": "sbi_nudm_sdm_parallel_client",
+      "file": "sbi/nudm_sdm_parallel_client.yaml",
+      "description": "AMF asks a UDM for a subscriber's data and for shared data at once, and waits for both answers",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "sbi_nudm_sdm_parallel_server",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData",
+        "SBI_Request"
+      ],
+      "events": [
+        "AND(sbi.Nudm_SDM_GetSubscriptionData_Answer, sbi.SBI_Request_Answer)",
+        "Error",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "event_and",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "sbi_nudm_sdm_parallel_server",
+      "file": "sbi/nudm_sdm_parallel_server.yaml",
+      "description": "UDM answers one request for access and mobility data and one for shared data",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "sbi_nudm_sdm_parallel_client",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData_Answer",
+        "SBI_Request_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.GET./nudm-sdm/v2/shared-data",
+        "sbi.Nudm_SDM_GetSubscriptionData"
+      ],
+      "uses": [
+        "send",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
       ]
     },
     {
@@ -18330,6 +18737,47 @@
       ]
     },
     {
+      "name": "smf_pfcp_two_upfs",
+      "file": "smf/pfcp_two_upfs.yaml",
+      "description": "SMF sets up a PFCP association and a session on each of two UPFs",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "peer_flow": "upf_pfcp_bound_internet",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "action_nf",
+        "template",
+        "$b64_ipv4"
+      ],
+      "suites": [
+        "pfcp_two_upfs"
+      ]
+    },
+    {
       "name": "smf_pfcp_urr_query",
       "file": "smf/pfcp_urr_query.yaml",
       "description": "SMF asks the UPF for a session's usage now (Query URR) and reads the Usage Report in the answer",
@@ -20164,6 +20612,80 @@
       ],
       "suites": [
         "pfcp_loopback_upf_dials"
+      ]
+    },
+    {
+      "name": "upf_pfcp_bound_ims",
+      "file": "upf/pfcp_bound_ims.yaml",
+      "description": "UPF of the data network ims accepts one association and one session for it",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_two_upfs",
+      "send_messages": [
+        "PFCPAssociationSetupResponse",
+        "PFCPSessionEstablishmentResponse"
+      ],
+      "events": [
+        "Error",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPSessionEstablishmentRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "binding"
+      ],
+      "suites": [
+        "pfcp_two_upfs"
+      ]
+    },
+    {
+      "name": "upf_pfcp_bound_internet",
+      "file": "upf/pfcp_bound_internet.yaml",
+      "description": "UPF of the data network internet accepts one association and one session for it",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_two_upfs",
+      "send_messages": [
+        "PFCPAssociationSetupResponse",
+        "PFCPSessionEstablishmentResponse"
+      ],
+      "events": [
+        "Error",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPSessionEstablishmentRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "binding"
+      ],
+      "suites": [
+        "pfcp_two_upfs"
       ]
     },
     {
@@ -23021,6 +23543,26 @@
       ]
     },
     {
+      "name": "pfcp_two_upfs",
+      "file": "suites/pfcp_two_upfs.yaml",
+      "description": "An SMF with a session on each of two UPFs, every end played by rk",
+      "steps": [
+        {
+          "name": "a_session_on_each",
+          "flow": "smf_pfcp_two_upfs",
+          "background_flows": [
+            "upf_pfcp_bound_internet",
+            "upf_pfcp_bound_ims"
+          ]
+        }
+      ],
+      "flows": [
+        "smf_pfcp_two_upfs",
+        "upf_pfcp_bound_ims",
+        "upf_pfcp_bound_internet"
+      ]
+    },
+    {
       "name": "sbi_load_baseline",
       "file": "suites/sbi_load_baseline.yaml",
       "description": "SBI load baseline against the loopback UDM responder, both shapes of the load vocabulary: a sustained-rate step and a concurrent-burst step. Each flow's own `final_checks` carry the per-run thresholds; the step `checks:` and the suite `final_checks:` below assert what is only visible at the workload level — that the scheduler actually started the flows it was asked for.",
@@ -23044,6 +23586,25 @@
         "load_nudm_sdm_get",
         "load_nudm_sdm_get_burst",
         "sbi_nudm_sdm_get_server"
+      ]
+    },
+    {
+      "name": "sbi_load_steps",
+      "file": "suites/sbi_load_steps.yaml",
+      "description": "Raises the rate of Nudm SDM Get step by step and records the last rate that held",
+      "steps": [
+        {
+          "name": "one_request",
+          "flow": "sbi_nudm_sdm_get_client"
+        },
+        {
+          "name": "rising_rate",
+          "flow": "load_nudm_sdm_get_steps"
+        }
+      ],
+      "flows": [
+        "load_nudm_sdm_get_steps",
+        "sbi_nudm_sdm_get_client"
       ]
     },
     {
