@@ -36,6 +36,7 @@ category: functional
 type: server
 protocol: ngap
 nf: amf
+peer_flow: registration
 initial_state: idle
 final_states:
   - registered

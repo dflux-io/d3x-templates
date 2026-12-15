@@ -22,8 +22,8 @@
 # endpoint and pool are params on the send below (upf_n3_addr, ue_ip_pool);
 # change them there, not in Runik.
 #
-#   rk run-flow -flow pdu_session_amf -templates . -c <amf-config>.yaml -s <subscribers>.yaml
-#   rk run-flow -flow pdu_session_setup -templates . -c <gnb-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow pdu_session_amf -templates . -c envs/amf-ngap.yaml -s envs/subscribers.yaml
+#   rk run-flow -flow pdu_session_setup -templates . -c envs/gnb-ngap.yaml -s envs/subscribers.yaml
 #
 # Requires subscribers on the AMF side (-s), as registration_full_amf does.
 #
@@ -47,6 +47,7 @@ category: functional
 type: server
 protocol: ngap
 nf: amf
+peer_flow: pdu_session_setup
 initial_state: idle
 final_states:
   - established

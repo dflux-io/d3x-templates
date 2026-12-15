@@ -12,7 +12,7 @@
 # Outcomes: `registered` is the one this flow claims. A wrong answer is
 # refused with 403 (`rejected`).
 #
-#   rk run-flow -flow ims_scscf_register_digest -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow ims_scscf_register_digest -templates . -c envs/scscf-sip.yaml -s envs/subscribers.yaml
 
 kind: flow
 name: ims_scscf_register_digest
@@ -26,6 +26,7 @@ category: functional
 type: server
 protocol: sip
 nf: scscf
+peer_flow: ims_ue_register_digest
 
 initial_state: idle
 final_states: [registered, rejected, failed]

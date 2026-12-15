@@ -22,7 +22,7 @@
 # a UDP listener on 127.0.0.1:5070, the address the REGISTER's Contact names
 # (change both together). sip_register_known_good is the oracle's replay.
 #
-#   rk run-flow -flow fuzz_sip_register -templates . -c <ue-config>.yaml \
+#   rk run-flow -flow fuzz_sip_register -templates . -c envs/ue-sip.yaml \
 #     -gen-subscriber -fuzz-known-good sip_register_known_good
 
 kind: flow

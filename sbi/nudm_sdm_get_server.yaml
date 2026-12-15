@@ -12,6 +12,7 @@ category: functional
 type: server
 protocol: sbi
 nf: udm
+peer_flow: sbi_nudm_sdm_get_client
 
 initial_state: waiting
 final_states:

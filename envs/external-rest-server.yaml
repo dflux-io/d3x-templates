@@ -1,0 +1,25 @@
+# rk serving a REST API itself: a client calls it, and a server flow answers.
+#
+# The client is the real one, or the rk that
+# `rk init env -role external -protocol rest` writes a file for. Start this side
+# first, with a server flow for the role:
+#
+#   rk run-flow -flow <server flow> -templates ./d3x-templates -c external-rest-server.yaml -timeout 60s
+
+nfs:
+  - name: api                               # flows and logs name the NF by this
+    # a server flow with nf: external answers on it
+    role: external
+    transport: rest
+
+transports:
+  rest:
+    protocol: rest
+    rest:
+      listen:                               # makes rk serve the API
+        addr: "127.0.0.1"                   # CHANGE: where clients connect
+        port: 8081
+      server:
+        answer_timeout: 5s                  # how long a flow may take to answer a request
+      # Without a tls: block the listener is cleartext HTTP/2 (h2c). For https:
+      #   tls: { cert_file: server.pem, key_file: server.key }

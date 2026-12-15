@@ -1,0 +1,50 @@
+# A UPF on its own: rk is the SMF on N4 and a gNB on N3, with no AMF.
+#
+#   rk (SMF)  N4, PFCP   ->  UPF     association, session establishment, deletion
+#   rk (gNB)  N3, GTP-U  ->  UPF     traffic from the UE address, inside the tunnel
+#
+# The gNB is on a gtpu transport instead of an ngap one: it has an N3 address
+# and nothing else, so nothing connects over SCTP and no NG Setup runs. The
+# flow sets the tunnel up over PFCP and starts the traffic on it.
+# For your own UPF, change the lines marked CHANGE.
+#
+#   rk run-suite -suite upf_dut -templates ./d3x-templates -c gnb-gtpu.yaml -gen-subscriber
+#
+# `rk init env -role gnb -protocol gtpu -peer` writes the other end of N3 for
+# rk against rk: a reflector that answers the traffic, and no N4.
+
+nfs:
+  - name: smf-1                             # the SMF: sends PFCP
+    role: smf
+    transport: n4
+
+  - name: gnb-1                             # the gNB: sends the traffic
+    role: gnb
+    transport: n3
+    gnb:
+      uplane:                               # required: the user plane is all this gNB has
+        type: USPACE
+        protocol: 1                         # 1 ICMP echo, 2 UDP, 3 TCP
+        duration: "2s"                      # uplane_start's duration overrides it
+        target_addr: "192.0.2.53"           # CHANGE: a host behind the UPF that answers a ping; not an address of the UE pool
+
+transports:
+  n4:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.2:0"                  # CHANGE: this host's N4 address; port 0 picks a free one
+      peer:
+        addr: "127.0.0.1"                   # CHANGE: the UPF's N4 address
+        port: 8805
+      node_id:                              # rk's own Node ID, sent in Association Setup
+        type: ipv4                          # ipv4, ipv6 or fqdn
+        value: "127.0.0.2"                  # CHANGE
+
+  n3:
+    protocol: gtpu
+    gtpu:
+      local: "127.0.0.2"                    # CHANGE: this host's N3 address, where the UPF sends downlink; the port is always 2152
+      # peer is the UPF's N3 address. Leave it out when the flow reads the
+      # address from the UPF's answer and passes it to uplane_start:
+      #   peer: "127.0.0.1"

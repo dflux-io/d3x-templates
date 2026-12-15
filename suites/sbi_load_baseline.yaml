@@ -7,7 +7,7 @@
 # states the one it was characterised at.
 #
 #   ./bin/rk run-suite -suite sbi_load_baseline \
-#       -templates . -c <config>.yaml \
+#       -templates . -c envs/udm-loopback-sbi.yaml \
 #       -gen-subscriber
 #
 # SELF-CONTAINED. With a config that runs both ends in one Runik process,

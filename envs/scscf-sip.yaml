@@ -1,0 +1,26 @@
+# rk as an S-CSCF: it listens for SIP, and a server flow answers (UDP).
+#
+# The UEs are real ones, behind a P-CSCF or not, or the rk that
+# `rk init env -role scscf -protocol sip -peer` writes a file for. Start this
+# side first, with a server flow for the S-CSCF:
+#
+#   rk run-flow -flow ims_scscf_register_aka -templates ./d3x-templates -c scscf-sip.yaml -s subscribers.yaml -timeout 60s
+#
+# It authenticates the UEs, so it needs their subscribers: give both ends the
+# same file (`rk init subscribers`), or the same -subscriber-seed.
+
+nfs:
+  - name: scscf-1
+    role: scscf                             # a server flow with nf: scscf answers on it
+    transport: sip
+
+transports:
+  sip:
+    protocol: sip
+    sip:
+      local:
+        domain: ims.mnc070.mcc901.3gppnetwork.org   # CHANGE: the home network domain
+      listeners:                            # where rk receives
+        - { transport: udp, addr: 127.0.0.1, port: 5060 }   # CHANGE: where UEs and other nodes send
+      # peers lists the SIP nodes a flow on this side sends requests to, by
+      # name. A side that only answers needs none.

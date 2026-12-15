@@ -24,6 +24,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: upf
+peer_flow: smf_pfcp_pdu_session_establish
 
 initial_state: idle
 final_states:

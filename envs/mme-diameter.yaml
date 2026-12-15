@@ -1,0 +1,41 @@
+# rk as an MME on S6a, in front of an HSS (Diameter over SCTP).
+#
+# The addresses are loopback, so this file runs as it is against the other
+# end, which `rk init env -role mme -protocol diameter -peer` writes. For your
+# own HSS, change the lines marked CHANGE.
+#
+#   rk run-flow -flow diameter_s6a_mme_air -templates ./d3x-templates -c mme-diameter.yaml -subscriber-seed 1
+#
+# AIR and ULR carry the UE's IMSI, so the run needs subscribers: -s with a
+# file, -subscriber-seed or -gen-subscriber.
+
+nfs:
+  - name: mme-1
+    role: mme
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN; a Diameter NF needs one
+    transport: s6a
+
+transports:
+  s6a:
+    protocol: diameter
+    diameter:
+      local:                                # rk's own identity, sent in the CER
+        origin_host: mme.epc.example.org    # CHANGE
+        origin_realm: epc.example.org       # CHANGE
+        application_ids: [16777251]         # S6a
+        watchdog_interval: 30s
+
+      peers:
+        - name: hss-1                       # routes refer to the peer by this
+          destination_host: hss.epc.example.org    # CHANGE: the HSS's Origin-Host
+          destination_realm: epc.example.org       # CHANGE: the HSS's realm
+          transport: sctp                   # or tcp
+          addr: 127.0.0.1                   # CHANGE: the HSS's address
+          port: 3868
+          connection_mode: initiator        # rk connects to the peer
+
+      routes:                               # where a request goes, by realm and application
+        - realm: epc.example.org            # CHANGE: the same realm as the peer's
+          application_ids: [16777251]
+          peers:
+            - { name: hss-1, rating: 10 }

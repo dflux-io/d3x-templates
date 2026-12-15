@@ -11,9 +11,9 @@
 # first, in its own rk process:
 #
 #   rk run-flow -flow diameter_s6a_hss_ulr_responder -templates . \
-#       -c <hss-config>.yaml -timeout 60s
+#       -c envs/hss-diameter.yaml -timeout 60s
 #   rk run-flow -flow diameter_s6a_mme_ulr -templates . \
-#       -c <mme-config>.yaml -subscriber-seed 1
+#       -c envs/mme-diameter.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_s6a_hss_ulr_responder
@@ -22,6 +22,7 @@ category: functional
 type: server
 protocol: diameter
 nf: hss
+peer_flow: diameter_s6a_mme_ulr
 initial_state: waiting
 final_states: [completed, failed]
 

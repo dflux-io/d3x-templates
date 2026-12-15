@@ -1,0 +1,26 @@
+# rk as IMS UEs, in front of a P-CSCF (Gm: SIP over UDP).
+#
+# The addresses are loopback, so this file runs as it is against the other
+# end, which `rk init env -role ue -protocol sip -peer` writes: rk as an
+# S-CSCF that registers the UEs itself, with no P-CSCF between. For your own
+# P-CSCF, change the lines marked CHANGE.
+#
+#   rk run-flow -flow ims_ue_register_aka -templates ./d3x-templates -c ue-sip.yaml -s subscribers.yaml
+#
+# The UEs need subscribers the network knows: see `rk init subscribers`.
+
+nfs:
+  - name: ue-1
+    role: ue
+    transport: gm
+
+transports:
+  gm:
+    protocol: sip
+    sip:
+      local:
+        domain: ims.mnc070.mcc901.3gppnetwork.org   # CHANGE: the UEs' home network domain
+      listeners:                            # where rk receives; requests go out from here too
+        - { transport: udp, addr: 127.0.0.1, port: 5070 }   # CHANGE: an address of this host the P-CSCF can answer
+      peers:
+        - { name: pcscf, transport: udp, addr: 127.0.0.1, port: 5060 }   # CHANGE: your P-CSCF

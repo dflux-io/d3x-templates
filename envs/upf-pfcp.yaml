@@ -1,0 +1,28 @@
+# rk as a UPF on N4: it listens, and an SMF sends to it (PFCP over UDP).
+#
+# The other end is a real SMF, or the rk that
+# `rk init env -role upf -protocol pfcp -peer` writes a file for. Start this
+# side first, with a server flow for the UPF:
+#
+#   rk run-flow -flow upf_pfcp_responder -templates ./d3x-templates -c upf-pfcp.yaml -gen-subscriber -timeout 60s
+#
+# upf_pfcp_responder accepts every request an SMF can send and never ends by
+# itself: -timeout stops it, so this side reports a failure and the SMF
+# side's verdict is the result.
+#
+# This is the control plane only: it answers PFCP and forwards no packets.
+
+nfs:
+  - name: upf-1
+    role: upf
+    transport: n4
+
+transports:
+  n4:
+    protocol: pfcp
+    pfcp:
+      mode: server                          # rk waits for the SMF's first request
+      local: "127.0.0.1:8805"               # CHANGE: where the SMF sends
+      node_id:                              # rk's own Node ID, sent in Association Setup
+        type: ipv4                          # ipv4, ipv6 or fqdn
+        value: "127.0.0.1"                  # CHANGE

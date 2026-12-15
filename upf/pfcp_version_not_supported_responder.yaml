@@ -20,6 +20,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: upf
+peer_flow: smf_pfcp_version_not_supported
 
 initial_state: serving
 final_states:

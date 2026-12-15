@@ -1,0 +1,26 @@
+# rk as the AUSF: it serves the NF's SBI itself, and a consumer calls it
+# (HTTP/2).
+#
+# The consumer is a real NF, or the rk that
+# `rk init env -role ausf -protocol sbi` writes a file for. Start this side
+# first, with a server flow for the role:
+#
+#   rk run-flow -flow <server flow> -templates ./d3x-templates -c ausf-sbi-server.yaml -timeout 60s
+
+nfs:
+  - name: ausf
+    # a server flow with nf: ausf answers on it
+    role: ausf
+    transport: sbi
+
+transports:
+  sbi:
+    protocol: sbi
+    sbi:
+      listen:                               # makes rk serve the NF
+        addr: "127.0.0.1"                   # CHANGE: where consumers connect
+        port: 8080
+      server:
+        answer_timeout: 5s                  # how long a flow may take to answer a request
+      # Without a tls: block the listener is cleartext HTTP/2 (h2c). For https:
+      #   tls: { cert_file: server.pem, key_file: server.key }

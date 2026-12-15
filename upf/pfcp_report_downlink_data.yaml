@@ -31,6 +31,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: upf
+peer_flow: smf_pfcp_report_downlink_data_responder
 
 initial_state: idle
 final_states:

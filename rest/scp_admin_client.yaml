@@ -15,6 +15,7 @@ category: functional
 type: client
 protocol: rest
 nf: external
+peer_flow: rest_generic_admin_server
 
 initial_state: idle
 final_states:

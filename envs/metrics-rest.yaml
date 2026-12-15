@@ -1,0 +1,31 @@
+# rk as a Prometheus client, which reads the metrics endpoint of the UPF under
+# test, and as the SMF that gives that UPF its sessions.
+#
+# The upf_metrics_* flows of rest/ need the first only; the suite upf_metrics
+# needs both.
+#
+#   rk run-suite -suite upf_metrics -templates . -c envs/metrics-rest.yaml -gen-subscriber
+
+nfs:
+  - name: metrics                           # the flows say peer: metrics
+    role: external
+    transport: rest
+  - name: smf-1
+    role: smf
+    transport: n4
+
+transports:
+  rest:
+    protocol: rest
+    rest:
+      base_url: "http://127.0.0.1:9090"     # CHANGE: where the UPF serves /metrics
+      http1: true                           # a metrics endpoint usually speaks HTTP/1.1 only
+  n4:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.1:0"                  # CHANGE: this host's N4 address; port 0 picks a free one
+      peer:
+        addr: "127.0.0.1"                   # CHANGE: the UPF's N4 address
+        port: 8805
+      node_id: { type: ipv4, value: "127.0.0.1" }   # CHANGE

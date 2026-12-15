@@ -13,7 +13,7 @@
 # and challenged again; both are correct behaviour of an S-CSCF, but not the
 # case this flow is for, and the assertions count them against it.
 #
-#   rk run-flow -flow ims_scscf_register_aka_wrong_res -templates . -c <scscf-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow ims_scscf_register_aka_wrong_res -templates . -c envs/scscf-sip.yaml -s envs/subscribers.yaml
 
 kind: flow
 name: ims_scscf_register_aka_wrong_res
@@ -27,6 +27,7 @@ category: negative
 type: server
 protocol: sip
 nf: scscf
+peer_flow: ims_ue_register_aka_wrong_res
 
 initial_state: idle
 final_states: [rejected, registered, failed]

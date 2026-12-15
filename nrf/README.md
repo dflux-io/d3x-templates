@@ -56,16 +56,18 @@ summarizes what's runnable.
 | OAuth2 enforcement | `oauth_required_mode.yaml`, `bstr_oauth_required_still_public.yaml` |
 | concurrent-request burst N=100 | 4 `conc_*.yaml`, each burst ×100 |
 
-**The env config** (`<config>.yaml`; its keys are in
+**The environment** is [`envs/nrf-rest.yaml`](../envs/nrf-rest.yaml): put your
+NRF's address in it. Its keys are in
 [The environment](https://docs.dflux.io/runik/latest/concepts/environment),
-`sbi` and `rest`) needs two bindings to the same NRF:
+`sbi` and `rest`. It has two bindings to the same NRF:
 `nrf-peer`, `role: external` on a REST transport for the REST flows, and
 `nrf`, `role: nrf` on an SBI transport for the typed-SBI flows
 `nrf_nfm_register_then_deregister`, `nrf_nfm_register_201_location` and
 `nrf_disc_empty_result`, which send to `peer: nrf`. The TLS flows use the
 peers `nrf-tls`, `nrf-mtls` and `nrf-foreignca` (a TLS port such as
 `:8443`), and the notification flow uses the `notify-listener`
-rest-listen binding on `:39999`.
+rest-listen binding on `:39999`. Those are not in the file: add them for these
+flows.
 
 ---
 
@@ -78,7 +80,7 @@ You need:
    binary fails template load with errors like
    `extracts[0] requires field and store`.
 
-2. An **NRF** to drive, reachable from the bindings in `<config>.yaml`.
+2. An **NRF** to drive, reachable from the bindings in `envs/nrf-rest.yaml`.
 
 3. An **OAuth2 signing key** configured on the NRF. Without one, the NRF
    cannot issue tokens and the OAuth flows fail.
@@ -86,7 +88,7 @@ You need:
 4. An **NRF instance id** configured on the NRF, so the bootstrapping
    flow's `nrfInstanceId` assertion has something to match.
 
-5. **Subscribers file** (`<subscribers>.yaml`). Runik needs at least one
+5. **Subscribers file** (`envs/subscribers.yaml`). Runik needs at least one
    subscriber even for non-UE flows (one is acquired per flow run, then
    released).
 
@@ -104,9 +106,9 @@ curl -fsS http://127.0.0.1:8080/nnrf-bstr/v1/bootstrapping | python3 -m json.too
 ```bash
 rk run-flow \
     -flow nrf_bstr_get \
-    -templates /path/to/d3x-templates \
-    -c <config>.yaml \
-    -s <subscribers>.yaml
+    -templates . \
+    -c envs/nrf-rest.yaml \
+    -s envs/subscribers.yaml
 ```
 
 Expected tail of output:
@@ -126,9 +128,9 @@ If this fails, the rest will too: fix this first.
 ```bash
 rk run-suite \
     -suite nrf_smoke \
-    -templates /path/to/d3x-templates \
-    -c <config>.yaml \
-    -s <subscribers>.yaml
+    -templates . \
+    -c envs/nrf-rest.yaml \
+    -s envs/subscribers.yaml
 ```
 
 Expected output:
@@ -151,12 +153,12 @@ RESULT: PASS
 ## Run a per-service suite
 
 ```bash
-rk run-suite -suite nrf_nfm     -templates /path/to/d3x-templates -c <config>.yaml -s <subscribers>.yaml
-rk run-suite -suite nrf_oauth   -templates /path/to/d3x-templates -c <config>.yaml -s <subscribers>.yaml
-rk run-suite -suite nrf_bstr    -templates /path/to/d3x-templates -c <config>.yaml -s <subscribers>.yaml
-rk run-suite -suite nrf_disc    -templates /path/to/d3x-templates -c <config>.yaml -s <subscribers>.yaml
-rk run-suite -suite nrf_sub     -templates /path/to/d3x-templates -c <config>.yaml -s <subscribers>.yaml
-rk run-suite -suite nrf_problem -templates /path/to/d3x-templates -c <config>.yaml -s <subscribers>.yaml
+rk run-suite -suite nrf_nfm     -templates . -c envs/nrf-rest.yaml -s envs/subscribers.yaml
+rk run-suite -suite nrf_oauth   -templates . -c envs/nrf-rest.yaml -s envs/subscribers.yaml
+rk run-suite -suite nrf_bstr    -templates . -c envs/nrf-rest.yaml -s envs/subscribers.yaml
+rk run-suite -suite nrf_disc    -templates . -c envs/nrf-rest.yaml -s envs/subscribers.yaml
+rk run-suite -suite nrf_sub     -templates . -c envs/nrf-rest.yaml -s envs/subscribers.yaml
+rk run-suite -suite nrf_problem -templates . -c envs/nrf-rest.yaml -s envs/subscribers.yaml
 ```
 
 These are full depth/negative suites (flow counts in "What's here"
@@ -257,7 +259,7 @@ broadened set still discriminates rather than merely tolerating
 everything.
 
 Runik reads the client TLS material (`ca_file` / `cert_file` /
-`key_file`) from `<config>.yaml`; relative paths resolve from the
+`key_file`) from `envs/nrf-rest.yaml`; relative paths resolve from the
 directory you run `rk` in.
 
 **Not covered:**
@@ -351,8 +353,8 @@ A run prints a summary. To keep the full report, write it to a file and
 read it back as a table:
 
 ```bash
-rk run-suite -suite nrf_smoke -templates /path/to/d3x-templates \
-    -c <config>.yaml -s <subscribers>.yaml \
+rk run-suite -suite nrf_smoke -templates . \
+    -c envs/nrf-rest.yaml -s envs/subscribers.yaml \
     -output json -output-file report.json
 rk report summarize report.json            # a table of the run
 rk report compare before.json after.json   # two runs side by side
@@ -369,7 +371,7 @@ hex dumps and per-FSM-transition logs in real time.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `error: no subscribers configured` | Missing `-s` flag | Add `-s <subscribers>.yaml` |
+| `error: no subscribers configured` | Missing `-s` flag | Add `-s envs/subscribers.yaml` |
 | `rest.send: no client binding for nf ""` | Flow missing `peer:` field on a `send` action | Every `send` needs `peer: nrf-peer` |
 | Flow times out after 30s, RX=0 | NRF not reachable | `curl` the bootstrapping endpoint first |
 | Flow times out, RX=1 | Response event name wrong | Use `event: rest.<MessageName>_Answer` (note the `rest.` prefix) |

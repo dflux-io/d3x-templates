@@ -23,7 +23,7 @@
 # challenges again with 401 instead of answering 200, and this flow fails. See
 # ims/README.md.
 #
-#   rk run-flow -flow ims_ue_register_aka_resync -templates . -c <ue-config>.yaml -s <subscribers>.yaml
+#   rk run-flow -flow ims_ue_register_aka_resync -templates . -c envs/ue-sip.yaml -s envs/subscribers.yaml
 
 kind: flow
 name: ims_ue_register_aka_resync
@@ -37,6 +37,7 @@ category: functional
 type: client
 protocol: sip
 nf: ue
+peer_flow: ims_scscf_register_aka_resync
 dut: pcscf
 
 initial_state: idle

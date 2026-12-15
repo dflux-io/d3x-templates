@@ -1,0 +1,28 @@
+# rk in front of an NRF: the environment of the flows and suites of nrf/.
+#
+# Most of those flows write each HTTP request themselves and send it to
+# `peer: nrf-peer`, an NF on a rest transport. Three use the typed messages of
+# the sbi protocol and send to `peer: nrf`. Both entries are the same NRF: give
+# them the same address.
+#
+#   rk run-suite -suite nrf_smoke -templates . -c envs/nrf-rest.yaml -gen-subscriber
+#
+# The TLS flows and the notification flow need more: see nrf/README.md.
+
+nfs:
+  - name: nrf-peer
+    role: external                          # the flows say nf: external
+    transport: rest
+  - name: nrf
+    role: nrf
+    transport: sbi
+
+transports:
+  rest:
+    protocol: rest
+    rest:
+      base_url: "http://127.0.0.1:8080"     # CHANGE: the NRF's address; http is cleartext HTTP/2 (h2c)
+  sbi:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8080"     # CHANGE: the same address
