@@ -1,0 +1,60 @@
+# S6a AIR for a subscriber the HSS does not have: rk is the MME. The HSS must answer
+# with Experimental-Result-Code 5001, DIAMETER_ERROR_USER_UNKNOWN (3GPP TS 29.272
+# §7.4.3.1).
+#
+# The run's subscribers must be unknown to the HSS. An answer with another result,
+# a success too, ends the flow in failed.
+#
+# diameter_s6a_hss_user_unknown_responder is the other side, in a second rk:
+#
+#   rk run-flow -flow diameter_s6a_hss_user_unknown_responder -templates . -c envs/hss-diameter.yaml -subscriber-seed 1 &
+#   rk run-flow -flow diameter_s6a_mme_air_user_unknown -templates . -c envs/mme-diameter.yaml -subscriber-seed 1
+
+kind: flow
+name: diameter_s6a_mme_air_user_unknown
+description: MME asks for vectors of an unknown subscriber and expects an AIA with Experimental-Result-Code 5001
+category: negative
+type: client
+protocol: diameter
+nf: mme
+peer_flow: diameter_s6a_hss_user_unknown_responder
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_refusal
+        actions:
+          - type: send
+            message: AIR
+
+  wait_refusal:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      # An answer is also an event by its result code, once a flow names the code.
+      - event: AIA.5001
+        target: completed
+      - event: AIA
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: no UE ended in failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: the subscriber was refused as unknown
+    metric: rx_events.AIA.5001
+    op: greater_or_equal
+    value: 1

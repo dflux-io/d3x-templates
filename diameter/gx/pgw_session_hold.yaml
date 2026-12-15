@@ -1,0 +1,89 @@
+# Gx sessions that stay open: rk is the PGW (3GPP TS 29.212 §4.5.1 and §4.5.7). Each UE
+# opens a session, waits in `open`, and closes it. With -hold every UE waits there
+# until that long after the last start, so a PCRF has all the sessions at once.
+# Without -hold the flow runs straight through.
+#
+#   rk run-flow -flow diameter_gx_pgw_session_hold -templates . -c envs/pgw-diameter.yaml \
+#       -subscriber-seed 1 -repetitions 100 -rate 50 -hold 3s
+#
+# diameter_gx_pcrf_ccr_responder is the other side. It ends after 5 s without a
+# message, so keep the hold shorter than that against it.
+
+kind: flow
+name: diameter_gx_pgw_session_hold
+description: PGW opens Gx sessions, holds them open together, then terminates each
+category: stability
+type: client
+protocol: diameter
+nf: pgw
+peer_flow: diameter_gx_pcrf_ccr_responder
+initial_state: idle
+hold_state: open
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_open
+        actions:
+          - type: send
+            message: CCRInit
+
+  wait_open:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: CCA
+        target: open
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+
+  # A hold_state has no on_timeout: rk posts HoldRelease when the hold is over, or
+  # at once when there is none.
+  open:
+    transitions:
+      - event: HoldRelease
+        target: wait_close
+        actions:
+          - type: send
+            message: CCRTerminate
+
+  wait_close:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: CCA
+        target: completed
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+          - type: check
+            field: CC-Request-Type
+            op: equals
+            expected: 3
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: no UE ended in failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: every session was opened and closed with Result-Code 2001
+    metric: checks_failed
+    op: equals
+    value: 0

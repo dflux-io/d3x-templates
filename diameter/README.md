@@ -15,7 +15,11 @@ in a second process:
 |---|---|---|---|
 | MME | `diameter_s6a_mme_air` | HSS `diameter_s6a_hss_air_responder` | S6a AIR → AIA 2001 |
 | MME | `diameter_s6a_mme_ulr` | HSS `diameter_s6a_hss_ulr_responder` | S6a ULR → ULA 2001 |
+| MME | `diameter_s6a_mme_attach` | HSS `diameter_s6a_hss_attach_responder` | S6a AIR → AIA with a vector that the MME verifies, ULR → ULA with subscription data |
+| MME | `diameter_s6a_mme_air_user_unknown` | HSS `diameter_s6a_hss_user_unknown_responder` | S6a AIR → AIA 5001 |
+| MME | `diameter_s6a_mme_pur` | HSS `diameter_s6a_hss_pur_responder` | S6a PUR → PUA 2001 |
 | PGW | `diameter_gx_pgw_ccr_session` | PCRF `diameter_gx_pcrf_ccr_responder` | Gx CCR-I / CCR-U / CCR-T → CCA 2001, CC-Request-Type mirrored |
+| PGW | `diameter_gx_pgw_session_hold` | PCRF `diameter_gx_pcrf_ccr_responder` | Gx CCR-I → CCA 2001, the session held open, CCR-T → CCA 2001 |
 | PGW | `diameter_gx_pgw_ccr_rar_session` | PCRF `diameter_gx_pcrf_ccr_rar_responder` | Gx CCR-I → CCA, PCRF RAR → RAA 2001, CCR-U, CCR-T |
 
 Runik as the PCRF keeps every Gx session it serves (Session-Id, last

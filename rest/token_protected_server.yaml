@@ -1,0 +1,57 @@
+# An API that wants a bearer token, the other side of rest_token_from_command. It
+# takes one request, GET /example/status, and fails when the token is not the
+# example's.
+#
+#   rk run-flow -flow rest_token_protected_server -templates . -c envs/external-rest-server.yaml -gen-subscriber
+
+kind: flow
+name: rest_token_protected_server
+description: Mock API that checks the bearer token of one GET /example/status and answers 200
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: rest_token_from_command
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    transitions:
+      - event: rest.GET./example/status
+        target: completed
+        actions:
+          - type: check
+            field: rest.headers.Authorization
+            op: equals
+            expected: Bearer example-token
+          - type: send
+            message: GetStatus_Answer
+            message_body: |
+              {
+                "status": 200,
+                "headers": { "Content-Type": "application/json" },
+                "body": { "state": "running" }
+              }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: one GetStatus answer was sent
+    metric: msg_types.tx.rest.GetStatus_Answer
+    op: equals
+    value: 1
+  - name: the token was checked
+    metric: checks_total
+    op: equals
+    value: 1
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

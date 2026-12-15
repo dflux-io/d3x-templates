@@ -1,0 +1,62 @@
+# S6a Purge-UE toward an HSS: rk is the MME (3GPP TS 29.272 §5.2.1.3). An MME
+# sends it when it has deleted the context of a UE that has been away for long.
+#
+# diameter_s6a_hss_pur_responder is the other side, in a second rk:
+#
+#   rk run-flow -flow diameter_s6a_hss_pur_responder -templates . -c envs/hss-diameter.yaml -subscriber-seed 1 &
+#   rk run-flow -flow diameter_s6a_mme_pur -templates . -c envs/mme-diameter.yaml -subscriber-seed 1
+
+kind: flow
+name: diameter_s6a_mme_pur
+description: MME tells the HSS that it deleted a UE (S6a PUR) and expects a PUA with Result-Code 2001
+category: functional
+type: client
+protocol: diameter
+nf: mme
+peer_flow: diameter_s6a_hss_pur_responder
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_pua
+        actions:
+          - type: send
+            message: PUR
+
+  wait_pua:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: PUA
+        target: completed
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: no UE ended in failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: a PUA arrived
+    metric: rx_events.PUA
+    op: greater_or_equal
+    value: 1
+  - name: every PUA carried Result-Code 2001
+    metric: checks_failed
+    op: equals
+    value: 0

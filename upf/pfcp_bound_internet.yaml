@@ -1,0 +1,70 @@
+# The UPF of the data network `internet`, one of the two that smf_pfcp_two_upfs uses.
+# rk is the UPF (3GPP TS 29.244 §6.3.2).
+#
+# The environment has two UPFs, so `nf: upf` does not say which of them this flow is.
+# `binding:` does, by the name of the NF. A request for the data network of the
+# other one means that the SMF chose the wrong UPF, and fails the flow.
+#
+# The suite pfcp_two_upfs runs the three flows.
+
+kind: flow
+name: upf_pfcp_bound_internet
+description: UPF of the data network internet accepts one association and one session for it
+category: functional
+type: server
+protocol: pfcp
+nf: upf
+binding: upf-internet
+peer_flow: smf_pfcp_two_upfs
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    transitions:
+      - event: pfcp.PFCPAssociationSetupRequest
+        target: associated
+        actions:
+          - type: send
+            message: PFCPAssociationSetupResponse
+
+  associated:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentRequest
+        target: completed
+        actions:
+          - type: check
+            field: pfcp.create_pdr[1].pdi.network_instance.value
+            op: equals
+            expected: internet
+          - type: send
+            message: PFCPSessionEstablishmentResponse
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: one association was set up
+    metric: rx_events.pfcp.PFCPAssociationSetupRequest
+    op: equals
+    value: 1
+  - name: one session was set up
+    metric: rx_events.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+  - name: the data network was checked
+    metric: checks_total
+    op: equals
+    value: 1
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

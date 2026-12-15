@@ -1,0 +1,14 @@
+# One SMF and two UPFs, all rk in one process: no network function is needed.
+#
+#   rk run-suite -suite pfcp_two_upfs -templates . -c envs/two-upfs-pfcp.yaml -gen-subscriber
+
+kind: suite
+name: pfcp_two_upfs
+description: An SMF with a session on each of two UPFs, every end played by rk
+steps:
+  - name: a_session_on_each
+    flow: smf_pfcp_two_upfs
+    timeout: 30s
+    background_flows:
+      - upf_pfcp_bound_internet
+      - upf_pfcp_bound_ims

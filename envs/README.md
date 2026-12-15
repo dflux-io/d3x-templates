@@ -51,6 +51,7 @@ These are what `rk init env` writes, which has more of them.
 | `udm-loopback-sbi.yaml` | a UDM and its consumer, both | the suite `sbi_load_baseline` |
 | `smf-dials-pfcp.yaml` | an SMF and a UPF, both | the suite `pfcp_loopback_smf_dials` |
 | `upf-dials-pfcp.yaml` | a UPF and an SMF, both | the suite `pfcp_loopback_upf_dials` |
+| `two-upfs-pfcp.yaml` | an SMF and two UPFs, all of them | the suite `pfcp_two_upfs` |
 
 `subscribers.yaml` goes with `-s`. The keys are examples: a core knows only the
 subscribers that were provisioned in it.
