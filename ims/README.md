@@ -62,10 +62,10 @@ The digest flows do not depend on IPsec.
 ## Runik vs Runik
 
 The two ends are two rk processes, each with its own environment:
-[`envs/ue-sip.yaml`](../.envs/ue-sip.yaml) and
-[`envs/scscf-sip.yaml`](../.envs/scscf-sip.yaml). The UE's SIP peer is the
+[`envs/ue-sip.yaml`](../envs/ue-sip.yaml) and
+[`envs/scscf-sip.yaml`](../envs/scscf-sip.yaml). The UE's SIP peer is the
 S-CSCF's listener. Both read the same subscribers,
-[`envs/subscribers.yaml`](../.envs/subscribers.yaml).
+[`envs/subscribers.yaml`](../envs/subscribers.yaml).
 
 Start the S-CSCF first; it serves the run's repetitions:
 

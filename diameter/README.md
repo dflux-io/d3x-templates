@@ -40,7 +40,7 @@ no answer. The client flows' `final_checks` are count-free (`failed equals 0`,
 ## Runik vs Runik
 
 Diameter is one stack per rk env, so the two ends are two rk processes, each
-with its own environment from [`envs/`](../.envs): the files fit each other as they
+with its own environment from [`envs/`](../envs): the files fit each other as they
 are. They use SCTP; on a host without it, change `transport: sctp` to `tcp` on
 both sides. Start the responder first; it waits for the peer's CER
 (`responder.timeout`):

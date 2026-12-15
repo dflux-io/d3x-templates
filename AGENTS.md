@@ -132,8 +132,9 @@ which a copy does not have because its other side is not in the pack.
 ## Files that are not flows
 
 - `rk` reads every `.yaml` file under `-templates` as a flow or a suite, and one
-  that is neither stops the load. So `envs` and `fuzz` are links to `.envs` and
-  `.fuzz`: a directory whose name starts with a dot is left out. Put no other YAML
-  in the tree, and keep your own environments outside it.
+  that is neither stops the load. It leaves out `envs/` and `fuzz/` at the top,
+  directories whose name starts with a dot, and `certifications/`. Put no other
+  YAML in the tree, and keep your own environments outside it. Check an
+  environment with `rk lint -c envs/<file>.yaml`.
 - `fuzz/targets.yaml` lists the targets of `rk fuzz`: `rk docs guides/fuzzing`.
 - For load, any client flow takes `-steps`: `rk docs guides/load`.

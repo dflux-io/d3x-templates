@@ -56,7 +56,7 @@ summarizes what's runnable.
 | OAuth2 enforcement | `oauth_required_mode.yaml`, `bstr_oauth_required_still_public.yaml` |
 | concurrent-request burst N=100 | 4 `conc_*.yaml`, each burst ×100 |
 
-**The environment** is [`envs/nrf-rest.yaml`](../.envs/nrf-rest.yaml): put your
+**The environment** is [`envs/nrf-rest.yaml`](../envs/nrf-rest.yaml): put your
 NRF's address in it. Its keys are in
 [The environment](https://docs.dflux.io/runik/latest/concepts/environment),
 `sbi` and `rest`. It has two bindings to the same NRF:

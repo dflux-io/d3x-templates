@@ -45,13 +45,12 @@
       "server": 47
     },
     "category": {
-      "functional": 299,
+      "functional": 300,
       "lifecycle": 3,
       "load": 3,
       "negative": 161,
-      "resilience": 1,
       "robustness": 16,
-      "stability": 2
+      "stability": 3
     },
     "uses": {
       "$b64_ipv4": 32,
@@ -2120,7 +2119,7 @@
       "nfs": [
         "gnb"
       ],
-      "category": "resilience",
+      "category": "stability",
       "send_messages": [
         "AuthResponse",
         "InitialContextSetupResponse",
@@ -2406,7 +2405,6 @@
         "NASDownlinkTransport.AuthenticationReject",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.RegistrationReject",
-        "NASDownlinkTransport.SecurityModeReject",
         "Start",
         "UEContextReleaseCommand"
       ],
@@ -3775,7 +3773,6 @@
         "NASDownlinkTransport.AuthenticationReject",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.RegistrationReject",
-        "NASDownlinkTransport.SecurityModeReject",
         "Start",
         "UEContextReleaseCommand"
       ],
@@ -7162,7 +7159,6 @@
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.RegistrationReject",
         "NASDownlinkTransport.SecurityModeCommand",
-        "NASDownlinkTransport.SecurityModeReject",
         "OR(NASDownlinkTransport.DeregistrationAccept, NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.5GMMStatus)",
         "OR(NASDownlinkTransport.DeregistrationAccept, UEContextReleaseCommand)",
         "Start",
@@ -8150,7 +8146,6 @@
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.RegistrationReject",
         "NASDownlinkTransport.SecurityModeCommand",
-        "NASDownlinkTransport.SecurityModeReject",
         "OR(NASDownlinkTransport.DeregistrationAccept, UEContextReleaseCommand)",
         "Start",
         "UEContextReleaseCommand"
@@ -8559,7 +8554,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "OR(NASDownlinkTransport.SecurityModeReject, NASDownlinkTransport.RegistrationReject, UEContextReleaseCommand)",
+        "OR(NASDownlinkTransport.RegistrationReject, UEContextReleaseCommand)",
         "Start"
       ],
       "uses": [
@@ -9489,7 +9484,6 @@
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.RegistrationReject",
         "NASDownlinkTransport.SecurityModeCommand",
-        "NASDownlinkTransport.SecurityModeReject",
         "OR(NASDownlinkTransport.DeregistrationAccept, NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.5GMMStatus)",
         "OR(NASDownlinkTransport.DeregistrationAccept, UEContextReleaseCommand)",
         "Start",
@@ -10661,7 +10655,7 @@
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
         "OR(InitialContextSetupRequest.RegistrationAccept, NASDownlinkTransport.RegistrationAccept)",
-        "OR(NASDownlinkTransport.AuthenticationReject, NASDownlinkTransport.SecurityModeReject, UEContextReleaseCommand)",
+        "OR(NASDownlinkTransport.AuthenticationReject, UEContextReleaseCommand)",
         "OR(NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.5GMMStatus)",
         "Start"
       ],
@@ -13191,6 +13185,7 @@
       "nfs": [
         "external"
       ],
+      "category": "functional",
       "send_messages": [
         "GetToken",
         "RegisterConsumer"

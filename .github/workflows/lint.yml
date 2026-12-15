@@ -60,3 +60,11 @@ jobs:
             echo "== $pack"
             rk lint -templates "$pack"
           done
+      - name: rk lint -c each environment in envs/
+        run: |
+          for env in envs/*.yaml; do
+            [ "$env" = envs/subscribers.yaml ] && continue
+            rk lint -c "$env"
+          done
+      - name: catalog.json is current
+        run: scripts/update-catalog.sh -check
