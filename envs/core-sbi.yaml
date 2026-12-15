@@ -1,0 +1,62 @@
+# rk as an SBI consumer of a whole core: one entry for each NF it calls (HTTP/2).
+#
+# The flows and suites of ausf/, bsf/, nssf/, nudr/, pcf/, smf/ (nsmf_*) and
+# udm/ run on it, also those that call two NFs, such as a UDR and a PCF. The
+# role is the role of the NF that is called, and base_url is where it is.
+# Change every address marked CHANGE, or delete the NFs you do not test: rk
+# connects to one only when a flow sends to it.
+#
+#   rk run-suite -suite udm-compliance -templates . -c envs/core-sbi.yaml -gen-subscriber
+#
+# Three names that a few flows use are not here, because each is a second
+# identity of rk that only your network can give it: ausf_udm (a consumer that
+# calls the AUSF as a UDM), smf_amf_b (a second AMF) and udm_smf_b (a second
+# SMF). Add an NF of that name with its own tls or oauth2 block to run them.
+
+nfs:
+  # A send reaches an NF by its name: `peer: udm` in the flow.
+  - { name: ausf, role: ausf, transport: ausf }
+  - { name: bsf,  role: bsf,  transport: bsf }
+  - { name: nrf,  role: nrf,  transport: nrf }
+  - { name: nssf, role: nssf, transport: nssf }
+  - { name: pcf,  role: pcf,  transport: pcf }
+  - { name: smf,  role: smf,  transport: smf }
+  - { name: udm,  role: udm,  transport: udm }
+  - { name: udr,  role: udr,  transport: udr }
+
+transports:
+  ausf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8001"     # CHANGE: the AUSF; http is cleartext HTTP/2 (h2c)
+  bsf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8002"     # CHANGE: the BSF; http is cleartext HTTP/2 (h2c)
+  nrf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8003"     # CHANGE: the NRF; http is cleartext HTTP/2 (h2c)
+  nssf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8004"     # CHANGE: the NSSF; http is cleartext HTTP/2 (h2c)
+  pcf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8005"     # CHANGE: the PCF; http is cleartext HTTP/2 (h2c)
+  smf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8006"     # CHANGE: the SMF; http is cleartext HTTP/2 (h2c)
+  udm:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8007"     # CHANGE: the UDM; http is cleartext HTTP/2 (h2c)
+  udr:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8008"     # CHANGE: the UDR; http is cleartext HTTP/2 (h2c)
+
+# For https, under each sbi: block, a CA file that verifies the NF's certificate:
+#   tls: { ca_file: ca.pem }

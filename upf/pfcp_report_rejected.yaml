@@ -19,6 +19,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: upf
+peer_flow: smf_pfcp_report_unknown_session_responder
 
 initial_state: idle
 final_states:

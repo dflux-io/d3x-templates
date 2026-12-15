@@ -1,0 +1,42 @@
+# rk as a gNB and its UEs, in front of an AMF (N2: NGAP over SCTP).
+#
+# The addresses are loopback, so this file runs as it is against the other
+# end, which `rk init env -role gnb -protocol ngap -peer` writes. For your own
+# AMF, change the lines marked CHANGE.
+#
+#   rk check -c gnb-ngap.yaml
+#   rk run-flow -flow registration -templates ./d3x-templates -c gnb-ngap.yaml -s subscribers.yaml
+#
+# The UEs need subscribers the AMF knows: see `rk init subscribers`.
+# SCTP needs the kernel's sctp module.
+
+nfs:
+  - name: GNB1                              # flows and logs name the NF by this
+    role: gnb
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN, here and below
+    transport: n2                           # a key under transports:
+    gnb:
+      global_id:                            # the gNB's identity, sent in NG Setup
+        plmn: { mcc: "901", mnc: "70" }
+        gnb_id: "123456"                    # CHANGE: a decimal number that fits in bit_length bits
+        bit_length: 24                      # 22 to 32
+      supported_tas:                        # what the gNB serves, sent in NG Setup
+        - tac: 1                            # CHANGE: a tracking area the AMF serves
+          plmns:
+            - plmn: { mcc: "901", mnc: "70" }
+              slices: [{ sst: 1 }]          # CHANGE: the AMF's slices; add sd: "000001" for one with an SD
+      paging_drx: 32                        # radio frames: 32, 64, 128 or 256
+      uplane:                               # the traffic a flow starts with uplane_start
+        type: USPACE
+        protocol: 1                         # 1 ICMP echo, 2 UDP, 3 TCP
+        duration: "5s"
+        target_addr: "192.0.2.53"           # CHANGE: a host behind the UPF that answers a ping
+
+transports:
+  n2:
+    protocol: ngap
+    ngap:
+      local_sctp: "127.0.0.1"               # CHANGE: this host's N2 address, or 0.0.0.0 for any
+      local_gtpu: "127.0.0.1"               # CHANGE: this host's N3 address, signalled to the core
+      peers:
+        - { address: "127.0.0.1", port: 38412 }   # CHANGE: your AMF

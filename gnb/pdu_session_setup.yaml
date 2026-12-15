@@ -59,6 +59,7 @@ category: functional
 type: client
 protocol: ngap
 nf: gnb
+peer_flow: pdu_session_amf
 initial_state: idle
 final_states:
   - established

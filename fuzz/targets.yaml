@@ -1,0 +1,212 @@
+# The fuzz targets of this repository: what `rk fuzz` runs a campaign against,
+# and how each one is judged.
+#
+# Run it from the root of the repository, because the paths below start there:
+#
+#   rk fuzz -target upf.pfcp.session -budget 2m -fuzz-seed auto -output-file fuzz-report.json
+#   rk fuzz -target protocol=sbi -budget 10m -fuzz-seed auto -output-file fuzz-report.json
+#
+# -target takes a name, a list, nf=<role>, protocol=<protocol> or all. It needs a
+# licence that grants robustness.fuzz and the protocol of the target. Fuzz only
+# what you are allowed to break: it is meant to crash things.
+#
+# BEFORE THE FIRST RUN, change two things for each target you use:
+#
+#   config     the addresses in that file, to your own network function;
+#   oracle     known_good has to pass against it before a campaign means
+#              anything. The flows of the core NFs ask for the subscriber
+#              imsi-001010000000001, so provision it or change it in the flow.
+#              If the NF counts the panics it recovers from in the metric
+#              d3x_recovered_panics_total, add metrics_url: an increase fails
+#              the campaign.
+#
+# pre_auth says whether a peer with no credentials reaches the code under test.
+# For the service-based interfaces it is false, as TS 33.501 asks for mutual TLS
+# and access tokens there. Set it to true for a core that runs without both.
+#
+# `strategies` lists the mutations that make sense for a target. The one that
+# runs is in the fuzz: block of base_flow. The page: `rk docs guides/fuzzing`.
+
+version: 1
+
+targets:
+  - name: amf.ngap.initial-ue
+    nf: amf
+    protocol: ngap
+    pre_auth: true
+    reachability: An AMF decodes the first NAS message of a UE before it has authenticated the UE.
+    reachability_ref: "TS 24.501 §4.4.4.3: a REGISTRATION REQUEST is processed before NAS security is active"
+    base_flow: fuzz_ngap_initial_ue_structural
+    templates: .
+    config: envs/gnb-ngap.yaml
+    subscribers: envs/subscribers.yaml                # CHANGE: subscribers the AMF knows
+    schedule_class: parallel
+    strategies: [field, ie-drop, ie-dup, ie-reorder, unknown-ie, nest]
+    oracle:
+      known_good: registration
+      known_good_every_seconds: 30
+
+  - name: upf.pfcp.session
+    nf: upf
+    protocol: pfcp
+    pre_auth: true
+    reachability: PFCP authenticates no peer, so a UPF decodes a request from any address that reaches N4.
+    reachability_ref: "TS 29.244 §6.2.6: the association setup carries no credentials. CHANGE if your UPF accepts known peers only"
+    base_flow: fuzz_pfcp_session_structural
+    templates: .
+    config: envs/smf-pfcp.yaml
+    schedule_class: serial-per-upf
+    strategies: [field, ie-drop, ie-dup, ie-reorder, unknown-ie]
+    oracle:
+      known_good: smf_pfcp_session_establish
+      known_good_every_seconds: 30
+
+  - name: upf.pfcp.session.bytes
+    nf: upf
+    protocol: pfcp
+    pre_auth: true
+    reachability: The same as upf.pfcp.session. A length check drops most of these, so fewer reach the IE decoder.
+    reachability_ref: "TS 29.244 §6.2.6, as upf.pfcp.session"
+    base_flow: fuzz_pfcp_session_establish
+    templates: .
+    config: envs/smf-pfcp.yaml
+    schedule_class: serial-per-upf
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: smf_pfcp_session_establish
+      known_good_every_seconds: 30
+
+  - name: pcscf.sip.register
+    nf: pcscf
+    protocol: sip
+    pre_auth: true
+    reachability: A P-CSCF parses the first REGISTER of a UE before it has authenticated the UE.
+    reachability_ref: "TS 24.229 §5.1.1.2: the initial REGISTER is sent outside a security association"
+    base_flow: fuzz_sip_register
+    templates: .
+    config: envs/ue-sip.yaml
+    schedule_class: parallel
+    strategies: [field, ie-drop, ie-dup, ie-reorder, unknown-ie, nest]
+    oracle:
+      known_good: sip_register_known_good
+      known_good_every_seconds: 30
+
+  - name: ausf.sbi.ue-authentications
+    nf: ausf
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the Nausf_UEAuthentication request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_ausf_ueauth_body
+    templates: .
+    config: envs/ausf-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: ausf_ueauth_5g_aka_initiate_success
+      known_good_every_seconds: 30
+
+  - name: udm.sbi.generate-auth-data
+    nf: udm
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the Nudm_UEAuthentication request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_udm_ueau_body
+    templates: .
+    config: envs/udm-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: udm_ueau_generate_auth_data_ok
+      known_good_every_seconds: 30
+
+  - name: smf.sbi.create-smcontext
+    nf: smf
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the CreateSMContext request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_smf_create_smcontext_body
+    templates: .
+    config: envs/smf-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: smf_nsmf_release_smcontext_happy
+      known_good_every_seconds: 30
+
+  - name: pcf.sbi.smpolicy-create
+    nf: pcf
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the SM policy create request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_pcf_smpolicy_create
+    templates: .
+    config: envs/pcf-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: npcf_smpolicy_delete_ok
+      known_good_every_seconds: 30
+
+  - name: nssf.sbi.nssai-availability
+    nf: nssf
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the NSSAI availability request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_nssf_availability_put
+    templates: .
+    config: envs/nssf-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: nnssf_registration_ok
+      known_good_every_seconds: 30
+
+  - name: bsf.sbi.binding-create
+    nf: bsf
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the PCF binding create request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_bsf_binding_create
+    templates: .
+    config: envs/bsf-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: nbsf_binding_register_discover_deregister_ok
+      known_good_every_seconds: 30
+
+  - name: udr.sbi.influence-data
+    nf: udr
+    protocol: sbi
+    pre_auth: false
+    reachability: A consumer that the core accepts reaches the decoder of the influence data request body.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_udr_influence
+    templates: .
+    config: envs/udr-sbi.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: nudr_influence_crud_ok
+      known_good_every_seconds: 30
+
+  - name: nrf.rest.nf-register
+    nf: nrf
+    protocol: rest
+    pre_auth: false
+    reachability: An NF that the core accepts reaches the decoder of the NF profile it registers.
+    reachability_ref: "TS 33.501 §13.1 and §13.4.1: NFs authenticate each other with TLS and authorize a request with a token"
+    base_flow: fuzz_nrf_register_body
+    templates: .
+    config: envs/nrf-rest.yaml
+    schedule_class: parallel
+    strategies: [bitflip, truncate, extend]
+    oracle:
+      known_good: nrf_bstr_get
+      known_good_every_seconds: 30

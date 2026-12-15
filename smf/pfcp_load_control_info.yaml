@@ -18,6 +18,7 @@ category: functional
 type: client
 protocol: pfcp
 nf: smf
+peer_flow: upf_pfcp_overload_responder
 
 initial_state: idle
 final_states:

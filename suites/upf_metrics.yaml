@@ -7,7 +7,7 @@
 #
 # Run against a FRESHLY launched UPF (the baseline step asserts == 0):
 #   ./bin/rk run-suite -suite upf_metrics \
-#       -templates . -c <config>.yaml \
+#       -templates . -c envs/metrics-rest.yaml \
 #       -gen-subscriber
 #
 # REQUIRES the Runik `http1` REST option:

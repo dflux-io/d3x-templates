@@ -63,6 +63,7 @@ category: functional
 type: client
 protocol: ngap
 nf: gnb
+peer_flow: deregistration_amf
 initial_state: idle
 final_states:
   - released

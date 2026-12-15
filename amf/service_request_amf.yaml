@@ -50,6 +50,7 @@ category: functional
 type: server
 protocol: ngap
 nf: amf
+peer_flow: service_request
 initial_state: idle
 final_states:
   - service_accepted

@@ -24,6 +24,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: upf
+peer_flow: smf_pfcp_session_modify_unknown_fseid
 
 initial_state: serving
 final_states:

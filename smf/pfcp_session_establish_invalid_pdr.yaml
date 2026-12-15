@@ -25,6 +25,7 @@ category: negative
 type: client
 protocol: pfcp
 nf: smf
+peer_flow: upf_pfcp_reject_rule_failure_responder
 
 initial_state: idle
 final_states:

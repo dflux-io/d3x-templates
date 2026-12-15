@@ -22,9 +22,9 @@
 # Ambient responder: start it first, in its own rk process:
 #
 #   rk run-flow -flow diameter_gx_pcrf_ccr_rar_responder -templates . \
-#       -c <pcrf-config>.yaml -timeout 60s
+#       -c envs/pcrf-diameter.yaml -timeout 60s
 #   rk run-flow -flow diameter_gx_pgw_ccr_rar_session -templates . \
-#       -c <pgw-config>.yaml -subscriber-seed 1
+#       -c envs/pgw-diameter.yaml -subscriber-seed 1
 
 kind: flow
 name: diameter_gx_pcrf_ccr_rar_responder
@@ -33,6 +33,7 @@ category: functional
 type: server
 protocol: diameter
 nf: pcrf
+peer_flow: diameter_gx_pgw_ccr_rar_session
 initial_state: waiting
 final_states: [completed, failed]
 

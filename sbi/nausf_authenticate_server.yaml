@@ -9,6 +9,7 @@ category: functional
 type: server
 protocol: sbi
 nf: ausf
+peer_flow: sbi_nausf_authenticate_client
 
 initial_state: waiting
 final_states:

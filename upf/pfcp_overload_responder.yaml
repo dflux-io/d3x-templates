@@ -19,6 +19,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: upf
+peer_flow: smf_pfcp_load_control_info
 
 initial_state: serving
 final_states:

@@ -17,7 +17,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite upf_dut \
-#       -templates . -c <config>.yaml \
+#       -templates . -c envs/gnb-gtpu.yaml \
 #       -gen-subscriber
 #
 # GATE: association setup (stop_on_failure: true) — with no node-level

@@ -17,7 +17,7 @@
 #
 # Run:
 #   ./bin/rk run-suite -suite smf-security \
-#       -templates <templates-dir> -c <config>.yaml -trace
+#       -templates . -c envs/smf-sbi-pfcp.yaml -trace
 #
 # stop_on_failure is false on every step: a misbehaviour on one probe must not
 # block discovering the others, and SMF/UPF liveness across the whole run is

@@ -17,6 +17,7 @@ category: functional
 type: server
 protocol: pfcp
 nf: smf
+peer_flow: upf_pfcp_association_setup_rejected
 
 initial_state: serving
 final_states:

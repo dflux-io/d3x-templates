@@ -1,0 +1,19 @@
+# rk as the consumer of the SBI pairs of sbi/: rk against rk, no core needed.
+#
+# sbi_nudm_sdm_get_client and the load_nudm_sdm_get flows send to `peer: udm-peer`,
+# sbi_nausf_authenticate_client to `peer: ausf-peer`. The other end is another rk,
+# on udm-sbi-server.yaml or ausf-sbi-server.yaml. Both of those listen on the
+# same address, so run one pair at a time.
+#
+#   rk run-flow -flow sbi_nudm_sdm_get_server -templates . -c envs/udm-sbi-server.yaml -gen-subscriber -timeout 60s &
+#   rk run-flow -flow sbi_nudm_sdm_get_client -templates . -c envs/peers-sbi.yaml -gen-subscriber
+
+nfs:
+  - { name: udm-peer,  role: udm,  transport: sbi }
+  - { name: ausf-peer, role: ausf, transport: sbi }
+
+transports:
+  sbi:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8080"     # CHANGE: where the other rk listens

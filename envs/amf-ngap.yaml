@@ -1,0 +1,32 @@
+# rk as an AMF: it listens on N2 and gNBs connect to it (NGAP over SCTP).
+#
+# The other end is a real gNB, or the rk that
+# `rk init env -role amf -protocol ngap -peer` writes a file for. Start this
+# side first; its flow waits for a UE:
+#
+#   rk run-flow -flow registration_full_amf -templates ./d3x-templates -c amf-ngap.yaml -s subscribers.yaml -timeout 60s
+#
+# Both ends derive the keys from the same subscribers: give both the same
+# file (`rk init subscribers`), or the same -subscriber-seed.
+# SCTP needs the kernel's sctp module.
+
+nfs:
+  - name: AMF1                              # flows and logs name the NF by this
+    role: amf                               # an amf NF makes rk listen instead of connect
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN, here and below
+    transport: n2
+    amf:
+      served_guami:                         # the AMF's identity, sent in the NG Setup Response
+        plmn: { mcc: "901", mnc: "70" }     # must be a PLMN the gNB serves
+        amf_region_id: 1
+        amf_set_id: 1
+        amf_pointer: 0
+      relative_capacity: 255
+      # allowed_gnbs lists the gNBs that may set up, by RAN node name.
+      # Without it any gNB is accepted.
+
+transports:
+  n2:
+    protocol: ngap
+    ngap:
+      local_sctp: "127.0.0.1:38412"         # CHANGE: where gNBs connect; an AMF needs the port

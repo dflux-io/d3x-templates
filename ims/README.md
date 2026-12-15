@@ -61,56 +61,17 @@ The digest flows do not depend on IPsec.
 
 ## Runik vs Runik
 
-The two ends are two rk processes, each with its own env. The UE's SIP peer
-is the S-CSCF's listener. An env for the UE:
-
-```yaml
-nfs:
-  - { name: ue-1, role: ue, transport: gm }
-transports:
-  gm:
-    protocol: sip
-    sip:
-      local: { domain: ims.mnc001.mcc001.3gppnetwork.org }
-      listeners:
-        - { transport: udp, addr: 127.0.0.1, port: 5070 }
-      peers:
-        - { name: pcscf, transport: udp, addr: 127.0.0.1, port: 5060 }
-```
-
-and for the S-CSCF:
-
-```yaml
-nfs:
-  - { name: scscf-1, role: scscf, transport: mw }
-transports:
-  mw:
-    protocol: sip
-    sip:
-      local: { domain: ims.mnc001.mcc001.3gppnetwork.org }
-      listeners:
-        - { transport: udp, addr: 127.0.0.1, port: 5060 }
-```
-
-Both read the same subscribers:
-
-```yaml
-config:
-  mcc: "001"
-  mnc: "01"
-subscribers:
-  - supi: "imsi-001-01-0000000001"
-    key: "465B5CE8B199B49FAA5F0A2EE238A6BC"
-    opc: "CD63CB71954A9F4E48A5994E37A02BAF"
-    sqn: "000000000000"
-    sip_password: "secret"
-```
+The two ends are two rk processes, each with its own environment:
+[`envs/ue-sip.yaml`](../envs/ue-sip.yaml) and
+[`envs/scscf-sip.yaml`](../envs/scscf-sip.yaml). The UE's SIP peer is the
+S-CSCF's listener. Both read the same subscribers,
+[`envs/subscribers.yaml`](../envs/subscribers.yaml).
 
 Start the S-CSCF first; it serves the run's repetitions:
 
 ```bash
-rk run-flow -flow ims_scscf_register_aka -templates . -c scscf.yaml -s subscribers.yaml &
-rk run-flow -flow ims_ue_register_aka -templates . -c ue.yaml -s subscribers.yaml
+rk run-flow -flow ims_scscf_register_aka -templates . -c envs/scscf-sip.yaml -s envs/subscribers.yaml &
+rk run-flow -flow ims_ue_register_aka -templates . -c envs/ue-sip.yaml -s envs/subscribers.yaml
 ```
 
 Each side's exit code is its own verdict.
@@ -121,9 +82,9 @@ Each side's exit code is its own verdict.
 REGISTER, which a P-CSCF parses from any UE before there is a security
 association, and waits for an answer. `sip_register_known_good` is its
 known-good replay, a clean REGISTER the P-CSCF must keep answering. Use the
-UE env above with the peer set to the P-CSCF under test:
+UE environment with the peer set to the P-CSCF under test:
 
 ```bash
-rk run-flow -flow fuzz_sip_register -templates . -c ue.yaml \
+rk run-flow -flow fuzz_sip_register -templates . -c envs/ue-sip.yaml \
     -gen-subscriber -fuzz-known-good sip_register_known_good
 ```

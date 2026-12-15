@@ -22,6 +22,7 @@ category: functional
 type: client
 protocol: diameter
 nf: pgw
+peer_flow: diameter_gx_pcrf_ccr_responder
 initial_state: idle
 final_states: [completed, failed]
 

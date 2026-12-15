@@ -1,0 +1,28 @@
+# rk around an SMF under test: the AMF that calls it over SBI, and the SMF's own
+# side of N4 in front of a UPF. The suites smf-compliance and smf-security run
+# both kinds of flow.
+#
+#   rk run-suite -suite smf-compliance -templates . -c envs/smf-sbi-pfcp.yaml -gen-subscriber
+
+nfs:
+  - name: smf                               # the SMF that is called: peer: smf
+    role: smf
+    transport: sbi
+  - name: smf-n4                            # the SMF that rk plays toward the UPF
+    role: smf
+    transport: n4
+
+transports:
+  sbi:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8080"     # CHANGE: the SMF's address; http is cleartext HTTP/2 (h2c)
+  n4:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.2:8805"               # CHANGE: this host's N4 address
+      peer:
+        addr: "127.0.0.1"                   # CHANGE: the UPF's N4 address
+        port: 8805
+      node_id: { type: ipv4, value: "127.0.0.2" }   # CHANGE: the same address as local

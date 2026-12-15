@@ -48,6 +48,7 @@ category: functional
 type: server
 protocol: ngap
 nf: amf
+peer_flow: e2e_cycle_signalling
 initial_state: idle
 final_states:
   - deregistered

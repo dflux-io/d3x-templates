@@ -16,6 +16,7 @@ category: functional
 type: client
 protocol: diameter
 nf: mme
+peer_flow: diameter_s6a_hss_air_responder
 initial_state: idle
 final_states: [completed, failed]
 

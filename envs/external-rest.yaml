@@ -1,0 +1,32 @@
+# rk as an HTTP client: it calls a REST API, for example an NF's management
+# or metrics API.
+#
+# The role is the role of what is called. `external` is for anything that is
+# not a 3GPP NF; a REST transport takes every other role too. For your own
+# API, change the lines marked CHANGE.
+#
+#   rk validate -flow <flow> -templates ./d3x-templates -c external-rest.yaml
+#   rk run-flow -flow <flow> -templates ./d3x-templates -c external-rest.yaml -gen-subscriber
+#
+# The other end, rk serving the API itself on the same address, is what
+# `rk init env -role external -protocol rest -peer` writes.
+
+nfs:
+  # A send reaches this NF by its name: `peer: api` in the flow. Name it as
+  # your flow does: the NRF flows of d3x-templates, for example, say
+  # `peer: nrf-peer`.
+  - name: api
+    role: external
+    transport: rest
+
+transports:
+  rest:
+    protocol: rest
+    rest:
+      base_url: "http://127.0.0.1:8081"     # CHANGE: the API's address; http is cleartext HTTP/2 (h2c)
+      # For an API that only speaks HTTP/1.1:
+      #   http1: true
+      # For https, verify the API's certificate with a CA file:
+      #   tls: { ca_file: ca.pem }
+      # To authenticate, name the environment variable that holds the secret:
+      #   auth: { type: bearer, token_env: API_TOKEN }
