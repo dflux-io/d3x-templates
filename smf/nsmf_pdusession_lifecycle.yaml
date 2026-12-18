@@ -1,0 +1,99 @@
+# Nsmf_PDUSession SM context lifecycle using typed Rel-19 SBI messages
+# (3GPP TS 29.502 sections 5.2.2.2, 5.2.2.3, 5.2.2.4 and 5.2.2.5):
+# CreateSMContext -> UpdateSMContext -> ReleaseSMContext.
+kind: flow
+name: nsmf_pdusession_lifecycle
+description: Create, update and release an SM context over Nsmf_PDUSession (TS 29.502).
+category: functional
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_create
+        actions:
+          - type: send
+            message: Nsmf_PDUSession_CreateSMContext
+            peer: smf
+            message_body: |
+              {
+                "body": {
+                  "pduSessionId": 1,
+                  "dnn": "internet",
+                  "sNssai": {"sst": 1, "sd": "010203"},
+                  "servingNfId": "11111111-2222-4333-8444-555555555555",
+                  "guami": {"plmnId": {"mcc": "001", "mnc": "01"}, "amfId": "020040"},
+                  "servingNetwork": {"mcc": "001", "mnc": "01"},
+                  "anType": "3GPP_ACCESS",
+                  "ratType": "NR",
+                  "requestType": "INITIAL_REQUEST",
+                  "smContextStatusUri": "http://amf.example.com/namf-callback/v1/smContextStatus/1"
+                }
+              }
+
+  wait_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nsmf_PDUSession_CreateSMContext_Answer
+        target: wait_update
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: smContextRef }
+          - type: send
+            message: Nsmf_PDUSession_UpdateSMContext
+            peer: smf
+            message_body: |
+              {
+                "body": {
+                  "upCnxState": "ACTIVATING"
+                }
+              }
+
+  wait_update:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nsmf_PDUSession_UpdateSMContext_Answer
+        target: wait_release
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+          - type: send
+            message: Nsmf_PDUSession_ReleaseSMContext
+            peer: smf
+            message_body: |
+              {
+                "body": {
+                  "cause": "PDU_SESSION_STATUS_MISMATCH"
+                }
+              }
+
+  wait_release:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nsmf_PDUSession_ReleaseSMContext_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: SM context lifecycle completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: no UE failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: every check passed
+    metric: checks_failed
+    op: equals
+    value: 0
