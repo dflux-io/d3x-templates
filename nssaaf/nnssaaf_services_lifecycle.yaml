@@ -1,0 +1,115 @@
+# Nnssaaf NSSAA and AIW EAP authentication lifecycle using typed Rel-19 SBI
+# messages (3GPP TS 29.526 sections 5.2 and 5.3):
+# NSSAA Authenticate -> Confirm, then AIW Authenticate -> Confirm.
+kind: flow
+name: nnssaaf_services_lifecycle
+description: Run Nnssaaf_NSSAA slice authentication and Nnssaaf_AIW AAA interworking authentication over SBI (TS 29.526).
+category: functional
+type: client
+protocol: sbi
+nf: nssaaf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_nssaa_auth
+        actions:
+          - type: send
+            message: Nnssaaf_NSSAA_Authenticate
+            peer: nssaaf
+            message_body: |
+              {
+                "body": {
+                  "gpsi": "msisdn-12015550100",
+                  "snssai": {"sst": 1, "sd": "010203"},
+                  "eapIdRsp": "AgEAEwF1ZUBleGFtcGxlLm9yZw=="
+                }
+              }
+
+  wait_nssaa_auth:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnssaaf_NSSAA_Authenticate_Answer
+        target: wait_nssaa_confirm
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.body.authCtxId, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: authCtxId }
+          - type: send
+            message: Nnssaaf_NSSAA_Confirm
+            peer: nssaaf
+            message_body: |
+              {
+                "body": {
+                  "gpsi": "msisdn-12015550100",
+                  "snssai": {"sst": 1, "sd": "010203"},
+                  "eapMessage": "AgEAEwF1ZUBleGFtcGxlLm9yZw=="
+                }
+              }
+
+  wait_nssaa_confirm:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnssaaf_NSSAA_Confirm_Answer
+        target: wait_aiw_auth
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.authResult, op: equals, expected: EAP_SUCCESS }
+          - type: send
+            message: Nnssaaf_AIW_Authenticate
+            peer: nssaaf
+            message_body: |
+              {
+                "body": {
+                  "eapIdRsp": "AgEAEwF1ZUBleGFtcGxlLm9yZw=="
+                }
+              }
+
+  wait_aiw_auth:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnssaaf_AIW_Authenticate_Answer
+        target: wait_aiw_confirm
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.body.authCtxId, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: authCtxId }
+          - type: send
+            message: Nnssaaf_AIW_Confirm
+            peer: nssaaf
+            message_body: |
+              {
+                "body": {
+                  "eapMessage": "AgEAEwF1ZUBleGFtcGxlLm9yZw=="
+                }
+              }
+
+  wait_aiw_confirm:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnssaaf_AIW_Confirm_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.authResult, op: equals, expected: EAP_SUCCESS }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: NSSAAF lifecycle completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: no UE failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: every check passed
+    metric: checks_failed
+    op: equals
+    value: 0

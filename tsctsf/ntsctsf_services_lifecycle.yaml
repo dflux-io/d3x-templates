@@ -1,0 +1,191 @@
+# Ntsctsf TimeSynchronization, QoSandTSCAssistance and ASTI lifecycle using
+# typed Rel-19 SBI messages (3GPP TS 29.565 sections 5.2, 5.3 and 5.4).
+kind: flow
+name: ntsctsf_services_lifecycle
+description: Exercise Ntsctsf TimeSynchronization, QoSandTSCAssistance and ASTI service lifecycles over SBI (TS 29.565).
+category: functional
+type: client
+protocol: sbi
+nf: tsctsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_ts_sub
+        actions:
+          - type: send
+            message: Ntsctsf_TimeSynchronization_Subscribe
+            peer: tsctsf
+            message_body: |
+              {
+                "body": {
+                  "dnn": "tsn",
+                  "snssai": {"sst": 1, "sd": "010203"},
+                  "anyUeInd": true,
+                  "subsNotifId": "ts-1",
+                  "subsNotifUri": "http://nef.example.com/ts-notify",
+                  "subscribedEvents": ["AVAILABILITY_FOR_TIME_SYNC_SERVICE"]
+                }
+              }
+
+  wait_ts_sub:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_TimeSynchronization_Subscribe_Answer
+        target: wait_ts_cfg
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: subscriptionId }
+          - type: send
+            message: Ntsctsf_TimeSynchronization_CreateConfig
+            peer: tsctsf
+            message_body: |
+              {
+                "body": {
+                  "upNodeId": 1,
+                  "timeDom": 0,
+                  "configNotifId": "cfg-1",
+                  "configNotifUri": "http://nef.example.com/ts-cfg",
+                  "reqPtpIns": {
+                    "instanceType": "BOUNDARY_CLOCK",
+                    "protocol": "ETH",
+                    "ptpProfile": "gPTP"
+                  }
+                }
+              }
+
+  wait_ts_cfg:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_TimeSynchronization_CreateConfig_Answer
+        target: wait_ts_cfg_del
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: configurationId }
+          - { type: send, message: Ntsctsf_TimeSynchronization_DeleteConfig, peer: tsctsf }
+
+  wait_ts_cfg_del:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_TimeSynchronization_DeleteConfig_Answer
+        target: wait_ts_unsub
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - { type: send, message: Ntsctsf_TimeSynchronization_Unsubscribe, peer: tsctsf }
+
+  wait_ts_unsub:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_TimeSynchronization_Unsubscribe_Answer
+        target: wait_qos_create
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: Ntsctsf_QoSandTSCAssistance_CreateAppSession
+            peer: tsctsf
+            message_body: |
+              {
+                "body": {
+                  "dnn": "tsn",
+                  "snssai": {"sst": 1, "sd": "010203"},
+                  "ueIpv4": "10.0.0.2",
+                  "notifUri": "http://nef.example.com/qos-notify"
+                }
+              }
+
+  wait_qos_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_QoSandTSCAssistance_CreateAppSession_Answer
+        target: wait_qos_update
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: appSessionId }
+          - type: send
+            message: Ntsctsf_QoSandTSCAssistance_UpdateAppSession
+            peer: tsctsf
+            message_body: |
+              {
+                "body": {"qosReference": "qos-tsn-2"}
+              }
+
+  wait_qos_update:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_QoSandTSCAssistance_UpdateAppSession_Answer
+        target: wait_qos_del
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: send, message: Ntsctsf_QoSandTSCAssistance_DeleteAppSession, peer: tsctsf }
+
+  wait_qos_del:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_QoSandTSCAssistance_DeleteAppSession_Answer
+        target: wait_asti_cfg
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: Ntsctsf_ASTI_Configure
+            peer: tsctsf
+            message_body: |
+              {
+                "body": {
+                  "asTimeDisParam": {"asTimeDisEnabled": true, "timeSyncErrBdgt": 1000},
+                  "supis": ["imsi-001010000000001"]
+                }
+              }
+
+  wait_asti_cfg:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_ASTI_Configure_Answer
+        target: wait_asti_status
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: configId }
+          - type: send
+            message: Ntsctsf_ASTI_RetrieveStatus
+            peer: tsctsf
+            message_body: |
+              {
+                "body": {"supis": ["imsi-001010000000001"]}
+              }
+
+  wait_asti_status:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_ASTI_RetrieveStatus_Answer
+        target: wait_asti_del
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: send, message: Ntsctsf_ASTI_DeleteConfig, peer: tsctsf }
+
+  wait_asti_del:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Ntsctsf_ASTI_DeleteConfig_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: TSCTSF lifecycle completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: no UE failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: every check passed
+    metric: checks_failed
+    op: equals
+    value: 0

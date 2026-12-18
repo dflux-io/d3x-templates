@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 564,
+    "flows": 568,
     "suites": 47
   },
   "matched": {
-    "flows": 564,
+    "flows": 568,
     "suites": 47
   },
   "counts": {
@@ -16,7 +16,7 @@
       "ngap": 210,
       "pfcp": 85,
       "rest": 73,
-      "sbi": 154,
+      "sbi": 158,
       "sip": 12
     },
     "nf": {
@@ -29,23 +29,27 @@
       "hss": 5,
       "mme": 17,
       "nrf": 3,
+      "nssaaf": 1,
       "nssf": 6,
       "pcf": 19,
       "pcrf": 2,
       "pgw": 5,
       "scscf": 5,
       "smf": 84,
+      "tsctsf": 1,
+      "ucmf": 1,
       "udm": 58,
       "udr": 4,
+      "udsf": 1,
       "ue": 7,
       "upf": 30
     },
     "type": {
-      "client": 510,
+      "client": 514,
       "server": 54
     },
     "category": {
-      "functional": 311,
+      "functional": 315,
       "lifecycle": 3,
       "load": 4,
       "negative": 163,
@@ -63,29 +67,29 @@
       "$uuid": 29,
       "action_nf": 1,
       "action_protocol": 1,
-      "any_state_transitions": 283,
+      "any_state_transitions": 287,
       "binding": 2,
-      "check": 526,
+      "check": 530,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 155,
-      "final_checks": 321,
+      "extract": 159,
+      "final_checks": 325,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 1,
-      "message_body": 413,
+      "message_body": 417,
       "nfs": 1,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 488,
+      "on_timeout": 492,
       "parallel_send": 2,
       "params": 154,
-      "peer": 251,
+      "peer": 255,
       "peer_flow": 135,
-      "send": 562,
+      "send": 566,
       "template": 201,
       "unsupported_states": 3,
       "uplane_start": 13
@@ -14030,6 +14034,45 @@
       ]
     },
     {
+      "name": "nnssaaf_services_lifecycle",
+      "file": "nssaaf/nnssaaf_services_lifecycle.yaml",
+      "description": "Run Nnssaaf_NSSAA slice authentication and Nnssaaf_AIW AAA interworking authentication over SBI (TS 29.526).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssaaf",
+      "nfs": [
+        "nssaaf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nnssaaf_AIW_Authenticate",
+        "Nnssaaf_AIW_Confirm",
+        "Nnssaaf_NSSAA_Authenticate",
+        "Nnssaaf_NSSAA_Confirm"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnssaaf_AIW_Authenticate_Answer",
+        "sbi.Nnssaaf_AIW_Confirm_Answer",
+        "sbi.Nnssaaf_NSSAA_Authenticate_Answer",
+        "sbi.Nnssaaf_NSSAA_Confirm_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "fuzz_nssf_availability_put",
       "file": "nssf/fuzz_nssf_availability_put.yaml",
       "description": "Wire-level fuzz of the Nnssf_NSSAIAvailability PUT request body against a live NSSF",
@@ -18888,6 +18931,104 @@
       ]
     },
     {
+      "name": "ntsctsf_services_lifecycle",
+      "file": "tsctsf/ntsctsf_services_lifecycle.yaml",
+      "description": "Exercise Ntsctsf TimeSynchronization, QoSandTSCAssistance and ASTI service lifecycles over SBI (TS 29.565).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "tsctsf",
+      "nfs": [
+        "tsctsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Ntsctsf_ASTI_Configure",
+        "Ntsctsf_ASTI_DeleteConfig",
+        "Ntsctsf_ASTI_RetrieveStatus",
+        "Ntsctsf_QoSandTSCAssistance_CreateAppSession",
+        "Ntsctsf_QoSandTSCAssistance_DeleteAppSession",
+        "Ntsctsf_QoSandTSCAssistance_UpdateAppSession",
+        "Ntsctsf_TimeSynchronization_CreateConfig",
+        "Ntsctsf_TimeSynchronization_DeleteConfig",
+        "Ntsctsf_TimeSynchronization_Subscribe",
+        "Ntsctsf_TimeSynchronization_Unsubscribe"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Ntsctsf_ASTI_Configure_Answer",
+        "sbi.Ntsctsf_ASTI_DeleteConfig_Answer",
+        "sbi.Ntsctsf_ASTI_RetrieveStatus_Answer",
+        "sbi.Ntsctsf_QoSandTSCAssistance_CreateAppSession_Answer",
+        "sbi.Ntsctsf_QoSandTSCAssistance_DeleteAppSession_Answer",
+        "sbi.Ntsctsf_QoSandTSCAssistance_UpdateAppSession_Answer",
+        "sbi.Ntsctsf_TimeSynchronization_CreateConfig_Answer",
+        "sbi.Ntsctsf_TimeSynchronization_DeleteConfig_Answer",
+        "sbi.Ntsctsf_TimeSynchronization_Subscribe_Answer",
+        "sbi.Ntsctsf_TimeSynchronization_Unsubscribe_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "nucmf_services_lifecycle",
+      "file": "ucmf/nucmf_services_lifecycle.yaml",
+      "description": "Exercise Nucmf_Provisioning RACS CRUD and Nucmf_UERCM dictionary/subscription operations over SBI (TS 29.675, TS 29.673).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "ucmf",
+      "nfs": [
+        "ucmf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nucmf_Provisioning_Create",
+        "Nucmf_Provisioning_Delete",
+        "Nucmf_Provisioning_Get",
+        "Nucmf_Provisioning_Update",
+        "Nucmf_UERCM_CreateDictionaryEntry",
+        "Nucmf_UERCM_GetDicEntry",
+        "Nucmf_UERCM_Subscribe",
+        "Nucmf_UERCM_Unsubscribe"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nucmf_Provisioning_Create_Answer",
+        "sbi.Nucmf_Provisioning_Delete_Answer",
+        "sbi.Nucmf_Provisioning_Get_Answer",
+        "sbi.Nucmf_Provisioning_Update_Answer",
+        "sbi.Nucmf_UERCM_CreateDictionaryEntry_Answer",
+        "sbi.Nucmf_UERCM_GetDicEntry_Answer",
+        "sbi.Nucmf_UERCM_Subscribe_Answer",
+        "sbi.Nucmf_UERCM_Unsubscribe_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "udm_ee_create_delete_subscription_ok",
       "file": "udm/ee_create_delete_subscription_ok.yaml",
       "description": "POST ee-subscriptions (201) then DELETE the created subscription (204)",
@@ -20500,6 +20641,53 @@
       ],
       "suites": [
         "udm-security"
+      ]
+    },
+    {
+      "name": "nudsf_services_lifecycle",
+      "file": "udsf/nudsf_services_lifecycle.yaml",
+      "description": "Exercise Nudsf_DataRepository record/schema storage and Nudsf_Timer lifecycle over SBI (TS 29.598).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udsf",
+      "nfs": [
+        "udsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nudsf_DataRepository_CreateMetaSchema",
+        "Nudsf_DataRepository_CreateOrModifyRecord",
+        "Nudsf_DataRepository_DeleteRecord",
+        "Nudsf_DataRepository_GetRecord",
+        "Nudsf_DataRepository_UpdateMeta",
+        "Nudsf_Timer_CreateOrModifyTimer",
+        "Nudsf_Timer_DeleteTimer",
+        "Nudsf_Timer_GetTimer"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nudsf_DataRepository_CreateMetaSchema_Answer",
+        "sbi.Nudsf_DataRepository_CreateOrModifyRecord_Answer",
+        "sbi.Nudsf_DataRepository_DeleteRecord_Answer",
+        "sbi.Nudsf_DataRepository_GetRecord_Answer",
+        "sbi.Nudsf_DataRepository_UpdateMeta_Answer",
+        "sbi.Nudsf_Timer_CreateOrModifyTimer_Answer",
+        "sbi.Nudsf_Timer_DeleteTimer_Answer",
+        "sbi.Nudsf_Timer_GetTimer_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
