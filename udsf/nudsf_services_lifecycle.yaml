@@ -1,0 +1,149 @@
+# Nudsf DataRepository and Timer lifecycle using typed Rel-19 SBI messages
+# (3GPP TS 29.598 sections 5.2 and 5.3):
+# CreateMetaSchema -> CreateOrModifyRecord -> GetRecord -> UpdateMeta ->
+# DeleteRecord -> CreateOrModifyTimer -> GetTimer -> DeleteTimer.
+kind: flow
+name: nudsf_services_lifecycle
+description: Exercise Nudsf_DataRepository record/schema storage and Nudsf_Timer lifecycle over SBI (TS 29.598).
+category: functional
+type: client
+protocol: sbi
+nf: udsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_schema
+        actions:
+          - type: send
+            message: Nudsf_DataRepository_CreateMetaSchema
+            peer: udsf
+            message_body: |
+              {
+                "body": {
+                  "schemaId": "ue-ctx-v1",
+                  "metaTags": [{"tagName": "supi", "keyType": "UNIQUE_KEY"}]
+                }
+              }
+
+  wait_schema:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_DataRepository_CreateMetaSchema_Answer
+        target: wait_rec_create
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.body.schemaId, op: equals, expected: ue-ctx-v1 }
+          - type: send
+            message: Nudsf_DataRepository_CreateOrModifyRecord
+            peer: udsf
+            message_body: |
+              {
+                "body": {
+                  "meta": {"tags": {"supi": ["imsi-001010000000001"]}}
+                }
+              }
+
+  wait_rec_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_DataRepository_CreateOrModifyRecord_Answer
+        target: wait_rec_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: recordId }
+          - { type: send, message: Nudsf_DataRepository_GetRecord, peer: udsf }
+
+  wait_rec_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_DataRepository_GetRecord_Answer
+        target: wait_meta_update
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - type: send
+            message: Nudsf_DataRepository_UpdateMeta
+            peer: udsf
+            message_body: |
+              {
+                "body": [
+                  {"op": "replace", "path": "/tags/state", "value": ["ready"]}
+                ]
+              }
+
+  wait_meta_update:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_DataRepository_UpdateMeta_Answer
+        target: wait_rec_del
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: send, message: Nudsf_DataRepository_DeleteRecord, peer: udsf }
+
+  wait_rec_del:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_DataRepository_DeleteRecord_Answer
+        target: wait_timer_create
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: Nudsf_Timer_CreateOrModifyTimer
+            peer: udsf
+            message_body: |
+              {
+                "body": {
+                  "timerId": "t-1",
+                  "expires": "2030-01-01T00:00:00Z",
+                  "callbackReference": "http://amf.example.com/timer"
+                }
+              }
+
+  wait_timer_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_Timer_CreateOrModifyTimer_Answer
+        target: wait_timer_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: timerId }
+          - { type: send, message: Nudsf_Timer_GetTimer, peer: udsf }
+
+  wait_timer_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_Timer_GetTimer_Answer
+        target: wait_timer_del
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.timerId, op: equals, expected: t-1 }
+          - { type: send, message: Nudsf_Timer_DeleteTimer, peer: udsf }
+
+  wait_timer_del:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nudsf_Timer_DeleteTimer_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: UDSF lifecycle completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: no UE failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: every check passed
+    metric: checks_failed
+    op: equals
+    value: 0
