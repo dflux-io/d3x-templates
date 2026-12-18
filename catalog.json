@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 566,
+    "flows": 571,
     "suites": 47
   },
   "matched": {
-    "flows": 566,
+    "flows": 571,
     "suites": 47
   },
   "counts": {
@@ -16,38 +16,38 @@
       "ngap": 210,
       "pfcp": 85,
       "rest": 73,
-      "sbi": 156,
+      "sbi": 161,
       "sip": 12
     },
     "nf": {
       "af": 1,
       "amf": 7,
       "ausf": 29,
-      "bsf": 6,
+      "bsf": 7,
       "external": 73,
       "gnb": 204,
       "hss": 5,
       "mme": 17,
       "nef": 1,
       "nrf": 3,
-      "nssf": 6,
-      "pcf": 19,
+      "nssf": 7,
+      "pcf": 20,
       "pcrf": 2,
       "pgw": 5,
       "scscf": 5,
-      "smf": 84,
+      "smf": 85,
       "smsf": 1,
       "udm": 58,
-      "udr": 4,
+      "udr": 5,
       "ue": 7,
       "upf": 30
     },
     "type": {
-      "client": 512,
+      "client": 517,
       "server": 54
     },
     "category": {
-      "functional": 313,
+      "functional": 318,
       "lifecycle": 3,
       "load": 4,
       "negative": 163,
@@ -65,29 +65,29 @@
       "$uuid": 29,
       "action_nf": 1,
       "action_protocol": 1,
-      "any_state_transitions": 285,
+      "any_state_transitions": 290,
       "binding": 2,
-      "check": 528,
+      "check": 533,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 156,
-      "final_checks": 323,
+      "extract": 159,
+      "final_checks": 328,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 1,
-      "message_body": 415,
+      "message_body": 419,
       "nfs": 1,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 490,
+      "on_timeout": 495,
       "parallel_send": 2,
       "params": 154,
-      "peer": 253,
+      "peer": 258,
       "peer_flow": 135,
-      "send": 564,
+      "send": 569,
       "template": 201,
       "unsupported_states": 3,
       "uplane_start": 13
@@ -1439,6 +1439,45 @@
       ],
       "suites": [
         "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_management_lifecycle",
+      "file": "bsf/nbsf_management_lifecycle.yaml",
+      "description": "Register, discover, patch and deregister a PCF binding over Nbsf_Management (TS 29.521).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nbsf_Management_Deregister",
+        "Nbsf_Management_Discovery",
+        "Nbsf_Management_Register",
+        "Nbsf_Management_Update"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nbsf_Management_Deregister_Answer",
+        "sbi.Nbsf_Management_Discovery_Answer",
+        "sbi.Nbsf_Management_Register_Answer",
+        "sbi.Nbsf_Management_Update_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
@@ -14241,6 +14280,42 @@
       ]
     },
     {
+      "name": "nnssf_slice_selection_lifecycle",
+      "file": "nssf/nnssf_slice_selection_lifecycle.yaml",
+      "description": "Update NSSAI availability, query NSSelection and delete availability at NSSF (TS 29.531).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nnssf_NSSAIAvailability_Delete",
+        "Nnssf_NSSAIAvailability_Update",
+        "Nnssf_NSSelection_Get"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnssf_NSSAIAvailability_Delete_Answer",
+        "sbi.Nnssf_NSSAIAvailability_Update_Answer",
+        "sbi.Nnssf_NSSelection_Get_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "nnssf_ue_cu_ok",
       "file": "nssf/nnssf_ue_cu_ok.yaml",
       "description": "GET network-slice-information (ue-cu) -> 200 allowedNssaiList grants 000001",
@@ -14299,6 +14374,41 @@
         "fuzz",
         "on_timeout",
         "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "nudr_dr_subscriber_read",
+      "file": "nudr/nudr_dr_subscriber_read.yaml",
+      "description": "Query AM subscription data and AM/SM policy data over Nudr_DataRepository (TS 29.505, TS 29.519).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udr",
+      "nfs": [
+        "udr"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nudr_DataRepository_QueryAmData",
+        "Nudr_DataRepository_ReadAmPolicyData",
+        "Nudr_DataRepository_ReadSmPolicyData"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nudr_DataRepository_QueryAmData_Answer",
+        "sbi.Nudr_DataRepository_ReadAmPolicyData_Answer",
+        "sbi.Nudr_DataRepository_ReadSmPolicyData_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
         "peer"
       ]
     },
@@ -14825,6 +14935,45 @@
       ],
       "suites": [
         "pcf-compliance"
+      ]
+    },
+    {
+      "name": "npcf_smpolicy_lifecycle",
+      "file": "pcf/npcf_smpolicy_lifecycle.yaml",
+      "description": "Create, read, update and delete an SM policy association over Npcf_SMPolicyControl (TS 29.512).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Npcf_SMPolicyControl_Create",
+        "Npcf_SMPolicyControl_Delete",
+        "Npcf_SMPolicyControl_Get",
+        "Npcf_SMPolicyControl_Update"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Npcf_SMPolicyControl_Create_Answer",
+        "sbi.Npcf_SMPolicyControl_Delete_Answer",
+        "sbi.Npcf_SMPolicyControl_Get_Answer",
+        "sbi.Npcf_SMPolicyControl_Update_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
@@ -16278,6 +16427,43 @@
       "suites": [
         "pentest-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "nsmf_pdusession_lifecycle",
+      "file": "smf/nsmf_pdusession_lifecycle.yaml",
+      "description": "Create, update and release an SM context over Nsmf_PDUSession (TS 29.502).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nsmf_PDUSession_CreateSMContext",
+        "Nsmf_PDUSession_ReleaseSMContext",
+        "Nsmf_PDUSession_UpdateSMContext"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nsmf_PDUSession_CreateSMContext_Answer",
+        "sbi.Nsmf_PDUSession_ReleaseSMContext_Answer",
+        "sbi.Nsmf_PDUSession_UpdateSMContext_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
