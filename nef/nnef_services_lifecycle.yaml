@@ -1,0 +1,196 @@
+# Nnef southbound services lifecycle using typed Rel-19 SBI messages
+# (3GPP TS 29.591, TS 29.551 and TS 29.541):
+# EventExposure subscribe/get/unsubscribe, TrafficInfluenceData subscribe/unsubscribe,
+# PFDmanagement fetch, SMContext create/update/release and UEId fetch.
+kind: flow
+name: nnef_services_lifecycle
+description: Exercise Nnef EventExposure, TrafficInfluenceData, PFDmanagement, SMContext and UEId over SBI (TS 29.591, TS 29.551, TS 29.541).
+category: functional
+type: client
+protocol: sbi
+nf: nef
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_ee_sub
+        actions:
+          - type: send
+            message: Nnef_EventExposure_Subscribe
+            peer: nef
+            message_body: |
+              {
+                "body": {
+                  "eventsSubs": [
+                    {
+                      "event": "UE_MOBILITY",
+                      "eventFilter": {"tgtUe": {"anyUeId": true}}
+                    }
+                  ],
+                  "notifId": "notif-1",
+                  "notifUri": "http://consumer.example.com/notify"
+                }
+              }
+
+  wait_ee_sub:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_EventExposure_Subscribe_Answer
+        target: wait_ee_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: subscriptionId }
+          - { type: send, message: Nnef_EventExposure_Get, peer: nef }
+
+  wait_ee_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_EventExposure_Get_Answer
+        target: wait_ee_unsub
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.notifId, op: equals, expected: notif-1 }
+          - { type: send, message: Nnef_EventExposure_Unsubscribe, peer: nef }
+
+  wait_ee_unsub:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_EventExposure_Unsubscribe_Answer
+        target: wait_ti_sub
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: Nnef_TrafficInfluenceData_Subscribe
+            peer: nef
+            message_body: |
+              {
+                "body": {
+                  "dnns": ["internet"],
+                  "snssais": [{"sst": 1, "sd": "010203"}],
+                  "anyUe": true,
+                  "notifUri": "http://pcf.example.com/notify",
+                  "notifCorrId": "corr-1"
+                }
+              }
+
+  wait_ti_sub:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_TrafficInfluenceData_Subscribe_Answer
+        target: wait_ti_unsub
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: subscriptionId }
+          - { type: send, message: Nnef_TrafficInfluenceData_Unsubscribe, peer: nef }
+
+  wait_ti_unsub:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_TrafficInfluenceData_Unsubscribe_Answer
+        target: wait_pfd_all
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: Nnef_PFDmanagement_FetchAll
+            peer: nef
+            message_body: |
+              {"query": {"application-ids": "app-1"}}
+
+  wait_pfd_all:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_PFDmanagement_FetchAll_Answer
+        target: wait_smc_create
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - type: send
+            message: Nnef_SMContext_Create
+            peer: nef
+            message_body: |
+              {
+                "body": {
+                  "pduSessionId": 1,
+                  "dnn": "iot",
+                  "snssai": {"sst": 1, "sd": "010203"},
+                  "nefId": "nef-1",
+                  "dlNiddEndPoint": "http://smf.example.com/dl-nidd/1",
+                  "notificationUri": "http://smf.example.com/smctx-notify"
+                }
+              }
+
+  wait_smc_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_SMContext_Create_Answer
+        target: wait_smc_update
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: smContextId }
+          - type: send
+            message: Nnef_SMContext_Update
+            peer: nef
+            message_body: |
+              {
+                "body": {
+                  "dlNiddEndPoint": "http://smf.example.com/dl-nidd/2"
+                }
+              }
+
+  wait_smc_update:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_SMContext_Update_Answer
+        target: wait_smc_release
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: Nnef_SMContext_Release
+            peer: nef
+            message_body: |
+              {"body": {"cause": "PDU_SESSION_RELEASED"}}
+
+  wait_smc_release:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_SMContext_Release_Answer
+        target: wait_ueid_fetch
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - type: send
+            message: Nnef_UEId_Fetch
+            peer: nef
+            message_body: |
+              {"body": {"gpsi": "msisdn-12015550100"}}
+
+  wait_ueid_fetch:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnef_UEId_Fetch_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.supi, op: not_empty }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: NEF services lifecycle completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: no UE failed
+    metric: final_state_counts.failed
+    op: equals
+    value: 0
+  - name: every check passed
+    metric: checks_failed
+    op: equals
+    value: 0

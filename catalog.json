@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 564,
+    "flows": 566,
     "suites": 47
   },
   "matched": {
-    "flows": 564,
+    "flows": 566,
     "suites": 47
   },
   "counts": {
@@ -16,7 +16,7 @@
       "ngap": 210,
       "pfcp": 85,
       "rest": 73,
-      "sbi": 154,
+      "sbi": 156,
       "sip": 12
     },
     "nf": {
@@ -28,6 +28,7 @@
       "gnb": 204,
       "hss": 5,
       "mme": 17,
+      "nef": 1,
       "nrf": 3,
       "nssf": 6,
       "pcf": 19,
@@ -35,17 +36,18 @@
       "pgw": 5,
       "scscf": 5,
       "smf": 84,
+      "smsf": 1,
       "udm": 58,
       "udr": 4,
       "ue": 7,
       "upf": 30
     },
     "type": {
-      "client": 510,
+      "client": 512,
       "server": 54
     },
     "category": {
-      "functional": 311,
+      "functional": 313,
       "lifecycle": 3,
       "load": 4,
       "negative": 163,
@@ -63,29 +65,29 @@
       "$uuid": 29,
       "action_nf": 1,
       "action_protocol": 1,
-      "any_state_transitions": 283,
+      "any_state_transitions": 285,
       "binding": 2,
-      "check": 526,
+      "check": 528,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 155,
-      "final_checks": 321,
+      "extract": 156,
+      "final_checks": 323,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 1,
-      "message_body": 413,
+      "message_body": 415,
       "nfs": 1,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 488,
+      "on_timeout": 490,
       "parallel_send": 2,
       "params": 154,
-      "peer": 251,
+      "peer": 253,
       "peer_flow": 135,
-      "send": 562,
+      "send": 564,
       "template": 201,
       "unsupported_states": 3,
       "uplane_start": 13
@@ -11924,6 +11926,57 @@
       ]
     },
     {
+      "name": "nnef_services_lifecycle",
+      "file": "nef/nnef_services_lifecycle.yaml",
+      "description": "Exercise Nnef EventExposure, TrafficInfluenceData, PFDmanagement, SMContext and UEId over SBI (TS 29.591, TS 29.551, TS 29.541).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nef",
+      "nfs": [
+        "nef"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nnef_EventExposure_Get",
+        "Nnef_EventExposure_Subscribe",
+        "Nnef_EventExposure_Unsubscribe",
+        "Nnef_PFDmanagement_FetchAll",
+        "Nnef_SMContext_Create",
+        "Nnef_SMContext_Release",
+        "Nnef_SMContext_Update",
+        "Nnef_TrafficInfluenceData_Subscribe",
+        "Nnef_TrafficInfluenceData_Unsubscribe",
+        "Nnef_UEId_Fetch"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnef_EventExposure_Get_Answer",
+        "sbi.Nnef_EventExposure_Subscribe_Answer",
+        "sbi.Nnef_EventExposure_Unsubscribe_Answer",
+        "sbi.Nnef_PFDmanagement_FetchAll_Answer",
+        "sbi.Nnef_SMContext_Create_Answer",
+        "sbi.Nnef_SMContext_Release_Answer",
+        "sbi.Nnef_SMContext_Update_Answer",
+        "sbi.Nnef_TrafficInfluenceData_Subscribe_Answer",
+        "sbi.Nnef_TrafficInfluenceData_Unsubscribe_Answer",
+        "sbi.Nnef_UEId_Fetch_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "nrf_bstr_get",
       "file": "nrf/bstr_get.yaml",
       "description": "GET bootstrapping; assert _links + status + nrfInstanceId.",
@@ -18885,6 +18938,44 @@
       ],
       "suites": [
         "signature-blocked"
+      ]
+    },
+    {
+      "name": "nsmsf_sms_lifecycle",
+      "file": "smsf/nsmsf_sms_lifecycle.yaml",
+      "description": "Activate, update, relay uplink SMS and deactivate a UE SMS context over Nsmsf_SMService (TS 29.540).",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smsf",
+      "nfs": [
+        "smsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Nsmsf_SMService_Activate",
+        "Nsmsf_SMService_Deactivate",
+        "Nsmsf_SMService_Update",
+        "Nsmsf_SMService_UplinkSMS"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nsmsf_SMService_Activate_Answer",
+        "sbi.Nsmsf_SMService_Deactivate_Answer",
+        "sbi.Nsmsf_SMService_Update_Answer",
+        "sbi.Nsmsf_SMService_UplinkSMS_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
