@@ -56,7 +56,7 @@ states:
                   "permanentKey": "465B5CE8B199B49FAA5F0A2EE238A6BC",
                   "opc": "E8ED289DEBA952E4283B54E88E6183CA",
                   "authenticationManagementField": "8000",
-                  "sequenceNumber": "000000000020",
+                  "sequenceNumber": {"sqn": "000000000020"},
                   "authenticationMethod": "5G_AKA",
                   "algorithmId": "MILENAGE"
                 }
