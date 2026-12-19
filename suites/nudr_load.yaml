@@ -1,0 +1,52 @@
+# Runik -> UDR stepped Nudr load: the UDM and PCF mix of
+# load_nudr_udm_pcf_mix (auth subscription read and SQN compare-and-swap,
+# AM and SMF-selection reads, AM policy read and merge-patch write), one
+# subscriber per UE, at rising rates until the UDR stops keeping up.
+#
+# Every UE is its own subscriber, so the UDR must hold the whole range the
+# run derives. Provision it first with the same seed and count:
+#
+#   rk subscriber generate -c udr-sbi.yaml -count 100000 -seed 0x5eed -format core -output-file subs.csv
+#   d3x-core-udr import -file subs.csv -db-driver postgres -db-dsn <dsn> -db-init
+#   rk run-suite -suite nudr_load -templates . -c udr-sbi.yaml -subscriber-seed 0x5eed \
+#       -peer-metrics http://<udr>/metrics -output json -output-file nudr_load.json
+#
+# The steps below start 78,000 UEs, so provision at least that many: a UE
+# past the provisioned range asks for a subscriber the UDR does not hold.
+# -peer-metrics reads the UDR's own /metrics around each load step: its CPU,
+# resident memory, goroutines and collections land in the report's peer
+# section beside the rate it held.
+#
+# The UDR serves the authentication leaf to the UDM only: run it with
+# -allow-unauthenticated-auth-data on a test network, or give rk a UDM's token.
+#
+# The rates are a start. Each start is six Nudr requests, two of them writes,
+# so 100 starts/s is 600 requests/s. The step that trips stop_when ends the
+# sweep; the last clean step is the knee, and a run that finds one passes.
+
+kind: suite
+name: nudr_load
+description: Stepped Nudr load on a UDR (UDM and PCF read-write mix, one subscriber per UE) that finds the rate it cannot keep up with
+steps:
+  # One subscriber first. There is nothing to load when this fails.
+  - name: one_mix
+    flow: load_nudr_udm_pcf_mix
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: true
+
+  - name: rising_rate
+    flow: load_nudr_udm_pcf_mix
+    timeout: 10m
+    load:
+      steps:
+        - { rate: 100, duration: 20s }
+        - { rate: 200, duration: 20s }
+        - { rate: 400, duration: 20s }
+        - { rate: 700, duration: 20s }
+        - { rate: 1000, duration: 20s }
+        - { rate: 1500, duration: 20s }
+      drain: 10s
+      stop_when:
+        success_below: 99.9
+        p99_above: 250ms
