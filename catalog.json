@@ -14524,7 +14524,7 @@
     {
       "name": "nudr_provisioning_crud_ok",
       "file": "nudr/nudr_provisioning_crud_ok.yaml",
-      "description": "PUT auth-subscription + provisioned-data (201) → GET aggregate + SDM nssai (200, round-trip) → DELETE (204) → GET am-data + SDM nssai (404)",
+      "description": "PUT auth-subscription (201) + JSON Patch SQN CAS (204) → PUT provisioned-data (201) + auth status (204) → GET aggregate + SDM nssai (200, round-trip) → DELETE (204) → GET am-data + SDM nssai (404)",
       "type": "client",
       "protocol": "sbi",
       "protocols": [

@@ -2,14 +2,22 @@
 # delete over SBI. Exercises the Nudr write resources used for runtime
 # provisioning (TS 29.504/29.505):
 #   PUT .../authentication-data/authentication-subscription       → 201
-#   PUT .../provisioned-data/am-data (carries the full nssai)     → 201
-#   PUT .../provisioned-data/smf-selection-subscription-data      → 201
-#   PUT .../provisioned-data/sm-data (array, whole-set)           → 201
-#   GET .../provisioned-data (aggregate)                          → 200 round-trip
+#   PATCH .../authentication-subscription (RFC 6902 SQN CAS)      → 204
+#   PUT .../00101/provisioned-data/am-data (the full nssai)       → 201
+#   PUT .../00101/provisioned-data/smf-selection-subscription-data → 201
+#   PUT .../00101/provisioned-data/sm-data (array, whole-set)     → 201
+#   PUT .../authentication-status/{servingNetworkName}            → 204
+#   GET .../authentication-status                                 → 200 round-trip
+#   GET .../00101/provisioned-data (ProvisionedDataSets)          → 200 round-trip
 #   GET /nudm-sdm/v2/{supi}/nssai (peer: udm)                     → 200 round-trip
 #   DELETE auth-subscription + am-data                            → 204
-#   GET .../provisioned-data/am-data (after delete)               → 404
+#   GET .../00101/provisioned-data/am-data (after delete)         → 404
 #   GET /nudm-sdm/v2/{supi}/nssai (after delete)                  → 404
+#
+# Provisioned data sits under the TS 29.505 {servingPlmnId} segment (00101,
+# the served PLMN). The SQN advance is the per-slot compare-and-swap a UDM
+# makes: an RFC 6902 "test" of the slot followed by a "replace", sent as
+# application/json-patch+json.
 #
 # The SDM nssai legs pin how the NSSAI is derived: the subscribed NSSAI has no
 # standalone Nudr leaf (TS 29.505 carries it inside am-data), so the UDM SDM
@@ -23,12 +31,14 @@
 #
 # A fresh SUPI (imsi-001010000000042) not in the canonical seed is used so the
 # create starts from a clean 404 and the delete fully removes it. Credentials
-# use the same K/OPc as the canonical seed, in the internal hex wire form.
+# use the same K/OPc as the canonical seed, as the TS 29.505
+# AuthenticationSubscription (encPermanentKey/encOpcKey in hex, no
+# protectionParameterId).
 # Drives the UDR role against the seeded UDR (peer: udr).
 
 kind: flow
 name: nudr_provisioning_crud_ok
-description: PUT auth-subscription + provisioned-data (201) → GET aggregate + SDM nssai (200, round-trip) → DELETE (204) → GET am-data + SDM nssai (404)
+description: PUT auth-subscription (201) + JSON Patch SQN CAS (204) → PUT provisioned-data (201) + auth status (204) → GET aggregate + SDM nssai (200, round-trip) → DELETE (204) → GET am-data + SDM nssai (404)
 category: functional
 type: client
 protocol: sbi
@@ -53,8 +63,8 @@ states:
                 "method": "PUT",
                 "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/authentication-data/authentication-subscription",
                 "body": {
-                  "permanentKey": "465B5CE8B199B49FAA5F0A2EE238A6BC",
-                  "opc": "E8ED289DEBA952E4283B54E88E6183CA",
+                  "encPermanentKey": "465B5CE8B199B49FAA5F0A2EE238A6BC",
+                  "encOpcKey": "E8ED289DEBA952E4283B54E88E6183CA",
                   "authenticationManagementField": "8000",
                   "sequenceNumber": {"sqn": "000000000020"},
                   "authenticationMethod": "5G_AKA",
@@ -68,19 +78,46 @@ states:
       target: failed
     transitions:
       - event: sbi.SBI_Request_Answer
-        target: wait_put_am
+        target: wait_patch_sqn
         actions:
           - type: check
             field: sbi.status
             op: equals
             expected: 201
+          # Advance IND slot 1 from the provisioned SQN, as a UDM does.
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/authentication-data/authentication-subscription",
+                "headers": {"Content-Type": "application/json-patch+json"},
+                "body": [
+                  {"op": "test", "path": "/sequenceNumber/sqnArray/1", "value": "000000000020"},
+                  {"op": "replace", "path": "/sequenceNumber/sqnArray/1", "value": "000000000041"}
+                ]
+              }
+
+  wait_patch_sqn:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_put_am
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
           - type: send
             message: SBI_Request
             peer: udr
             message_body: |
               {
                 "method": "PUT",
-                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/provisioned-data/am-data",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/00101/provisioned-data/am-data",
                 "body": {
                   "gpsis": ["msisdn-14155550042"],
                   "nssai": {
@@ -108,7 +145,7 @@ states:
             message_body: |
               {
                 "method": "PUT",
-                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/provisioned-data/smf-selection-subscription-data",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/00101/provisioned-data/smf-selection-subscription-data",
                 "body": {
                   "subscribedSnssaiInfos": {"01000001": {"dnnInfos": [{"dnn": "internet"}]}}
                 }
@@ -132,7 +169,7 @@ states:
             message_body: |
               {
                 "method": "PUT",
-                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/provisioned-data/sm-data",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/00101/provisioned-data/sm-data",
                 "body": [
                   {
                     "singleNssai": {"sst": 1, "sd": "000001"},
@@ -147,7 +184,7 @@ states:
       target: failed
     transitions:
       - event: sbi.SBI_Request_Answer
-        target: wait_get_aggregate
+        target: wait_put_status
         actions:
           - type: check
             field: sbi.status
@@ -158,8 +195,62 @@ states:
             peer: udr
             message_body: |
               {
+                "method": "PUT",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/authentication-data/authentication-status/5G:mnc001.mcc001.3gppnetwork.org",
+                "body": {
+                  "nfInstanceId": "aaaaaaaa-1111-1111-1111-aaaaaaaaaaaa",
+                  "success": true,
+                  "timeStamp": "2026-01-01T00:00:00Z",
+                  "authType": "5G_AKA",
+                  "servingNetworkName": "5G:mnc001.mcc001.3gppnetwork.org"
+                }
+              }
+
+  wait_put_status:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get_status
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
                 "method": "GET",
-                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/provisioned-data",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/authentication-data/authentication-status",
+                "body": {}
+              }
+
+  wait_get_status:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get_aggregate
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.servingNetworkName
+            op: equals
+            expected: "5G:mnc001.mcc001.3gppnetwork.org"
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/00101/provisioned-data",
                 "body": {}
               }
 
@@ -241,7 +332,7 @@ states:
             message_body: |
               {
                 "method": "DELETE",
-                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/provisioned-data/am-data",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/00101/provisioned-data/am-data",
                 "body": {}
               }
 
@@ -264,7 +355,7 @@ states:
             message_body: |
               {
                 "method": "GET",
-                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/provisioned-data/am-data",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000042/00101/provisioned-data/am-data",
                 "body": {}
               }
 
