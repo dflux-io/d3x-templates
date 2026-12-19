@@ -1,0 +1,135 @@
+# Runik -> NRF stepped discovery load over a growing register: 100, then
+# 1,000, then 5,000 registered UDMs. At each size two load steps search
+# them, stepping the rate until the NRF stops keeping up:
+#
+#   disc_same_<n>    every UE asks the same question (load_nrf_discover_same):
+#                    a burst an NRF with a discovery cache answers from it.
+#   disc_unique_<n>  every UE asks for a different SUPI
+#                    (load_nrf_discover_unique): every search reaches the
+#                    NRF's store.
+#
+# At 1,000 UDMs, disc_same_1000_at_2000 also asks once at 2,000 searches a
+# second, with no ramp: whether the NRF serves that rate with a p99 under
+# 15 ms. A cache refilled once a second misses one search in a second, which
+# is 1 % of them at 100 a second and so the p99 itself, but 0.05 % at 2,000;
+# the sweep alone would stop before that rate.
+#
+# Every registered instance is a UDM offering the service searched for, so
+# each search matches the whole register: the most work a search of that
+# size can be. Each asks for at most five profiles (limit), as a consumer
+# that picks one does: the NRF still matches and ranks the whole register,
+# and the answer stays small, so rk spends its CPU on the rate, not on
+# reading large answers.
+#
+# A step is clean while 99.9 % of its searches succeed and their p99 stays
+# under 15 ms; the last clean rate is the knee. A load step that finds a knee
+# passes, and one that is not clean even at its first rate fails without
+# stopping the suite, so every size is measured.
+#
+# Start the NRF on an empty database, with registration open to rk (no
+# -oauth2), and run the suite once against it: the register steps add to
+# what is there.
+#
+#   rk run-suite -suite nrf_disc_load -templates . -c envs/nrf-rest.yaml \
+#       -peer-metrics http://<nrf>/metrics -output json -output-file nrf_disc_load.json
+#
+# -peer-metrics reads the NRF's own /metrics around each load step: its CPU,
+# resident memory, goroutines and collections land in the report's peer
+# section beside the rate it held.
+
+kind: suite
+name: nrf_disc_load
+description: Stepped NFDiscover load on an NRF holding 100, 1,000 and 5,000 registered UDMs, with a repeated query and with a different query per UE
+steps:
+  - name: register_100
+    flow: load_nrf_register_udm
+    repetitions: 100
+    rate: 200
+    timeout: 1m
+    stop_on_failure: true
+
+  - name: disc_same_100
+    flow: load_nrf_discover_same
+    timeout: 5m
+    stop_on_failure: false
+    load: &same
+      steps:
+        - { rate: 100, duration: 10s }
+        - { rate: 250, duration: 10s }
+        - { rate: 500, duration: 10s }
+        - { rate: 1000, duration: 10s }
+        - { rate: 2000, duration: 10s }
+        - { rate: 3000, duration: 10s }
+        - { rate: 4000, duration: 10s }
+      drain: 10s
+      stop_when:
+        success_below: 99.9
+        p99_above: 15ms
+
+  - name: disc_unique_100
+    flow: load_nrf_discover_unique
+    timeout: 5m
+    stop_on_failure: false
+    load: &unique
+      steps:
+        - { rate: 25, duration: 10s }
+        - { rate: 50, duration: 10s }
+        - { rate: 100, duration: 10s }
+        - { rate: 250, duration: 10s }
+        - { rate: 500, duration: 10s }
+        - { rate: 1000, duration: 10s }
+        - { rate: 2000, duration: 10s }
+      drain: 10s
+      stop_when:
+        success_below: 99.9
+        p99_above: 15ms
+
+  - name: register_1000
+    flow: load_nrf_register_udm
+    repetitions: 900
+    rate: 300
+    timeout: 2m
+    stop_on_failure: true
+
+  - name: disc_same_1000
+    flow: load_nrf_discover_same
+    timeout: 5m
+    stop_on_failure: false
+    load: *same
+
+  - name: disc_same_1000_at_2000
+    flow: load_nrf_discover_same
+    timeout: 2m
+    stop_on_failure: false
+    load:
+      steps:
+        - { rate: 2000, duration: 20s }
+      drain: 10s
+      stop_when:
+        success_below: 99.9
+        p99_above: 15ms
+
+  - name: disc_unique_1000
+    flow: load_nrf_discover_unique
+    timeout: 5m
+    stop_on_failure: false
+    load: *unique
+
+  - name: register_5000
+    flow: load_nrf_register_udm
+    repetitions: 4000
+    rate: 300
+    timeout: 5m
+    stop_on_failure: true
+
+  - name: disc_same_5000
+    flow: load_nrf_discover_same
+    timeout: 5m
+    stop_on_failure: false
+    load: *same
+
+  - name: disc_unique_5000
+    flow: load_nrf_discover_unique
+    timeout: 5m
+    stop_on_failure: false
+    load: *unique
