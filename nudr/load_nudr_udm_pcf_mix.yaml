@@ -1,0 +1,148 @@
+# Stepped load on a UDR: what a UDM and a PCF ask of it for one subscriber,
+# one start per UE, every UE its own subscriber.
+#
+#   GET   .../authentication-data/authentication-subscription      200  (UDM, generate-auth-data)
+#   PATCH .../authentication-subscription  test+replace of slot 0  204  (UDM, the SQN advance)
+#   GET   .../{servingPlmnId}/provisioned-data/am-data              200  (UDM, SDM am-data)
+#   GET   .../{servingPlmnId}/provisioned-data/smf-selection-...    200  (UDM, SDM smf-select)
+#   GET   /policy-data/ues/{ueId}/am-data                           200  (PCF, AM policy)
+#   PATCH /policy-data/ues/{ueId}/am-data  merge patch              200  (PCF, a policy write)
+#
+# Two of the six are writes: the per-slot SQN compare-and-swap that every
+# authentication makes, and a policy-data merge patch. The SQN is replaced by
+# a random value, not the next one: the UDR swaps what the UDM computed and
+# does not judge it, so the database work is the same.
+#
+# The UDR must hold the subscribers this run derives. Generate them with the
+# same seed and provision them first:
+#
+#   rk subscriber generate -c udr-sbi.yaml -count 100000 -seed 0x5eed -format core -output-file subs.csv
+#   d3x-core-udr import -file subs.csv -db-driver postgres -db-dsn <dsn> -db-init
+#   rk run-flow -flow load_nudr_udm_pcf_mix -templates . -c udr-sbi.yaml -subscriber-seed 0x5eed
+#
+# The UDR serves the authentication leaf to the UDM only: run it with
+# -allow-unauthenticated-auth-data on a test network, or give rk a UDM's token.
+# The suite nudr_load runs the same flow with steps of its own and reads the
+# UDR's /metrics before and after each step (peer_metrics), so the report has
+# the UDR's CPU and memory next to the rate it held.
+#
+# The rates are a start, not a claim about any UDR. A run that ends at a knee
+# passes: the result is the knee.
+
+kind: flow
+name: load_nudr_udm_pcf_mix
+description: Stepped Nudr load, one subscriber per UE - auth subscription read and SQN compare-and-swap, AM and SMF-selection data reads, AM policy read and merge-patch write
+category: load
+type: client
+protocol: sbi
+nf: udr
+initial_state: idle
+final_states: [completed, failed]
+
+load:
+  steps:
+    - { rate: 50, duration: 10s }
+    - { rate: 100, duration: 10s }
+    - { rate: 200, duration: 10s }
+  drain: 10s
+  stop_when:
+    success_below: 99.9
+    p99_above: 500ms
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth
+        actions:
+          - { type: send, message: Nudr_DataRepository_QueryAuthSubsData, peer: udr }
+
+  wait_auth:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nudr_DataRepository_QueryAuthSubsData_Answer
+        target: wait_sqn
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: extract, field: sbi.body.sequenceNumber.sqnArray.0, store: sqn0 }
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudr-dr/v2/subscription-data/{{ue.Supi}}/authentication-data/authentication-subscription",
+                "headers": {"Content-Type": "application/json-patch+json"},
+                "body": [
+                  {"op": "test", "path": "/sequenceNumber/sqnArray/0", "value": "{{ue.Params.sqn0}}"},
+                  {"op": "replace", "path": "/sequenceNumber/sqnArray/0", "value": "{{$random_hex 6}}"}
+                ]
+              }
+
+  wait_sqn:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_am
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - { type: send, message: Nudr_DataRepository_QueryAmData, peer: udr }
+
+  wait_am:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nudr_DataRepository_QueryAmData_Answer
+        target: wait_smfsel
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: send, message: Nudr_DataRepository_QuerySmfSelectData, peer: udr }
+
+  wait_smfsel:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nudr_DataRepository_QuerySmfSelectData_Answer
+        target: wait_policy
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: send, message: Nudr_DataRepository_ReadAmPolicyData, peer: udr }
+
+  wait_policy:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nudr_DataRepository_ReadAmPolicyData_Answer
+        target: wait_policy_patch
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudr-dr/v2/policy-data/ues/{{ue.Supi}}/am-data",
+                "headers": {"Content-Type": "application/merge-patch+json"},
+                "body": {"subscCats": ["load-{{$random_string 6}}"]}
+              }
+
+  wait_policy_patch:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# No check on failed UEs: how many may fail is what stop_when says.
+final_checks:
+  - name: every status was checked
+    metric: checks_total
+    op: greater_or_equal
+    value: 6
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
