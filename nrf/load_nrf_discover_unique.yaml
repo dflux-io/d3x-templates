@@ -1,0 +1,69 @@
+# One NFDiscover per UE, each for a different subscriber: an AUSF looking
+# for the UDM that serves a SUPI (TS 29.510 §5.3.2.2, the supi query
+# parameter), at most five of them (limit). The registered UDMs advertise no supiRanges, so every one of
+# them serves every SUPI and the answer is the same set as
+# load_nrf_discover_same's; only the question differs, so an NRF that caches
+# discovery answers by query cannot answer from its cache, and every search
+# reaches its store.
+#
+# The suite nrf_disc_load registers the UDMs first (load_nrf_register_udm)
+# and steps this flow until the NRF stops keeping up.
+#
+#   rk run-flow -flow load_nrf_discover_unique -templates . -c envs/nrf-rest.yaml
+
+kind: flow
+name: load_nrf_discover_unique
+description: NFDiscover of up to five UDMs offering nudm-ueau for a random SUPI, a different query from every UE (200 with at least one UDM)
+category: load
+type: client
+protocol: sbi
+nf: nrf
+initial_state: idle
+final_states: [completed, failed]
+
+load:
+  steps:
+    - { rate: 50, duration: 10s }
+    - { rate: 100, duration: 10s }
+  drain: 10s
+  stop_when:
+    success_below: 99.9
+    p99_above: 15ms
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_search
+        actions:
+          - type: send
+            message: Nnrf_NFDiscovery_SearchNFInstances
+            peer: nrf
+            message_body: '{"query": {"target-nf-type": "UDM", "requester-nf-type": "AUSF", "service-names": "nudm-ueau", "limit": "5", "supi": "imsi-00101{{$randint 1000000000 9999999999}}"}}'
+
+  wait_search:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nnrf_NFDiscovery_SearchNFInstances_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.nfInstances.0.nfType, op: equals, expected: UDM }
+
+  completed: {}
+  failed: {}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# No check on failed UEs: how many may fail is what stop_when says.
+final_checks:
+  - name: every answer was checked
+    metric: checks_total
+    op: greater_or_equal
+    value: 2
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1

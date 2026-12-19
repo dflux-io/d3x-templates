@@ -1,0 +1,81 @@
+# Fills an NRF with UDM profiles: one NFRegister per UE, each a new NF
+# instance (TS 29.510 §5.2.2.2). It is the setup of the suite nrf_disc_load,
+# which runs it with as many repetitions as instances it wants registered,
+# then measures discovery over them.
+#
+# Each profile is the size an operator's UDM registers: three services, an
+# IPv4 address, a PLMN, an S-NSSAI and a priority and load that differ from
+# one instance to the next, so discovery has to rank them. heartBeatTimer is
+# the largest TS 29.510 allows (86400 s), so the NRF keeps every instance
+# REGISTERED for the whole run without a heartbeat. The flow does not
+# deregister: the instances stay until the NRF's database is dropped.
+#
+#   rk run-flow -flow load_nrf_register_udm -templates . -c envs/nrf-rest.yaml
+
+kind: flow
+name: load_nrf_register_udm
+description: Registers one UDM profile per UE at an NRF (NFRegister, 201), the population the discovery load runs over
+category: load
+type: client
+protocol: sbi
+nf: nrf
+initial_state: idle
+final_states: [registered, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_register
+        actions:
+          - type: send
+            message: Nnrf_NFManagement_RegisterNFInstance
+            peer: nrf
+            message_body: |
+              {
+                "body": {
+                  "nfType": "UDM",
+                  "nfStatus": "REGISTERED",
+                  "heartBeatTimer": 86400,
+                  "ipv4Addresses": ["10.{{$randint 0 255}}.{{$randint 0 255}}.{{$randint 1 254}}"],
+                  "plmnList": [{"mcc": "001", "mnc": "01"}],
+                  "sNssais": [{"sst": 1, "sd": "000001"}],
+                  "priority": "{{$randint 0 9}}",
+                  "capacity": 100,
+                  "load": "{{$randint 0 99}}",
+                  "nfServiceList": {
+                    "ueau": {"serviceInstanceId": "ueau", "serviceName": "nudm-ueau", "scheme": "http", "nfServiceStatus": "REGISTERED",
+                             "versions": [{"apiVersionInUri": "v1", "apiFullVersion": "1.2.0"}]},
+                    "sdm": {"serviceInstanceId": "sdm", "serviceName": "nudm-sdm", "scheme": "http", "nfServiceStatus": "REGISTERED",
+                            "versions": [{"apiVersionInUri": "v2", "apiFullVersion": "2.2.0"}]},
+                    "uecm": {"serviceInstanceId": "uecm", "serviceName": "nudm-uecm", "scheme": "http", "nfServiceStatus": "REGISTERED",
+                             "versions": [{"apiVersionInUri": "v1", "apiFullVersion": "1.2.0"}]}
+                  }
+                }
+              }
+
+  wait_register:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.Nnrf_NFManagement_RegisterNFInstance_Answer
+        target: registered
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+
+  registered: {}
+  failed: {}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE registered a new instance
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
