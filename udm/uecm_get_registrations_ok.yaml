@@ -1,6 +1,8 @@
 # Nudm_UECM Get all registrations for a UE — compliance.
 # 3GPP TS 29.503 §6.2.3.20 (GET /nudm-uecm/v1/{ueId}/registrations).
-# Uses SBI_Request GET.
+# Uses SBI_Request GET. registration-dataset-names is a mandatory query
+# parameter (RegistrationDatasetNames: at least two unique names), so the flow
+# asks for every registration data set.
 
 kind: flow
 name: udm_uecm_get_registrations_ok
@@ -27,7 +29,8 @@ states:
             message_body: |
               {
                 "method": "GET",
-                "path": "/nudm-uecm/v1/imsi-001010000000001/registrations"
+                "path": "/nudm-uecm/v1/imsi-001010000000001/registrations",
+                "query": {"registration-dataset-names": "AMF_3GPP,AMF_NON_3GPP,SMF_PDU_SESSIONS,SMSF_3GPP,SMSF_NON_3GPP,IP_SM_GW,NWDAF"}
               }
 
   wait_response:
