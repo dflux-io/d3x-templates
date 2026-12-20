@@ -1,0 +1,173 @@
+# Nudm_PP Update is persisted and served: compliance (multi-step).
+# 3GPP TS 29.503 §5.6.2.2 (PATCH /nudm-pp/v1/{ueId}/pp-data, PpData as
+# application/merge-patch+json), TS 29.505 pp-data.
+#
+# Provisions a subscription registration timer and an ACS URL for a UE,
+# reads them back from the UDM (Nudm_PP Get) and from the UDR (TS 29.505
+# pp-data), checks the timer is served in the UE's am-data (subsRegTimer),
+# then removes both again with a merge patch of nulls. Run on
+# envs/core-sbi.yaml, which names the UDM and the UDR.
+
+kind: flow
+name: udm_pp_update_persisted_ok
+description: PATCH pp-data, then read the provisioned parameters back from the UDM, the UDR and the am-data
+detail: >-
+  The UDM keeps what the NEF provisions in the UDR (TS 29.505 pp-data), every
+  member of the PpData, and serves the members that are access and mobility
+  subscription data in am-data: ppSubsRegTimer becomes subsRegTimer.
+category: functional
+type: client
+protocol: sbi
+nf: udm
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_update
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudm-pp/v1/imsi-001010000000001/pp-data",
+                "headers": {"Content-Type": "application/merge-patch+json"},
+                "body": {
+                  "communicationCharacteristics": {
+                    "ppSubsRegTimer": {"subsRegTimer": 7200, "afInstanceId": "af-persist", "referenceId": 11}
+                  },
+                  "acsInfo": {"acsUrl": "https://acs.example.com/cwmp"}
+                }
+              }
+
+  wait_update:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get_udm
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nudm-pp/v1/imsi-001010000000001/pp-data"
+              }
+
+  wait_get_udm:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get_udr
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.communicationCharacteristics.ppSubsRegTimer.subsRegTimer
+            op: equals
+            expected: 7200
+          - type: check
+            field: sbi.body.acsInfo.acsUrl
+            op: equals
+            expected: https://acs.example.com/cwmp
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000001/pp-data"
+              }
+
+  wait_get_udr:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_am_data
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.acsInfo.acsUrl
+            op: equals
+            expected: https://acs.example.com/cwmp
+          - type: check
+            field: sbi.body.communicationCharacteristics.ppSubsRegTimer.afInstanceId
+            op: equals
+            expected: af-persist
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nudm-sdm/v2/imsi-001010000000001/am-data"
+              }
+
+  wait_am_data:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_cleanup
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.subsRegTimer
+            op: equals
+            expected: 7200
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudm-pp/v1/imsi-001010000000001/pp-data",
+                "headers": {"Content-Type": "application/merge-patch+json"},
+                "body": {"communicationCharacteristics": null, "acsInfo": null}
+              }
+
+  wait_cleanup:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1

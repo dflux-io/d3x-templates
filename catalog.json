@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 595,
+    "flows": 599,
     "suites": 49
   },
   "matched": {
-    "flows": 595,
+    "flows": 599,
     "suites": 49
   },
   "counts": {
@@ -15,8 +15,8 @@
       "diameter": 31,
       "ngap": 210,
       "pfcp": 85,
-      "rest": 86,
-      "sbi": 172,
+      "rest": 87,
+      "sbi": 175,
       "sip": 12
     },
     "nf": {
@@ -24,7 +24,7 @@
       "amf": 7,
       "ausf": 31,
       "bsf": 7,
-      "external": 86,
+      "external": 87,
       "gnb": 204,
       "hss": 5,
       "mme": 17,
@@ -40,18 +40,18 @@
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
-      "udm": 59,
+      "udm": 62,
       "udr": 6,
       "udsf": 1,
       "ue": 7,
       "upf": 30
     },
     "type": {
-      "client": 537,
-      "server": 58
+      "client": 540,
+      "server": 59
     },
     "category": {
-      "functional": 330,
+      "functional": 334,
       "lifecycle": 3,
       "load": 8,
       "negative": 165,
@@ -75,28 +75,28 @@
       "action_protocol": 1,
       "any_state_transitions": 302,
       "binding": 5,
-      "check": 557,
+      "check": 561,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 172,
-      "final_checks": 349,
+      "extract": 173,
+      "final_checks": 353,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 443,
+      "message_body": 447,
       "nfs": 1,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 517,
+      "on_timeout": 521,
       "parallel_send": 2,
       "params": 154,
-      "peer": 278,
-      "peer_flow": 137,
-      "send": 593,
-      "template": 213,
+      "peer": 281,
+      "peer_flow": 139,
+      "send": 597,
+      "template": 214,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -20196,6 +20196,70 @@
       ]
     },
     {
+      "name": "udm_pp_update_notify_receiver",
+      "file": "udm/pp_update_notify_receiver.yaml",
+      "description": "Receive the UDM's SDM ModificationNotification for a PP data update and check the provisioned parameters in the am-data",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "udm_pp_update_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./udm-pp-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ]
+    },
+    {
+      "name": "udm_pp_update_notify_trigger",
+      "file": "udm/pp_update_notify_trigger.yaml",
+      "description": "Subscribe at the UDM to a UE's am-data, then provision its expected UE behaviour and registration timer with Nudm_PP Update",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "udm_pp_update_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
       "name": "udm_pp_update_ok",
       "file": "udm/pp_update_ok.yaml",
       "description": "PATCH pp-data for a provisioned UE returns 200/204",
@@ -20219,6 +20283,39 @@
       "uses": [
         "send",
         "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "udm-compliance"
+      ]
+    },
+    {
+      "name": "udm_pp_update_persisted_ok",
+      "file": "udm/pp_update_persisted_ok.yaml",
+      "description": "PATCH pp-data, then read the provisioned parameters back from the UDM, the UDR and the am-data",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
         "on_timeout",
         "message_body",
         "peer"
@@ -21680,6 +21777,39 @@
       ],
       "suites": [
         "udm-security"
+      ]
+    },
+    {
+      "name": "udm_ueid_translate_gpsi_ok",
+      "file": "udm/ueid_translate_gpsi_ok.yaml",
+      "description": "Translate the second GPSI of a subscriber (an external identifier) to its SUPI",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "udm-compliance"
       ]
     },
     {
@@ -25258,8 +25388,16 @@
           "flow": "udm_uecm_get_registrations_ok"
         },
         {
+          "name": "ueid_translate_gpsi_ok",
+          "flow": "udm_ueid_translate_gpsi_ok"
+        },
+        {
           "name": "pp_update_ok",
           "flow": "udm_pp_update_ok"
+        },
+        {
+          "name": "pp_update_persisted_ok",
+          "flow": "udm_pp_update_persisted_ok"
         },
         {
           "name": "pp_create_data_entry_ok",
@@ -25274,6 +25412,7 @@
         "udm_ee_create_delete_subscription_ok",
         "udm_pp_create_data_entry_ok",
         "udm_pp_update_ok",
+        "udm_pp_update_persisted_ok",
         "udm_sdm_get_am_data_ok",
         "udm_sdm_get_datasets_ok",
         "udm_sdm_get_nssai_ok",
@@ -25290,7 +25429,8 @@
         "udm_uecm_amf_3gpp_update_ok",
         "udm_uecm_get_registrations_ok",
         "udm_uecm_smf_dereg_ok",
-        "udm_uecm_smf_register_ok"
+        "udm_uecm_smf_register_ok",
+        "udm_ueid_translate_gpsi_ok"
       ]
     },
     {

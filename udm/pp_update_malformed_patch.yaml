@@ -30,8 +30,8 @@ states:
               {
                 "method": "PATCH",
                 "path": "/nudm-pp/v1/imsi-001010000000001/pp-data",
-                "headers": {"Content-Type": "application/json-patch+json"},
-                "raw_body": "[{ \"op\": \"replace\", broken json here"
+                "headers": {"Content-Type": "application/merge-patch+json"},
+                "raw_body": "{ \"communicationCharacteristics\": broken json here"
               }
 
   wait_response:

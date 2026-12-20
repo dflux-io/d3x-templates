@@ -1,0 +1,112 @@
+# Nudm_SDM GetSupiOrGpsi by a GPSI that is not the subscriber's first,
+# compliance (multi-step).
+# 3GPP TS 29.503 §5.2.2.2.17 (GET /nudm-sdm/v2/{ueId}/id-translation-result),
+# TS 29.505 identity-data.
+#
+# Provisions a subscriber at the UDR with two GPSIs, an MSISDN first and an
+# external identifier second, asks the UDM to translate the external
+# identifier, checks the answer names the subscriber's SUPI, and removes the
+# subscriber again. Run on envs/core-sbi.yaml, which names the UDM and the UDR.
+
+kind: flow
+name: udm_ueid_translate_gpsi_ok
+description: Translate the second GPSI of a subscriber (an external identifier) to its SUPI
+detail: >-
+  A subscriber may have several GPSIs (an MSISDN and external identifiers,
+  TS 23.003 §28.7). The UDM resolves any of them to the SUPI through the UDR's
+  identity data, so an id-translation-result for the second one answers the
+  SUPI.
+category: functional
+type: client
+protocol: sbi
+nf: udm
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_provision
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000077/00101/provisioned-data/am-data",
+                "headers": {"Content-Type": "application/json"},
+                "body": {
+                  "gpsis": ["msisdn-14155550077", "extid-ue77@iot.example.com"],
+                  "nssai": {"defaultSingleNssais": [{"sst": 1, "sd": "000001"}]}
+                }
+              }
+
+  wait_provision:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_translate
+        actions:
+          - type: check
+            field: sbi.status
+            op: in
+            expected: [200, 201]
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nudm-sdm/v2/extid-ue77@iot.example.com/id-translation-result"
+              }
+
+  wait_translate:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_cleanup
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.supi
+            op: equals
+            expected: imsi-001010000000077
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000077/00101/provisioned-data/am-data"
+              }
+
+  wait_cleanup:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1

@@ -41,12 +41,17 @@
 #      AMF access).
 #   5. UECM SMF register -> dereg: same create-then-remove pairing.
 #   6. UECM get-registrations: read-only roll-up of whatever contexts remain.
+#   6b. GPSI translation: provisions its own subscriber at the UDR (two GPSIs),
+#      translates the second, and deletes it again.
 #   7. PP update / PP create-data-entry, then EE create+delete: provisioning
 #      and event-exposure writes last: they exercise optional UDM services
 #      (see Preconditions below) and could leave dangling state, so they run
 #      after the core SDM/UEAU/UECM conformance is already scored.
 #
 # Preconditions and accepted outcomes:
+#   - ueid_translate_gpsi_ok and pp_update_persisted_ok also talk to the UDR
+#     (peer: udr): the environment must name it, as envs/core-sbi.yaml does.
+#     pp_update_persisted_ok removes what it provisioned at the end.
 #   - pp_update_ok / pp_create_data_entry_ok (Nudm_PP) and
 #     ee_create_delete_subscription_ok (Nudm_EE): these steps pass only when
 #     the UDM offers the Nudm_PP and Nudm_EE services (TS 29.503 §5.6, §5.5).
@@ -207,11 +212,27 @@ steps:
     success_when:
       at_least_one_final_state: completed
 
+  - name: ueid_translate_gpsi_ok
+    flow: udm_ueid_translate_gpsi_ok
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+
   # --- PP / EE provisioning + event-exposure writes (run last) -----------
   - name: pp_update_ok
     flow: udm_pp_update_ok
     repetitions: 1
     timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+
+  - name: pp_update_persisted_ok
+    flow: udm_pp_update_persisted_ok
+    repetitions: 1
+    timeout: 30s
     stop_on_failure: false
     success_when:
       at_least_one_final_state: completed

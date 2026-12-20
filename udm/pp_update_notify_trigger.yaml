@@ -1,0 +1,163 @@
+# Nudm_SDM change notification from a Nudm_PP Update (client half).
+#
+# The UDM serves the expected UE behaviour and communication characteristics
+# the NEF provisions (TS 29.503 §5.6.2.2, Nudm_PP Update) in the UE's am-data,
+# and tells the NFs subscribed to it (§5.2.2.3.3, Nudm_SDM Notification). This
+# half subscribes at the UDM to the UE's am-data with the callback
+# http://127.0.0.1:8081/udm-pp-notify, provisions a subscription registration
+# timer of 5400 s and an expected UE behaviour with a periodic time of 900 s,
+# unsubscribes, and removes the parameters again. It asserts only its own
+# answers; the assertion of record, that the ModificationNotification carries
+# the am-data with both, is in the receiver, udm_pp_update_notify_receiver.
+#
+# Start the receiver first, on envs/external-rest-server.yaml (it listens on
+# 127.0.0.1:8081), then run this one on envs/core-sbi.yaml:
+#
+#   rk run-flow -flow udm_pp_update_notify_receiver -templates . -c envs/external-rest-server.yaml -timeout 60s &
+#   rk run-flow -flow udm_pp_update_notify_trigger -templates . -c envs/core-sbi.yaml
+#
+# The UDM must reach rk at the callback.
+
+kind: flow
+name: udm_pp_update_notify_trigger
+description: Subscribe at the UDM to a UE's am-data, then provision its expected UE behaviour and registration timer with Nudm_PP Update
+detail: >-
+  POST sdm-subscriptions at the UDM monitoring the UE's am-data (TS 29.503
+  §5.2.2.3.2), PATCH its pp-data (§5.6.2.2) with expectedUeBehaviourParameters
+  and communicationCharacteristics.ppSubsRegTimer, unsubscribe, then PATCH
+  both to null. The receiver half, udm_pp_update_notify_receiver, checks the
+  notification.
+category: functional
+type: client
+protocol: sbi
+nf: udm
+peer_flow: udm_pp_update_notify_receiver
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_subscribe
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nudm-sdm/v2/imsi-001010000000001/sdm-subscriptions",
+                "body": {
+                  "nfInstanceId": "5dc0a1e2-5a4e-4c3e-9b1a-0a1d2c3e4f51",
+                  "callbackReference": "http://127.0.0.1:8081/udm-pp-notify",
+                  "monitoredResourceUris": ["/nudm-sdm/v2/imsi-001010000000001/am-data"]
+                }
+              }
+
+  wait_subscribe:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_update
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 201
+          - type: extract
+            field: sbi.headers.Location
+            store: sdmSubRef
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudm-pp/v1/imsi-001010000000001/pp-data",
+                "headers": {"Content-Type": "application/merge-patch+json"},
+                "body": {
+                  "expectedUeBehaviourParameters": {
+                    "afInstanceId": "af-notify", "referenceId": 21, "periodicTime": 900,
+                    "stationaryIndication": "STATIONARY"
+                  },
+                  "communicationCharacteristics": {
+                    "ppSubsRegTimer": {"subsRegTimer": 5400, "afInstanceId": "af-notify", "referenceId": 22}
+                  }
+                }
+              }
+
+  wait_update:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle_update
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+  # Unsubscribe once the notification has had time to go out.
+  settle_update:
+    on_timeout:
+      duration: 3s
+      target: wait_unsubscribe
+      actions:
+        - type: send
+          message: SBI_Request
+          peer: udm
+          message_body: |
+            {
+              "method": "DELETE",
+              "path": "{{ue.Params.sdmSubRef}}"
+            }
+
+  wait_unsubscribe:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_cleanup
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nudm-pp/v1/imsi-001010000000001/pp-data",
+                "headers": {"Content-Type": "application/merge-patch+json"},
+                "body": {"expectedUeBehaviourParameters": null, "communicationCharacteristics": null}
+              }
+
+  wait_cleanup:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
