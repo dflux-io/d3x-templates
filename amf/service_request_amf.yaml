@@ -223,10 +223,18 @@ final_checks:
     metric: rx_events.InitialUEMessage.ServiceRequest
     op: greater_or_equal
     value_metric: flows_started
-  - name: one UE CONTEXT RELEASE COMMAND per UE
+  # A floor, and every release answered: Runik also releases, by itself, a
+  # connection it answered with SERVICE REJECT #9 (a SERVICE REQUEST that
+  # failed its integrity check), and that command and its RELEASE COMPLETE are
+  # counted with the run's own.
+  - name: a UE CONTEXT RELEASE COMMAND for every UE
     metric: msg_types.tx.ngap.NGAP_UE_CONTEXT_RELEASE_COMMAND
-    op: equals
+    op: greater_or_equal
     value_metric: flows_started
+  - name: every UE CONTEXT RELEASE COMMAND completed
+    metric: msg_types.rx.ngap.NGAP_UE_CONTEXT_RELEASE_COMPLETE
+    op: equals
+    value_metric: msg_types.tx.ngap.NGAP_UE_CONTEXT_RELEASE_COMMAND
   - name: a UE CONTEXT RELEASE REQUEST arrived from every UE
     metric: rx_events.UEContextReleaseRequest
     op: greater_or_equal
