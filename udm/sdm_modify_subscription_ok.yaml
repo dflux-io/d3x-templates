@@ -1,7 +1,9 @@
 # Nudm_SDM Modify (PATCH) an existing sdm-subscription — compliance (multi-step).
 # 3GPP TS 29.503 §6.1.3.10 (PATCH {ueId}/sdm-subscriptions/{id} with SdmSubsModification).
 # Subscribe -> extract Location -> PATCH. Uses SBI_Request (POST then PATCH with
-# JSON-merge SdmSubsModification body).
+# JSON-merge SdmSubsModification body). The PATCH body is
+# application/merge-patch+json, and the SdmSubsModification member is
+# `expires`.
 
 kind: flow
 name: udm_sdm_modify_subscription_ok
@@ -57,9 +59,9 @@ states:
               {
                 "method": "PATCH",
                 "path": "{{ue.Params.sdmSubRef}}",
-                "headers": {"Content-Type": "application/json"},
+                "headers": {"Content-Type": "application/merge-patch+json"},
                 "body": {
-                  "expiry": "2030-01-01T00:00:00Z"
+                  "expires": "2030-01-01T00:00:00Z"
                 }
               }
 
