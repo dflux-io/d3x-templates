@@ -51,6 +51,17 @@
 # advanced the uplink NAS COUNT before discovering the MAC was bad has nothing
 # left to resume, and that is invisible in the reject alone.
 #
+# THE RELEASE OF THE REJECTED CONNECTION
+# --------------------------------------
+# The forged request arrived on a UE-associated logical NG-connection of its own,
+# and nothing but the SERVICE REJECT is ever sent on it. An AMF ends it with a UE
+# CONTEXT RELEASE COMMAND (TS 38.413 §8.3.3); a UE sent SERVICE REJECT #9 waits
+# for that release under T3540 (TS 24.501 §5.3.1.3). The flow answers it with UE
+# CONTEXT RELEASE COMPLETE before it opens the probe's connection, and answers a
+# release that comes with no SERVICE REJECT at all the same way. The release is
+# not part of the claim: an AMF that leaves the connection to the gNB's timers is
+# not scored for it, and the probe follows after a short wait.
+#
 # TERMINALS
 #   SERVICE REJECT #9, then the genuine resume succeeds   -> rejected  (PASS)
 #   the forged SERVICE REQUEST is ACTED ON (an INITIAL
@@ -178,15 +189,21 @@ states:
         - { type: send, message: ServiceRequest }
     transitions:
       - event: NASDownlinkTransport.ServiceReject
-        target: probe_context_intact
+        target: wait_reject_release
         actions:
           # THE CRITERION: cause #9, "UE identity cannot be derived by the
           # network". A reject with any other cause fails this check, which ends
           # the flow with a recorded failed assertion — the core answered, just
           # not with what the clause requires.
           - { type: check, field: nas.gmm_cause, op: equals, expected: 9 }
-          - { type: ngap_realloc }
-          - { type: send, message: ServiceRequest }
+      # The forged connection released before any SERVICE REJECT: the release
+      # can be dispatched ahead of the reject sent before it, or the AMF
+      # refused the request without the answer §4.4.4.3 requires. The release
+      # is answered on its connection, and the reject is still awaited there.
+      - event: UEContextReleaseCommand
+        target: wait_reject_after_release
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
       # The AMF re-activated the UE context off a message whose MAC does not
       # verify. That is the security finding this flow exists to catch.
       - event:
@@ -195,6 +212,49 @@ states:
             - InitialContextSetupRequest
         target: tolerated
       - { event: NASDownlinkTransport.ServiceAccept, target: tolerated }
+  wait_reject_after_release:
+    # The release came first. A SERVICE REJECT #9 now is the criterion met,
+    # as on the main path; none within the window is the silent path, and
+    # its probe follows. Either way the probe opens a new connection.
+    on_timeout:
+      duration: 3s
+      target: probe_context_survived_discard
+      actions:
+        - { type: ngap_realloc }
+        - { type: send, message: ServiceRequest }
+    transitions:
+      - event: NASDownlinkTransport.ServiceReject
+        target: probe_context_intact
+        actions:
+          - { type: check, field: nas.gmm_cause, op: equals, expected: 9 }
+          - { type: ngap_realloc }
+          - { type: send, message: ServiceRequest }
+      - event:
+          or:
+            - InitialContextSetupRequest.ServiceAccept
+            - InitialContextSetupRequest
+        target: tolerated
+      - { event: NASDownlinkTransport.ServiceAccept, target: tolerated }
+  wait_reject_release:
+    # The AMF ends the connection it rejected (see the header). Its release is
+    # answered on that connection, and only then does the probe open a new one,
+    # so the release never meets the probe's connection. No release within the
+    # wait is not scored: the probe follows all the same.
+    on_timeout:
+      duration: 3s
+      target: probe_context_intact
+      actions:
+        - { type: ngap_realloc }
+        - { type: send, message: ServiceRequest }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: probe_context_intact
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+          # THE PROBE, after a reject: a fresh RAN-UE-NGAP-ID and a GENUINE,
+          # correctly protected SERVICE REQUEST for the same UE.
+          - { type: ngap_realloc }
+          - { type: send, message: ServiceRequest }
   probe_context_intact:
     # "keep the 5GMM-context and 5G NAS security context unchanged": a genuine,
     # correctly protected SERVICE REQUEST for the same UE must still be answered.
@@ -226,10 +286,10 @@ states:
       # into `wrong-response`. The arrival of the reject IS the assertion.
       - { event: NASDownlinkTransport.ServiceReject, target: tolerated }
       # A release in answer to the genuine resume proves the AMF is alive and
-      # reached us, and nothing more: it does not separate "the context is gone"
-      # from an overdue teardown of the connection we abandoned two states ago.
-      # Named so Runik never has to drop it; `unproven` because that is what
-      # it is worth.
+      # reached us, and nothing more: it does not say whether the context
+      # survived. (The rejected connection's own release was answered in
+      # wait_reject_release.) Named so Runik never has to drop it; `unproven`
+      # because that is what it is worth.
       - { event: UEContextReleaseCommand, target: unproven }
       - { event: ErrorIndication, target: unproven }
   probe_context_survived_discard:
