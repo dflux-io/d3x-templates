@@ -127,9 +127,13 @@ final_checks:
     metric: final_state_counts.deregistered
     op: equals
     value_metric: flows_started
-  - name: one UE CONTEXT RELEASE COMMAND per UE
+  # A floor: Runik also releases, by itself, a connection it answered with
+  # SERVICE REJECT #9, and counts that command with the run's; the gNB's
+  # answer to it reaches no flow. The exact count is on the RELEASE COMPLETEs
+  # the flow got.
+  - name: a UE CONTEXT RELEASE COMMAND for every UE
     metric: msg_types.tx.ngap.NGAP_UE_CONTEXT_RELEASE_COMMAND
-    op: equals
+    op: greater_or_equal
     value_metric: flows_started
   - name: one INITIAL CONTEXT SETUP REQUEST per UE
     metric: msg_types.tx.ngap.NGAP_INITIAL_CONTEXT_SETUP_REQUEST
@@ -139,9 +143,9 @@ final_checks:
     metric: rx_events.NASUplinkTransport.DeregistrationRequest
     op: greater_or_equal
     value_metric: flows_started
-  - name: a UE CONTEXT RELEASE COMPLETE arrived from every UE
+  - name: one UE CONTEXT RELEASE COMPLETE per UE
     metric: rx_events.UEContextReleaseComplete
-    op: greater_or_equal
+    op: equals
     value_metric: flows_started
   - name: four checks per UE ran (the path above has one route)
     metric: checks_total
