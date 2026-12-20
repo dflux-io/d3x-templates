@@ -7,7 +7,11 @@
 #
 #   rk run-suite -suite nrf_smoke -templates . -c envs/nrf-rest.yaml -gen-subscriber
 #
-# The TLS flows and the notification flow need more: see nrf/README.md.
+# The cond_* steps of nrf_sub also run a REST server, notify-listener, that
+# takes the NRF's status notifications: the subscriptions they create send them
+# to http://127.0.0.1:39999/notify, so the NRF must reach rk there.
+#
+# The TLS flows need more: see nrf/README.md.
 
 nfs:
   - name: nrf-peer
@@ -16,6 +20,9 @@ nfs:
   - name: nrf
     role: nrf
     transport: sbi
+  - name: notify-listener
+    role: external
+    transport: rest-listen
 
 transports:
   rest:
@@ -26,3 +33,11 @@ transports:
     protocol: sbi
     sbi:
       base_url: "http://127.0.0.1:8080"     # CHANGE: the same address
+  rest-listen:
+    protocol: rest
+    rest:
+      listen:
+        addr: "127.0.0.1"                   # the callback of the cond_* subscriptions
+        port: 39999
+      server:
+        answer_timeout: 5s

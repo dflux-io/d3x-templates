@@ -1,17 +1,20 @@
 # NFM Subscriptions service suite — happy path + GET + negatives.
 #
-# 4 flows. Positives use stop_on_failure: true (first broken
+# 7 flows. Positives use stop_on_failure: true (first broken
 # contract halts). Negatives use stop_on_failure: false so a single
 # missing 4xx doesn't mask the other; suite-level gating is via
 # flows_failed + checks_failed in final_checks.
 #
-# The notification round-trip is not in this suite: its receiver half
-# (notify_receiver.yaml) is a server flow that must run alongside a
-# client that subscribes and then registers an NF.
+# The cond_* steps run the receiver nrf_sub_cond_notify_receiver as a
+# background flow, on the env's notify-listener (a rest-listen transport
+# on 127.0.0.1:39999, the callback the flows subscribe with).
 #
 # Coverage map:
 #   create_patch_delete   POST → PATCH validityTime → DELETE
 #   get                   POST → GET → body round-trips
+#   cond_network_slice    NetworkSliceCond: only the NF on the slice and NSI is notified
+#   cond_upf_tai          UpfCond taiList: only the UPF serving the TAI is notified
+#   cond_plmn             plmnId: only the NF of that PLMN is notified
 #   create_bad_callback   POST with invalid URI → 400
 #   delete_unknown        DELETE unknown UUID → 404 + ProblemDetails
 
@@ -32,6 +35,29 @@ steps:
     repetitions: 1
     stop_on_failure: true
 
+  # Subscription conditions: each client step runs the receiver beside it,
+  # which needs the env's notify-listener (127.0.0.1:39999).
+  - name: cond_network_slice
+    flow: nrf_sub_cond_network_slice
+    background_flows: [nrf_sub_cond_notify_receiver]
+    params: {expect_id: eeee0012-0000-4000-8000-000000000002}
+    repetitions: 1
+    stop_on_failure: true
+
+  - name: cond_upf_tai
+    flow: nrf_sub_cond_upf_tai
+    background_flows: [nrf_sub_cond_notify_receiver]
+    params: {expect_id: eeee0013-0000-4000-8000-000000000002}
+    repetitions: 1
+    stop_on_failure: true
+
+  - name: cond_plmn
+    flow: nrf_sub_cond_plmn
+    background_flows: [nrf_sub_cond_notify_receiver]
+    params: {expect_id: eeee0014-0000-4000-8000-000000000002}
+    repetitions: 1
+    stop_on_failure: true
+
   # --- Negatives (stop_on_failure: false — informational; suite-level gate
   #     is flows_failed + checks_failed in final_checks) ---
 
@@ -49,7 +75,7 @@ final_checks:
   - name: all_flows_succeeded
     metric: flows_succeeded
     op: equals
-    value: 4
+    value: 7
   - name: no_failed_flows
     metric: flows_failed
     op: equals

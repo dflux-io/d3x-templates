@@ -1,0 +1,48 @@
+# Receiver half of the subscription-condition flows (sub_cond_*).
+#
+# A REST server flow on the `notify-listener` binding (127.0.0.1:39999),
+# run as a suite step's background flow. The client half subscribes with a
+# condition, registers first an NF the condition excludes and then one it
+# selects. The first NF_REGISTERED notification that arrives must be for the
+# selected NF, whose instance id the step gives as the param `expect_id`: a
+# notification for the excluded NF arrives first and fails the check, and no
+# notification within 10 s fails the flow.
+
+kind: flow
+name: nrf_sub_cond_notify_receiver
+description: The first status notification is NF_REGISTERED for the NF the subscription condition selects.
+detail: >-
+  Receives the NRF's NFStatusNotify (TS 29.510 §5.2.2.6) for a subscription
+  with a subscrCond and checks that it names the instance the condition
+  selects (the step param expect_id), not the one registered just before it
+  that the condition excludes.
+category: functional
+type: server
+protocol: rest
+nf: external
+binding: notify-listener
+initial_state: waiting
+final_states: [done, failed]
+
+states:
+  waiting:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.POST./notify
+        target: done
+        actions:
+          - type: check
+            field: rest.body.event
+            op: equals
+            expected: NF_REGISTERED
+          - type: check
+            field: rest.body.nfInstanceUri
+            op: contains
+            expected: "{{ue.Params.expect_id}}"
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {"status": 204}
+
+  done: {}
+  failed: {}

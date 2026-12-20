@@ -1,6 +1,6 @@
 # Nnrf_NFDiscovery service suite — filter matrix + ignored params + negatives.
 #
-# 8 flows total. Positives use stop_on_failure: true so the first broken
+# 10 flows total. Positives use stop_on_failure: true so the first broken
 # contract halts the suite with a clear signal. Negatives use
 # stop_on_failure: false so a single missing 400 doesn't mask the other
 # negative; they're informational and the suite still gates pass/fail
@@ -13,6 +13,8 @@
 #   empty_result               200 + nfInstances:[] on no-match
 #   cache_control              Cache-Control: max-age=N (N > 0)
 #   routing_indicator          discover by SUCI routing-indicator (matching UDM only)
+#   enterprise_filters         nsi-list, data-set, gpsi, target-nf-service-set-id, target-snpn
+#   requester_visibility       allowedNssais / allowedSnpns against requester-snssais / requester-snpn-list
 #   missing_target_nf_type     400 on omitted required param
 #   invalid_target_nf_type     400 on target-nf-type=BOGUS
 
@@ -53,6 +55,16 @@ steps:
     repetitions: 1
     stop_on_failure: true
 
+  - name: enterprise_filters
+    flow: nrf_disc_enterprise_filters
+    repetitions: 1
+    stop_on_failure: true
+
+  - name: requester_visibility
+    flow: nrf_disc_requester_visibility
+    repetitions: 1
+    stop_on_failure: true
+
   # --- Negatives (stop_on_failure: false — informational; suite-level gate
   #     is flows_failed + checks_failed in final_checks) ---
 
@@ -70,7 +82,7 @@ final_checks:
   - name: all_flows_succeeded
     metric: flows_succeeded
     op: equals
-    value: 8
+    value: 10
   - name: no_failed_flows
     metric: flows_failed
     op: equals

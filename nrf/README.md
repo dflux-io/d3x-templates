@@ -11,8 +11,8 @@ Suites are organised **by Nnrf service** (matching TS 29.510):
 - **`nrf_nfm`**: Nnrf_NFManagement depth + negatives (14 flows).
 - **`nrf_oauth`**: Nnrf_AccessToken depth (7 flows).
 - **`nrf_bstr`**: Nnrf_Bootstrapping (2 flows).
-- **`nrf_disc`**: Nnrf_NFDiscovery filters + negatives (8 flows).
-- **`nrf_sub`**: NFM Subscriptions CRUD (4 flows).
+- **`nrf_disc`**: Nnrf_NFDiscovery filters + negatives (10 flows).
+- **`nrf_sub`**: NFM Subscriptions CRUD and subscription conditions (7 flows).
 - **`nrf_problem`**: RFC 7807 ProblemDetails shape (1 flow).
 
 **Run with their own setup (not `run-suite`; see "Flows that need their own setup" below):**
@@ -41,8 +41,8 @@ summarizes what's runnable.
 | `nrf_nfm` | 14 | NFM register / get / patch / delete + negatives |
 | `nrf_oauth` | 7 | Nnrf_AccessToken depth |
 | `nrf_bstr` | 2 | Nnrf_Bootstrapping |
-| `nrf_disc` | 8 | NFDiscovery filters + negatives (incl. routing-indicator) |
-| `nrf_sub` | 4 | NFM Subscriptions CRUD + negatives |
+| `nrf_disc` | 10 | NFDiscovery filters + negatives (incl. routing-indicator, nsi-list, data-set, gpsi, target-nf-service-set-id, target-snpn, allowedNssais and allowedSnpns visibility) |
+| `nrf_sub` | 7 | NFM Subscriptions CRUD + negatives, and the NetworkSliceCond, UpfCond and plmnId conditions (receiver `nrf_sub_cond_notify_receiver` on `notify-listener`, :39999) |
 | `nrf_problem` | 1 | RFC 7807 ProblemDetails shape across negative paths |
 
 **Classes with their own setup** (each needs the NRF configured or restarted in a specific way):
