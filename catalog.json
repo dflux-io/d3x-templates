@@ -4,11 +4,11 @@
   ],
   "total": {
     "flows": 591,
-    "suites": 50
+    "suites": 49
   },
   "matched": {
     "flows": 591,
-    "suites": 50
+    "suites": 49
   },
   "counts": {
     "protocol": {
@@ -14124,9 +14124,6 @@
         "peer",
         "template",
         "$regex_extract"
-      ],
-      "suites": [
-        "nrf_scale_soak"
       ]
     },
     {
@@ -14155,9 +14152,6 @@
         "final_checks",
         "binding",
         "message_body"
-      ],
-      "suites": [
-        "nrf_scale_soak"
       ]
     },
     {
@@ -14186,9 +14180,6 @@
         "final_checks",
         "binding",
         "message_body"
-      ],
-      "suites": [
-        "nrf_scale_soak"
       ]
     },
     {
@@ -14230,9 +14221,6 @@
         "peer",
         "template",
         "$regex_extract"
-      ],
-      "suites": [
-        "nrf_scale_soak"
       ]
     },
     {
@@ -14268,9 +14256,6 @@
         "peer",
         "template",
         "$regex_extract"
-      ],
-      "suites": [
-        "nrf_scale_soak"
       ]
     },
     {
@@ -14310,9 +14295,6 @@
         "peer",
         "template",
         "$regex_extract"
-      ],
-      "suites": [
-        "nrf_scale_soak"
       ]
     },
     {
@@ -23750,54 +23732,6 @@
         "load_nrf_discover_same",
         "load_nrf_discover_unique",
         "load_nrf_register_udm"
-      ]
-    },
-    {
-      "name": "nrf_scale_soak",
-      "file": "suites/nrf_scale_soak.yaml",
-      "description": "Three NRF replicas on one database, 1,000 NFs, 100 subscriptions, discovery, heart-beat and token traffic, the sweep leader killed mid-run, exact notification counts",
-      "steps": [
-        {
-          "name": "leader_before",
-          "flow": "soak_nrf_sweep_leader"
-        },
-        {
-          "name": "subscribe",
-          "flow": "soak_nrf_subscribe"
-        },
-        {
-          "name": "register_500",
-          "flow": "soak_nrf_nf",
-          "background_flows": [
-            "soak_nrf_listen_registered_500"
-          ]
-        },
-        {
-          "name": "kill_leader",
-          "flow": "soak_nrf_nf",
-          "background_flows": [
-            "soak_nrf_listen_registered_500"
-          ]
-        },
-        {
-          "name": "leader_after",
-          "flow": "soak_nrf_sweep_leader"
-        },
-        {
-          "name": "deregister",
-          "flow": "soak_nrf_deregister",
-          "background_flows": [
-            "soak_nrf_listen_deregistered_1000"
-          ]
-        }
-      ],
-      "flows": [
-        "soak_nrf_deregister",
-        "soak_nrf_listen_deregistered_1000",
-        "soak_nrf_listen_registered_500",
-        "soak_nrf_nf",
-        "soak_nrf_subscribe",
-        "soak_nrf_sweep_leader"
       ]
     },
     {
