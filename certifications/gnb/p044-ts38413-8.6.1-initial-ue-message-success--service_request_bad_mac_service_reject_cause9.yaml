@@ -196,17 +196,39 @@ states:
           # the flow with a recorded failed assertion — the core answered, just
           # not with what the clause requires.
           - { type: check, field: nas.gmm_cause, op: equals, expected: 9 }
-      # The forged connection released with no SERVICE REJECT: the AMF refused
-      # the request without the answer §4.4.4.3 requires. The release is
-      # answered, and the silent path's probe follows on a new connection.
+      # The forged connection released before any SERVICE REJECT: the release
+      # can be dispatched ahead of the reject sent before it, or the AMF
+      # refused the request without the answer §4.4.4.3 requires. The release
+      # is answered on its connection, and the reject is still awaited there.
       - event: UEContextReleaseCommand
-        target: probe_context_survived_discard
+        target: wait_reject_after_release
         actions:
           - { type: send, message: UEContextReleaseComplete }
-          - { type: ngap_realloc }
-          - { type: send, message: ServiceRequest }
       # The AMF re-activated the UE context off a message whose MAC does not
       # verify. That is the security finding this flow exists to catch.
+      - event:
+          or:
+            - InitialContextSetupRequest.ServiceAccept
+            - InitialContextSetupRequest
+        target: tolerated
+      - { event: NASDownlinkTransport.ServiceAccept, target: tolerated }
+  wait_reject_after_release:
+    # The release came first. A SERVICE REJECT #9 now is the criterion met,
+    # as on the main path; none within the window is the silent path, and
+    # its probe follows. Either way the probe opens a new connection.
+    on_timeout:
+      duration: 3s
+      target: probe_context_survived_discard
+      actions:
+        - { type: ngap_realloc }
+        - { type: send, message: ServiceRequest }
+    transitions:
+      - event: NASDownlinkTransport.ServiceReject
+        target: probe_context_intact
+        actions:
+          - { type: check, field: nas.gmm_cause, op: equals, expected: 9 }
+          - { type: ngap_realloc }
+          - { type: send, message: ServiceRequest }
       - event:
           or:
             - InitialContextSetupRequest.ServiceAccept

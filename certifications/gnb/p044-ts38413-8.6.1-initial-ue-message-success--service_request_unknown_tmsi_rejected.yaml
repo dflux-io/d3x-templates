@@ -201,6 +201,31 @@ states:
         target: accepted_unknown_identity
       - event: InitialContextSetupRequest.ServiceAccept
         target: accepted_unknown_identity
+      # The release can be dispatched ahead of the reject sent before it. It
+      # is answered, and the reject is still awaited: the claim is the reject,
+      # so a release without one ends in `failed`.
+      - event: UEContextReleaseCommand
+        target: wait_reject_after_release
+        actions:
+          - type: send
+            message: UEContextReleaseComplete
+
+  wait_reject_after_release:
+    on_timeout:
+      duration: 8s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.ServiceReject
+        target: rejected
+        actions:
+          - type: check
+            field: nas.gmm_cause
+            op: equals
+            expected: 9
+      - event: NASDownlinkTransport.ServiceAccept
+        target: accepted_unknown_identity
+      - event: InitialContextSetupRequest.ServiceAccept
+        target: accepted_unknown_identity
 
   wait_reject_release:
     # The claim is settled by the reject. The AMF then ends the connection it
