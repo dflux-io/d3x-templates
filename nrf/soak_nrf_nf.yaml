@@ -1,0 +1,228 @@
+# One NF of the NRF scale soak (suite nrf_scale_soak): it registers, then
+# lives through three cycles of the traffic every NF sends its NRF, each
+# cycle a heart-beat (TS 29.510 §5.2.2.3.2), a discovery (§5.3.2.2) and an
+# access token request (§5.4.2.2), ten seconds apart.
+#
+# The NRF is several replicas on one database. The env names each replica
+# under ten peers, <via>-0 to <via>-9 (the step param via), and a UE picks
+# them by the digits of its IMSI: the register goes to the peer of the last
+# digit, and each request of a cycle to the peer of another digit, so every
+# replica serves every kind of request and one NF is answered by more than
+# one replica. Run with -subscriber-seed (or a step's subscriber_seed) so the
+# IMSIs, and with them the instance ids and NF sets, are the same in every
+# run:
+#
+#   - the instance id is 5e000000-0000-4000-8000-<the IMSI's last 12 digits>,
+#     so a later step (soak_nrf_deregister) can delete it;
+#   - the NF set is set-<the IMSI's last two digits>, one of 100, which is
+#     what the subscriptions of soak_nrf_subscribe select.
+#
+# The heart-beat restates nfStatus REGISTERED: it modifies nothing, so the NRF
+# answers 204 and notifies nobody. The register is the only notification a UE
+# causes. After the last cycle the UE stays 45 s more, longer than the 30 s an NRF
+# replica holds a notification it claimed for delivery, so the step's
+# notification listener is still up when a replica killed mid-step leaves a
+# claimed notification to the others.
+
+kind: flow
+name: soak_nrf_nf
+description: An NF registers at a replicated NRF, then sends three cycles of heart-beat, discovery and access token requests spread over the replicas
+detail: >-
+  NFRegister (TS 29.510 §5.2.2.2) answered 201, then three times a heart-beat
+  NFUpdate restating nfStatus (§5.2.2.3.2) answered 204, an NFDiscover by NF
+  set (§5.3.2.2) answered 200, and an AccessToken request (§5.4.2.2) answered
+  200, each sent to a replica chosen by a digit of the UE's IMSI.
+category: stability
+type: client
+protocol: rest
+nf: external
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: registering
+        actions:
+          - type: extract
+            extracts:
+              - { value: '{{$regex_extract ue.Imsi "(.)$" 1}}', store: d1 }
+              - { value: '{{$regex_extract ue.Imsi "(.).$" 1}}', store: d2 }
+              - { value: '{{$regex_extract ue.Imsi "(.)..$" 1}}', store: d3 }
+              - { value: '{{$regex_extract ue.Imsi "(..)$" 1}}', store: set }
+              - { value: '{{$regex_extract ue.Imsi "(.{12})$" 1}}', store: m12 }
+          - type: send
+            message: Register
+            peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+            message_body: |
+              {"method": "PUT", "url": "/nnrf-nfm/v1/nf-instances/5e000000-0000-4000-8000-{{ue.Params.m12}}",
+               "headers": {"Content-Type": "application/json"},
+               "body": {"nfType": "UDM", "nfStatus": "REGISTERED", "heartBeatTimer": 600,
+                        "fqdn": "udm", "plmnList": [{"mcc": "001", "mnc": "01"}],
+                        "nfSetIdList": ["set-{{ue.Params.set}}"],
+                        "nfServiceList": {"sdm": {"serviceInstanceId": "sdm", "serviceName": "nudm-sdm",
+                          "scheme": "http", "nfServiceStatus": "REGISTERED",
+                          "versions": [{"apiVersionInUri": "v2", "apiFullVersion": "2.2.0"}]}}}}
+
+  registering:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Register_Answer
+        target: cycle1
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 201 }
+
+  cycle1:
+    on_timeout:
+      duration: 10s
+      target: hb1
+      actions:
+        - type: send
+          message: Heartbeat
+          peer: "{{ue.Params.via}}-{{ue.Params.d2}}"
+          message_body: &hb |
+            {"method": "PATCH", "url": "/nnrf-nfm/v1/nf-instances/5e000000-0000-4000-8000-{{ue.Params.m12}}",
+             "headers": {"Content-Type": "application/json-patch+json"},
+             "body": [{"op": "replace", "path": "/nfStatus", "value": "REGISTERED"}]}
+  hb1:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Heartbeat_Answer
+        target: disc1
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 204 }
+          - type: send
+            message: Discover
+            peer: "{{ue.Params.via}}-{{ue.Params.d3}}"
+            message_body: &disc |
+              {"method": "GET", "url": "/nnrf-disc/v1/nf-instances",
+               "query": {"target-nf-type": "UDM", "requester-nf-type": "AUSF",
+                         "target-nf-set-id": "set-{{ue.Params.set}}", "limit": "5"}}
+  disc1:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Discover_Answer
+        target: tok1
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - type: send
+            message: Token
+            peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+            message_body: &tok |
+              {"method": "POST", "url": "/nnrf-oauth/v1/oauth2/token",
+               "query": {"grant_type": "client_credentials",
+                         "nfInstanceId": "5e000000-0000-4000-8000-{{ue.Params.m12}}",
+                         "nfType": "UDM", "targetNfType": "UDR", "scope": "nudr-dr"}}
+  tok1:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Token_Answer
+        target: cycle2
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+
+  cycle2:
+    on_timeout:
+      duration: 10s
+      target: hb2
+      actions:
+        - type: send
+          message: Heartbeat
+          peer: "{{ue.Params.via}}-{{ue.Params.d3}}"
+          message_body: *hb
+  hb2:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Heartbeat_Answer
+        target: disc2
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 204 }
+          - type: send
+            message: Discover
+            peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+            message_body: *disc
+  disc2:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Discover_Answer
+        target: tok2
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - type: send
+            message: Token
+            peer: "{{ue.Params.via}}-{{ue.Params.d2}}"
+            message_body: *tok
+  tok2:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Token_Answer
+        target: cycle3
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+
+  cycle3:
+    on_timeout:
+      duration: 10s
+      target: hb3
+      actions:
+        - type: send
+          message: Heartbeat
+          peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+          message_body: *hb
+  hb3:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Heartbeat_Answer
+        target: disc3
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 204 }
+          - type: send
+            message: Discover
+            peer: "{{ue.Params.via}}-{{ue.Params.d2}}"
+            message_body: *disc
+  disc3:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Discover_Answer
+        target: tok3
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - type: send
+            message: Token
+            peer: "{{ue.Params.via}}-{{ue.Params.d3}}"
+            message_body: *tok
+  tok3:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Token_Answer
+        target: linger
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+
+  # Stays while the NRF delivers the notification of the register.
+  linger:
+    on_timeout: { duration: 45s, target: completed }
+
+  completed: {}
+  failed: {}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every NF went through its three cycles
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: every request was answered as the spec says
+    metric: checks_passed
+    op: equals
+    value: 10
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
