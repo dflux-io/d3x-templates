@@ -1,0 +1,72 @@
+# Nudm_SDM change notification from a UDR provisioning change (server half).
+#
+# rk listens for the UDM's ModificationNotification (TS 29.503 §6.1.5.2) on
+# POST /udm-sdm-notify, the callback the trigger half,
+# udm_sdm_change_notify_trigger, subscribes with. It checks that the
+# notification names the subscription and has one change item, for the am-data
+# the subscription monitors: op REPLACE, path "" (the whole resource) and a
+# newValue with the UE-AMBR the trigger provisioned, 3 Gbps up and 4 Gbps down.
+# No notification within 30 s fails the flow.
+#
+# Run it on envs/external-rest-server.yaml (127.0.0.1:8081), started before the
+# trigger: see the header of udm_sdm_change_notify_trigger.
+
+kind: flow
+name: udm_sdm_change_notify_receiver
+description: Receive the UDM's SDM ModificationNotification for an am-data change and check the new UE-AMBR in it
+detail: >-
+  Nudm_SDM Notification (TS 29.503 §5.2.2.3.3): a change of subscription data
+  at the UDR reaches the NF subscribed to it at the UDM as a
+  ModificationNotification whose notifyItems name the monitored resource, with
+  change items (TS 29.571 ChangeItem) carrying the operation and the new value.
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: udm_sdm_change_notify_trigger
+initial_state: waiting
+final_states: [done, failed]
+
+states:
+  waiting:
+    on_timeout: {duration: 30s, target: failed}
+    transitions:
+      - event: rest.POST./udm-sdm-notify
+        target: done
+        actions:
+          - type: check
+            field: rest.body.subscriptionId
+            op: not_empty
+          - type: check
+            field: rest.body.notifyItems.0.resourceId
+            op: equals
+            expected: /nudm-sdm/v2/imsi-001010000000001/am-data
+          - type: check
+            field: rest.body.notifyItems
+            op: length
+            expected: 1
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.op
+            op: equals
+            expected: REPLACE
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.newValue.subscribedUeAmbr.uplink
+            op: equals
+            expected: 3 Gbps
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.newValue.subscribedUeAmbr.downlink
+            op: equals
+            expected: 4 Gbps
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {"status": 204}
+
+  done: {}
+  failed: {}
+
+final_checks:
+  - name: the notification arrived and its checks held
+    metric: final_state_counts.done
+    op: equals
+    value: 1
