@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 579,
+    "flows": 585,
     "suites": 49
   },
   "matched": {
-    "flows": 579,
+    "flows": 585,
     "suites": 49
   },
   "counts": {
@@ -15,7 +15,7 @@
       "diameter": 31,
       "ngap": 210,
       "pfcp": 85,
-      "rest": 73,
+      "rest": 79,
       "sbi": 169,
       "sip": 12
     },
@@ -24,7 +24,7 @@
       "amf": 7,
       "ausf": 29,
       "bsf": 7,
-      "external": 73,
+      "external": 79,
       "gnb": 204,
       "hss": 5,
       "mme": 17,
@@ -47,11 +47,11 @@
       "upf": 30
     },
     "type": {
-      "client": 525,
-      "server": 54
+      "client": 530,
+      "server": 55
     },
     "category": {
-      "functional": 322,
+      "functional": 328,
       "lifecycle": 3,
       "load": 8,
       "negative": 163,
@@ -73,29 +73,29 @@
       "action_nf": 1,
       "action_protocol": 1,
       "any_state_transitions": 298,
-      "binding": 2,
-      "check": 541,
+      "binding": 3,
+      "check": 547,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 164,
-      "final_checks": 336,
+      "extract": 167,
+      "final_checks": 341,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 427,
+      "message_body": 433,
       "nfs": 1,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 503,
+      "on_timeout": 509,
       "parallel_send": 2,
       "params": 154,
-      "peer": 266,
+      "peer": 271,
       "peer_flow": 135,
-      "send": 577,
-      "template": 204,
+      "send": 583,
+      "template": 208,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -12295,6 +12295,61 @@
       ]
     },
     {
+      "name": "nrf_disc_enterprise_filters",
+      "file": "nrf/disc_enterprise_filters.yaml",
+      "description": "Discover UDRs and an AUSF by nsi-list, data-set, gpsi, target-nf-service-set-id and target-snpn.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Del1",
+        "Del2",
+        "Del3",
+        "DiscDataSet",
+        "DiscGpsi",
+        "DiscGpsiOutside",
+        "DiscNsi",
+        "DiscServiceSet",
+        "DiscSnpn",
+        "RegA3",
+        "RegU1",
+        "RegU2"
+      ],
+      "events": [
+        "Start",
+        "rest.Del1_Answer",
+        "rest.Del2_Answer",
+        "rest.Del3_Answer",
+        "rest.DiscDataSet_Answer",
+        "rest.DiscGpsiOutside_Answer",
+        "rest.DiscGpsi_Answer",
+        "rest.DiscNsi_Answer",
+        "rest.DiscServiceSet_Answer",
+        "rest.DiscSnpn_Answer",
+        "rest.RegA3_Answer",
+        "rest.RegU1_Answer",
+        "rest.RegU2_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nrf_disc"
+      ]
+    },
+    {
       "name": "nrf_disc_filter_full_matrix",
       "file": "nrf/disc_filter_full_matrix.yaml",
       "description": "target-nf-instance-id + target-nf-set-id + exclude-nfinst-list filters.",
@@ -12484,6 +12539,49 @@
       "uses": [
         "send",
         "check",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nrf_disc"
+      ]
+    },
+    {
+      "name": "nrf_disc_requester_visibility",
+      "file": "nrf/disc_requester_visibility.yaml",
+      "description": "An SMF restricted by allowedNssais and allowedSnpns is visible only to requesters on its slice and in its SNPN.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "DelSmf",
+        "DiscInSnpn",
+        "DiscOffSlice",
+        "DiscOnSlice",
+        "DiscOutOfSnpn",
+        "RegSmf"
+      ],
+      "events": [
+        "Start",
+        "rest.DelSmf_Answer",
+        "rest.DiscInSnpn_Answer",
+        "rest.DiscOffSlice_Answer",
+        "rest.DiscOnSlice_Answer",
+        "rest.DiscOutOfSnpn_Answer",
+        "rest.RegSmf_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
         "message_body",
         "peer"
       ],
@@ -13990,6 +14088,173 @@
       ],
       "suites": [
         "nrf_problem"
+      ]
+    },
+    {
+      "name": "nrf_sub_cond_network_slice",
+      "file": "nrf/sub_cond_network_slice.yaml",
+      "description": "A NetworkSliceCond subscription is notified of the NF on its slice and NSI, not of one on another slice.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "CreateSub",
+        "DelExcluded",
+        "DelSelected",
+        "DelSub",
+        "RegExcluded",
+        "RegSelected"
+      ],
+      "events": [
+        "Start",
+        "rest.CreateSub_Answer",
+        "rest.DelExcluded_Answer",
+        "rest.DelSelected_Answer",
+        "rest.DelSub_Answer",
+        "rest.RegExcluded_Answer",
+        "rest.RegSelected_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nrf_sub"
+      ]
+    },
+    {
+      "name": "nrf_sub_cond_notify_receiver",
+      "file": "nrf/sub_cond_notify_receiver.yaml",
+      "description": "The first status notification is NF_REGISTERED for the NF the subscription condition selects.",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "binding",
+        "message_body",
+        "template"
+      ],
+      "suites": [
+        "nrf_sub"
+      ]
+    },
+    {
+      "name": "nrf_sub_cond_plmn",
+      "file": "nrf/sub_cond_plmn.yaml",
+      "description": "A subscription with plmnId is notified of the NF in that PLMN, not of one in another PLMN.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "CreateSub",
+        "DelExcluded",
+        "DelSelected",
+        "DelSub",
+        "RegExcluded",
+        "RegSelected"
+      ],
+      "events": [
+        "Start",
+        "rest.CreateSub_Answer",
+        "rest.DelExcluded_Answer",
+        "rest.DelSelected_Answer",
+        "rest.DelSub_Answer",
+        "rest.RegExcluded_Answer",
+        "rest.RegSelected_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nrf_sub"
+      ]
+    },
+    {
+      "name": "nrf_sub_cond_upf_tai",
+      "file": "nrf/sub_cond_upf_tai.yaml",
+      "description": "A UpfCond subscription is notified of the UPF serving its TAI, not of a UPF serving another TAI.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "CreateSub",
+        "DelExcluded",
+        "DelSelected",
+        "DelSub",
+        "RegExcluded",
+        "RegSelected"
+      ],
+      "events": [
+        "Start",
+        "rest.CreateSub_Answer",
+        "rest.DelExcluded_Answer",
+        "rest.DelSelected_Answer",
+        "rest.DelSub_Answer",
+        "rest.RegExcluded_Answer",
+        "rest.RegSelected_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nrf_sub"
       ]
     },
     {
@@ -22300,6 +22565,14 @@
           "flow": "nrf_disc_routing_indicator"
         },
         {
+          "name": "enterprise_filters",
+          "flow": "nrf_disc_enterprise_filters"
+        },
+        {
+          "name": "requester_visibility",
+          "flow": "nrf_disc_requester_visibility"
+        },
+        {
           "name": "missing_target_nf_type",
           "flow": "nrf_disc_missing_target_nf_type"
         },
@@ -22311,11 +22584,13 @@
       "flows": [
         "nrf_disc_cache_control",
         "nrf_disc_empty_result",
+        "nrf_disc_enterprise_filters",
         "nrf_disc_filter_full_matrix",
         "nrf_disc_filter_matrix",
         "nrf_disc_ignored_query_params",
         "nrf_disc_invalid_target_nf_type",
         "nrf_disc_missing_target_nf_type",
+        "nrf_disc_requester_visibility",
         "nrf_disc_routing_indicator"
       ]
     },
@@ -22509,6 +22784,27 @@
           "flow": "nrf_sub_get"
         },
         {
+          "name": "cond_network_slice",
+          "flow": "nrf_sub_cond_network_slice",
+          "background_flows": [
+            "nrf_sub_cond_notify_receiver"
+          ]
+        },
+        {
+          "name": "cond_upf_tai",
+          "flow": "nrf_sub_cond_upf_tai",
+          "background_flows": [
+            "nrf_sub_cond_notify_receiver"
+          ]
+        },
+        {
+          "name": "cond_plmn",
+          "flow": "nrf_sub_cond_plmn",
+          "background_flows": [
+            "nrf_sub_cond_notify_receiver"
+          ]
+        },
+        {
           "name": "create_bad_callback",
           "flow": "nrf_sub_create_bad_callback"
         },
@@ -22518,6 +22814,10 @@
         }
       ],
       "flows": [
+        "nrf_sub_cond_network_slice",
+        "nrf_sub_cond_notify_receiver",
+        "nrf_sub_cond_plmn",
+        "nrf_sub_cond_upf_tai",
         "nrf_sub_create_bad_callback",
         "nrf_sub_create_patch_delete",
         "nrf_sub_delete_unknown",

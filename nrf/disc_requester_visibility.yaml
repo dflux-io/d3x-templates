@@ -1,0 +1,178 @@
+# Producer visibility by allowedNssais and allowedSnpns (TS 29.510
+# §6.1.6.2.2 NFProfile, §6.2.3.2.3.1 requester-snssais and
+# requester-snpn-list).
+#
+# Registers one SMF that allows only slice 1-000001 and only the SNPN
+# 001-01 NID 000000000b1, then discovers it by its instance id as four
+# requesters: on the allowed slice (found), on another slice (not found),
+# in the allowed SNPN (found) and in another SNPN (not found). Cleans up.
+
+kind: flow
+name: nrf_disc_requester_visibility
+description: An SMF restricted by allowedNssais and allowedSnpns is visible only to requesters on its slice and in its SNPN.
+detail: >-
+  allowedNssais and allowedSnpns of an NF profile name the slices and SNPNs
+  allowed to access the NF. A discovery whose requester-snssais or
+  requester-snpn-list lies outside them must not return it; one inside them
+  must. The four queries differ only in the requester, so the discovery
+  cache must not hand one requester the answer of another.
+category: functional
+type: client
+protocol: rest
+nf: external
+initial_state: start
+final_states: [done, failed]
+
+states:
+  start:
+    transitions:
+      - event: Start
+        target: on_slice
+        actions:
+          - type: send
+            message: RegSmf
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "PUT",
+                "url": "/nnrf-nfm/v1/nf-instances/eeee0011-0000-4000-8000-000000000001",
+                "headers": {"Content-Type": "application/json"},
+                "body": {
+                  "nfInstanceId": "eeee0011-0000-4000-8000-000000000001",
+                  "nfType": "SMF", "nfStatus": "REGISTERED",
+                  "allowedNssais": [{"sst": 1, "sd": "000001"}],
+                  "allowedSnpns": [{"mcc": "001", "mnc": "01", "nid": "000000000b1"}]
+                }
+              }
+
+  on_slice:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.RegSmf_Answer
+        target: off_slice
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 201
+          - type: send
+            message: DiscOnSlice
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "GET",
+                "url": "/nnrf-disc/v1/nf-instances",
+                "query": {"target-nf-type": "SMF", "requester-nf-type": "AMF", "target-nf-instance-id": "eeee0011-0000-4000-8000-000000000001", "requester-snssais": "[{\"sst\":1,\"sd\":\"000001\"}]"}
+              }
+
+  off_slice:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DiscOnSlice_Answer
+        target: in_snpn
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 200
+          - type: check
+            field: rest.body.nfInstances.length
+            op: equals
+            expected: 1
+          - type: send
+            message: DiscOffSlice
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "GET",
+                "url": "/nnrf-disc/v1/nf-instances",
+                "query": {"target-nf-type": "SMF", "requester-nf-type": "AMF", "target-nf-instance-id": "eeee0011-0000-4000-8000-000000000001", "requester-snssais": "[{\"sst\":1,\"sd\":\"000002\"}]"}
+              }
+
+  in_snpn:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DiscOffSlice_Answer
+        target: out_of_snpn
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 200
+          - type: check
+            field: rest.body.nfInstances.length
+            op: equals
+            expected: 0
+          - type: send
+            message: DiscInSnpn
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "GET",
+                "url": "/nnrf-disc/v1/nf-instances",
+                "query": {"target-nf-type": "SMF", "requester-nf-type": "AMF", "target-nf-instance-id": "eeee0011-0000-4000-8000-000000000001", "requester-snpn-list": "[{\"mcc\":\"001\",\"mnc\":\"01\",\"nid\":\"000000000b1\"}]"}
+              }
+
+  out_of_snpn:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DiscInSnpn_Answer
+        target: checking_out_of_snpn
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 200
+          - type: check
+            field: rest.body.nfInstances.length
+            op: equals
+            expected: 1
+          - type: send
+            message: DiscOutOfSnpn
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "GET",
+                "url": "/nnrf-disc/v1/nf-instances",
+                "query": {"target-nf-type": "SMF", "requester-nf-type": "AMF", "target-nf-instance-id": "eeee0011-0000-4000-8000-000000000001", "requester-snpn-list": "[{\"mcc\":\"001\",\"mnc\":\"01\",\"nid\":\"000000000b2\"}]"}
+              }
+
+  checking_out_of_snpn:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DiscOutOfSnpn_Answer
+        target: cleanup
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 200
+          - type: check
+            field: rest.body.nfInstances.length
+            op: equals
+            expected: 0
+          - type: send
+            message: DelSmf
+            peer: nrf-peer
+            message_body: |
+              {"method": "DELETE", "url": "/nnrf-nfm/v1/nf-instances/eeee0011-0000-4000-8000-000000000001"}
+
+  cleanup:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DelSmf_Answer
+        target: done
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 204
+
+  done: {}
+  failed: {}
+
+final_checks:
+  - name: reached_done
+    metric: final_state_counts.done
+    op: equals
+    value: 1

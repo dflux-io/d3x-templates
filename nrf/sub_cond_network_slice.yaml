@@ -1,0 +1,153 @@
+# Subscription with a NetworkSliceCond (TS 29.510 SubscrCond NetworkSliceCond:
+# snssaiList, nsiList).
+#
+# Subscribes to NF_REGISTERED for the NFs on slice 1-0000a1 and NSI
+# nsi-sub-a, registers an SMF on slice 2 (excluded), then an SMF on
+# 1-0000a1 serving nsi-sub-a (selected). The background receiver
+# (nrf_sub_cond_notify_receiver) checks that the first notification names the
+# selected SMF. Cleans up both profiles and the subscription.
+
+kind: flow
+name: nrf_sub_cond_network_slice
+description: A NetworkSliceCond subscription is notified of the NF on its slice and NSI, not of one on another slice.
+detail: >-
+  subscrCond NetworkSliceCond selects the NFs that support one of its
+  S-NSSAIs and, when it lists NSIs, one of those (TS 29.510
+  NetworkSliceCond). The NF on slice 2 must not be
+  notified; the one on 1-0000a1 must.
+category: functional
+type: client
+protocol: rest
+nf: external
+initial_state: start
+final_states: [done, failed]
+
+states:
+  start:
+    transitions:
+      - event: Start
+        target: reg_excluded
+        actions:
+          - type: send
+            message: CreateSub
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "POST",
+                "url": "/nnrf-nfm/v1/subscriptions",
+                "headers": {"Content-Type": "application/json"},
+                "body": {"nfStatusNotificationUri": "http://127.0.0.1:39999/notify", "reqNotifEvents": ["NF_REGISTERED"], "subscrCond": {"snssaiList": [{"sst": 1, "sd": "0000a1"}], "nsiList": ["nsi-sub-a"]}}
+              }
+
+  reg_excluded:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.CreateSub_Answer
+        target: reg_selected
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 201
+          - type: extract
+            field: rest.body.subscriptionId
+            store: subId
+          - type: send
+            message: RegExcluded
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "PUT",
+                "url": "/nnrf-nfm/v1/nf-instances/eeee0012-0000-4000-8000-000000000001",
+                "headers": {"Content-Type": "application/json"},
+                "body": {"nfInstanceId": "eeee0012-0000-4000-8000-000000000001", "nfType": "SMF", "nfStatus": "REGISTERED", "sNssais": [{"sst": 2}]}
+              }
+
+  reg_selected:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.RegExcluded_Answer
+        target: await_selected
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 201
+          - type: send
+            message: RegSelected
+            peer: nrf-peer
+            message_body: |
+              {
+                "method": "PUT",
+                "url": "/nnrf-nfm/v1/nf-instances/eeee0012-0000-4000-8000-000000000002",
+                "headers": {"Content-Type": "application/json"},
+                "body": {"nfInstanceId": "eeee0012-0000-4000-8000-000000000002", "nfType": "SMF", "nfStatus": "REGISTERED", "sNssais": [{"sst": 1, "sd": "0000a1"}], "nsiList": ["nsi-sub-a"]}
+              }
+
+  await_selected:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.RegSelected_Answer
+        target: delivering
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 201
+
+  # The receiver (nrf_sub_cond_notify_receiver) runs beside this flow: give
+  # the NRF time to deliver before the cleanup.
+  delivering:
+    on_timeout:
+      duration: 3s
+      target: cleanup_excluded
+      actions:
+        - type: send
+          message: DelExcluded
+          peer: nrf-peer
+          message_body: |
+            {"method": "DELETE", "url": "/nnrf-nfm/v1/nf-instances/eeee0012-0000-4000-8000-000000000001"}
+
+  cleanup_excluded:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DelExcluded_Answer
+        target: cleanup_selected
+        actions:
+          - type: send
+            message: DelSelected
+            peer: nrf-peer
+            message_body: |
+              {"method": "DELETE", "url": "/nnrf-nfm/v1/nf-instances/eeee0012-0000-4000-8000-000000000002"}
+
+  cleanup_selected:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DelSelected_Answer
+        target: cleanup_sub
+        actions:
+          - type: send
+            message: DelSub
+            peer: nrf-peer
+            message_body: |
+              {"method": "DELETE", "url": "/nnrf-nfm/v1/subscriptions/{{ue.Params.subId}}"}
+
+  cleanup_sub:
+    on_timeout: {duration: 10s, target: failed}
+    transitions:
+      - event: rest.DelSub_Answer
+        target: done
+        actions:
+          - type: check
+            field: rest.status
+            op: equals
+            expected: 204
+
+  done: {}
+  failed: {}
+
+final_checks:
+  - name: reached_done
+    metric: final_state_counts.done
+    op: equals
+    value: 1
