@@ -55,6 +55,7 @@ summarizes what's runnable.
 | subscription notification round-trip | `notify_receiver.yaml` (`type: server`) |
 | OAuth2 enforcement | `oauth_required_mode.yaml`, `bstr_oauth_required_still_public.yaml` |
 | concurrent-request burst N=100 | 4 `conc_*.yaml`, each burst ×100 |
+| replicated NRF scale soak | suite `nrf_scale_soak` (`soak_nrf_*.yaml`): three replicas, 1,000 NFs, 100 subscriptions, the sweep leader killed, exact notification counts; from a suite set (below) |
 
 **The environment** is [`envs/nrf-rest.yaml`](../envs/nrf-rest.yaml): put your
 NRF's address in it. Its keys are in
@@ -176,6 +177,20 @@ configured in a specific way, restarted mid-test, or driven by a
 concurrent client. Each section below says what the setup must do. Start
 a fresh NRF for each class so that state from one class does not leak
 into the next.
+
+### Replicated NRF scale soak
+
+The suite `nrf_scale_soak` needs three NRF replicas on one database, which
+rk starts and kills itself: run it from a suite set
+(`rk docs guides/suite-sets`) whose entry starts them as `nrf-a`, `nrf-b`
+and `nrf-c`, `nrf-a` first and alone so it takes the sweep lease, all with the
+same `-jwt-key`, on an empty database. The env names the peers the flows use;
+the suite's header lists them. The notification listener is
+127.0.0.1:39999, as for `nrf_sub`.
+
+```sh
+rk run-suite -suite-set <set.yaml> -allow-processes -output json -output-file soak.json
+```
 
 ### Persistence (restart survival)
 

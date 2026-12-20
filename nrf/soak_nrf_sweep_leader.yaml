@@ -1,0 +1,104 @@
+# Which replicas of a replicated NRF hold the background-sweep lease (the
+# heart-beat monitor and the subscription cleaner): the NRF's own gauge
+# nrf_sweep_leader, read from the /metrics of three peers, the step params
+# first, second and third. The three answers, each 1 or 0, are written one
+# after the other ("100": first leads) and must match the step param expect,
+# a regular expression.
+#
+# The suite nrf_scale_soak runs it twice:
+#
+#   - before it kills a replica, over the three, with expect ^100$: the one it
+#     kills is the leader, and the only one. Killing a follower would leave the
+#     sweeps running and prove nothing about failover;
+#   - after the kill, over the two survivors with the first named again as
+#     third, with expect ^(010|101)$: exactly one of them took the lease over.
+
+kind: flow
+name: soak_nrf_sweep_leader
+description: Reads nrf_sweep_leader from three NRF replicas' /metrics and checks which of them hold the sweep lease
+category: stability
+type: client
+protocol: rest
+nf: external
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: reading_first
+        actions:
+          - type: send
+            message: ScrapeFirst
+            peer: "{{ue.Params.first}}"
+            message_body: |
+              {"method": "GET", "url": "/metrics"}
+
+  reading_first:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.ScrapeFirst_Answer
+        target: reading_second
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - type: extract
+            value: '{{$regex_extract rest.body "(?m)^nrf_sweep_leader ([01])$" 1}}'
+            store: leads1
+          - type: send
+            message: ScrapeSecond
+            peer: "{{ue.Params.second}}"
+            message_body: |
+              {"method": "GET", "url": "/metrics"}
+
+  reading_second:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.ScrapeSecond_Answer
+        target: reading_third
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - type: extract
+            value: '{{$regex_extract rest.body "(?m)^nrf_sweep_leader ([01])$" 1}}'
+            store: leads2
+          - type: send
+            message: ScrapeThird
+            peer: "{{ue.Params.third}}"
+            message_body: |
+              {"method": "GET", "url": "/metrics"}
+
+  reading_third:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.ScrapeThird_Answer
+        target: settle
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - type: extract
+            value: '{{ue.Params.leads1}}{{ue.Params.leads2}}{{$regex_extract rest.body "(?m)^nrf_sweep_leader ([01])$" 1}}'
+            store: leads
+          - { type: check, field: ue.Params.leads, op: regex, expected: "{{ue.Params.expect}}" }
+
+  # A UE whose check fails stops in the transition's target, so the checks sit
+  # one transition before the terminal state.
+  settle:
+    on_timeout: { duration: 100ms, target: completed }
+
+  completed: {}
+  failed: {}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached completed
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: all four declared checks ran and held
+    metric: checks_passed
+    op: equals
+    value: 4
+    value_metric: flows_started

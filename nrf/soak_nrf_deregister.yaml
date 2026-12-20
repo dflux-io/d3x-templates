@@ -1,0 +1,64 @@
+# The end of the NRF scale soak (suite nrf_scale_soak): each UE deregisters
+# the NF instance soak_nrf_nf registered for the same IMSI
+# (NFDeregister, TS 29.510 §5.2.2.4), 5e000000-0000-4000-8000-<the IMSI's last
+# 12 digits>, at the replica of the IMSI's last digit (the env's <via>-0 to
+# <via>-9, the step param via). Then it stays 45 s, so the step's notification
+# listener is up while the NRF delivers the NF_DEREGISTERED notifications.
+
+kind: flow
+name: soak_nrf_deregister
+description: Deregisters the NF instance of the UE's IMSI at a replicated NRF (NFDeregister, 204)
+detail: >-
+  NFDeregister (TS 29.510 §5.2.2.4) of the instance soak_nrf_nf registered for
+  the same IMSI, answered 204.
+category: stability
+type: client
+protocol: rest
+nf: external
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: deregistering
+        actions:
+          - type: extract
+            extracts:
+              - { value: '{{$regex_extract ue.Imsi "(.)$" 1}}', store: d1 }
+              - { value: '{{$regex_extract ue.Imsi "(.{12})$" 1}}', store: m12 }
+          - type: send
+            message: Deregister
+            peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+            message_body: |
+              {"method": "DELETE", "url": "/nnrf-nfm/v1/nf-instances/5e000000-0000-4000-8000-{{ue.Params.m12}}"}
+
+  deregistering:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Deregister_Answer
+        target: linger
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 204 }
+
+  linger:
+    on_timeout: { duration: 45s, target: completed }
+
+  completed: {}
+  failed: {}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE deregistered its instance
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,99 @@
+# NRF scale soak: three NRF replicas on one database, 1,000 registered NF
+# instances, 100 status subscriptions, discovery, heart-beat and access token
+# traffic from every NF to every replica, and the sweep leader killed with
+# SIGKILL while that traffic runs. Each step claims what it must, and the
+# notification listeners claim exact counts.
+#
+#   leader_before  nrf-a holds the sweep lease, nrf-b and nrf-c do not
+#                  (soak_nrf_sweep_leader): the replica killed later is the
+#                  leader.
+#   subscribe      100 subscriptions, one per NF set set-00..set-99, to
+#                  NF_REGISTERED and NF_DEREGISTERED (soak_nrf_subscribe).
+#   register_500   500 NFs (MSIN 1..500) register over the three replicas and
+#                  run three cycles of heart-beat, discovery and token
+#                  (soak_nrf_nf). Exactly 500 NF_REGISTERED notifications.
+#   kill_leader    500 more NFs (MSIN 501..1000) the same way, over nrf-b and
+#                  nrf-c, and nrf-a is killed 30 s in. A client of a replica
+#                  that is gone fails over to another (rk does not), so the
+#                  step's traffic goes to the survivors: zero failed requests,
+#                  and still exactly 500 notifications, none lost and none
+#                  delivered twice by the outbox across the kill.
+#   leader_after   exactly one of nrf-b and nrf-c took the lease over.
+#   deregister     the 1,000 NFs deregister over the survivors. Exactly 1,000
+#                  NF_DEREGISTERED notifications.
+#
+# It needs processes rk starts and kills, so it runs from a suite set, which
+# names the replicas nrf-a, nrf-b and nrf-c (in that order: nrf-a first, so it
+# takes the lease) and an env with the peers the flows use: nrf-0..nrf-9 over
+# the three replicas (digit mod 3: 0, 3, 6, 9 nrf-a; 1, 4, 7 nrf-b; 2, 5, 8
+# nrf-c), srv-0..srv-9 over nrf-b (even) and nrf-c (odd), nrf-a, nrf-b and
+# nrf-c themselves, and notify-listener, a rest-listen transport on
+# 127.0.0.1:39999. The NRFs need a signing key (-jwt-key) for the tokens and
+# an empty database. About seven minutes.
+#
+#   rk run-suite -suite-set <set.yaml> -allow-processes -output json -output-file soak.json
+
+kind: suite
+name: nrf_scale_soak
+description: Three NRF replicas on one database, 1,000 NFs, 100 subscriptions, discovery, heart-beat and token traffic, the sweep leader killed mid-run, exact notification counts
+steps:
+  - name: leader_before
+    flow: soak_nrf_sweep_leader
+    repetitions: 1
+    params: { first: nrf-a, second: nrf-b, third: nrf-c, expect: "^100$" }
+
+  - name: subscribe
+    flow: soak_nrf_subscribe
+    repetitions: 100
+    rate: 50
+    subscriber_seed: { seed: 1, start_msin: 1, count: 100 }
+    params: { via: nrf }
+
+  - name: register_500
+    flow: soak_nrf_nf
+    repetitions: 500
+    rate: 20
+    timeout: 5m
+    subscriber_seed: { seed: 1, start_msin: 1, count: 500 }
+    params: { via: nrf }
+    background_flows: [soak_nrf_listen_registered_500]
+    stop_on_failure: false
+
+  - name: kill_leader
+    flow: soak_nrf_nf
+    repetitions: 500
+    rate: 10
+    duration: 50s
+    timeout: 5m
+    subscriber_seed: { seed: 1, start_msin: 501, count: 500 }
+    params: { via: srv }
+    background_flows: [soak_nrf_listen_registered_500]
+    process_actions:
+      - { process: nrf-a, action: kill, after: 30s }
+    stop_on_failure: false
+
+  - name: leader_after
+    flow: soak_nrf_sweep_leader
+    repetitions: 1
+    params: { first: nrf-b, second: nrf-c, third: nrf-b, expect: "^(010|101)$" }
+    stop_on_failure: false
+
+  - name: deregister
+    flow: soak_nrf_deregister
+    repetitions: 1000
+    rate: 50
+    timeout: 3m
+    subscriber_seed: { seed: 1, start_msin: 1, count: 1000 }
+    params: { via: srv }
+    background_flows: [soak_nrf_listen_deregistered_1000]
+    stop_on_failure: false
+
+final_checks:
+  - name: no flow failed
+    metric: flows_failed
+    op: equals
+    value: 0
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

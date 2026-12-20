@@ -1,0 +1,72 @@
+# The subscriptions of the NRF scale soak (suite nrf_scale_soak): each UE
+# subscribes to the registrations and deregistrations of one NF set
+# (NFStatusSubscribe with an NfSetCond, TS 29.510 §5.2.2.5), set-<the last two
+# digits of its IMSI>. With the step's subscriber_seed from MSIN 1, 100 UEs
+# make one subscription for each of the 100 sets soak_nrf_nf registers into,
+# so every NF that registers is notified to exactly one subscription.
+#
+# The subscription goes to the replica of the IMSI's last digit (the env's
+# <via>-0 to <via>-9, the step param via); the notifications come from
+# whichever replica delivers them, to the env's notify-listener at
+# http://127.0.0.1:39999/notify.
+
+kind: flow
+name: soak_nrf_subscribe
+description: Subscribes to NF_REGISTERED and NF_DEREGISTERED of one NF set at a replicated NRF (NFStatusSubscribe, 201)
+detail: >-
+  NFStatusSubscribe (TS 29.510 §5.2.2.5) with reqNotifEvents NF_REGISTERED and
+  NF_DEREGISTERED and subscrCond NfSetCond for set-<the IMSI's last two
+  digits>, answered 201 with a subscriptionId.
+category: stability
+type: client
+protocol: rest
+nf: external
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: subscribing
+        actions:
+          - type: extract
+            extracts:
+              - { value: '{{$regex_extract ue.Imsi "(.)$" 1}}', store: d1 }
+              - { value: '{{$regex_extract ue.Imsi "(..)$" 1}}', store: set }
+          - type: send
+            message: Subscribe
+            peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+            message_body: |
+              {"method": "POST", "url": "/nnrf-nfm/v1/subscriptions",
+               "headers": {"Content-Type": "application/json"},
+               "body": {"nfStatusNotificationUri": "http://127.0.0.1:39999/notify",
+                        "reqNotifEvents": ["NF_REGISTERED", "NF_DEREGISTERED"],
+                        "subscrCond": {"nfSetId": "set-{{ue.Params.set}}"}}}
+
+  subscribing:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.Subscribe_Answer
+        target: completed
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 201 }
+          - { type: check, field: rest.body.subscriptionId, op: not_empty }
+
+  completed: {}
+  failed: {}
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE made its subscription
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,56 @@
+# The notification listener of a step of the NRF scale soak (suite
+# nrf_scale_soak): a REST server on the env's notify-listener
+# (127.0.0.1:39999, the callback of soak_nrf_subscribe's subscriptions), run
+# as the step's background flow. It answers every NFStatusNotify
+# (TS 29.510 §5.2.2.6) 204 and stays up for the whole step.
+#
+# It claims an exact count: 500 notifications, every one NF_REGISTERED. In its
+# step each NF registered matches exactly one subscription, so one more is a
+# notification delivered twice (a replica that delivered and was killed before
+# it recorded the delivery, then another that delivered again), one fewer is
+# one lost. Both fail the step.
+
+kind: flow
+name: soak_nrf_listen_registered_500
+description: Answers the NRF's status notifications during one soak step and claims exactly 500, all NF_REGISTERED
+detail: >-
+  Receives NFStatusNotify (TS 29.510 §5.2.2.6) on /notify and answers 204. Each
+  must have event NF_REGISTERED; the step must deliver exactly 500.
+category: stability
+type: server
+protocol: rest
+nf: external
+binding: notify-listener
+initial_state: listening
+final_states: [done, failed]
+
+states:
+  # It never leaves: the step stops it when the step's flow ends.
+  listening:
+    transitions:
+      - event: rest.POST./notify
+        target: _self
+        actions:
+          - { type: check, field: rest.body.event, op: equals, expected: NF_REGISTERED }
+          - { type: check, field: rest.body.nfInstanceUri, op: contains, expected: "/nnrf-nfm/v1/nf-instances/5e000000-" }
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {"status": 204}
+
+  done: {}
+  failed: {}
+
+final_checks:
+  - name: exactly 500 notifications arrived
+    metric: rx_events.rest.POST./notify
+    op: equals
+    value: 500
+  - name: each was NF_REGISTERED for a soak instance
+    metric: checks_passed
+    op: equals
+    value: 1000
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
