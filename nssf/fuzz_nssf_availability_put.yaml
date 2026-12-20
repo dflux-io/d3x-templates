@@ -50,7 +50,7 @@ states:
             message_body: |
               {
                 "method": "PUT",
-                "path": "/nnssf-nssaiavailability/v1/nssai-availability/amf-lab-1",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a51",
                 "body": {
                   "supportedNssaiAvailabilityData": [
                     {

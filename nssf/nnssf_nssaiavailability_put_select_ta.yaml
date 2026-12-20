@@ -1,8 +1,10 @@
 # Nnssf_NSSAIAvailability PUT → Nnssf_NSSelection GET round-trip (TA-aware).
 # TS 29.531 §6.2 (PUT /nssai-availability/{nfId}) + §6.1 (GET network-slice-
-# information with tai). AMF reports only sd 000001 available in TAC 000001;
-# selection requests 000001+000002 (both subscribed+configured) and expects
-# allowed 000001 and rejectedNssaiInTa 000002.
+# information with tai). nfId is the AMF's NfInstanceId, a UUID (TS 29.571),
+# so an NSSF refuses any other string with 400. AMF reports only sd 000001
+# available in TAC 000001; selection requests 000001+000002 (both
+# subscribed+configured) and expects allowed 000001 and rejectedNssaiInTa
+# 000002.
 #
 # Assertions pin allowedNssaiList / rejectedNssaiInTa structure so a bare
 # configuredNssai echo (which also contains 000001/000002) cannot false-pass.
@@ -34,7 +36,7 @@ states:
             message_body: |
               {
                 "method": "PUT",
-                "path": "/nnssf-nssaiavailability/v1/nssai-availability/amf-lab-1",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a51",
                 "body": {
                   "supportedNssaiAvailabilityData": [
                     {
