@@ -67,6 +67,22 @@ steps:
     success_when:
       at_least_one_final_state: rejected
 
+  - name: ueauth_snpn_malformed_nid_rejected
+    flow: ausf_ueauth_snpn_malformed_nid_rejected
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  - name: ueauth_snpn_unlisted_nid_rejected
+    flow: ausf_ueauth_snpn_unlisted_nid_rejected
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
   - name: ueauth_missing_serving_network_name_rejected
     flow: ausf_ueauth_missing_serving_network_name_rejected
     repetitions: 1
