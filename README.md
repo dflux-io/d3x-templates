@@ -32,7 +32,7 @@ rk run-flow \
 
 `lab.yaml` is your [environment](https://docs.dflux.io/runik/latest/concepts/environment) (the NFs `rk` plays and where the core is) and `subscribers.yaml` your [subscribers](https://docs.dflux.io/runik/latest/concepts/subscribers). [`envs/`](envs) has a starting environment for each thing `rk` can be, and the [quickstart](https://docs.dflux.io/runik/latest/get-started/quickstart) explains both files.
 
-Use `rk` 0.5.0 or later, the latest release if you can. An `rk` that meets a key or a message name it does not know refuses to load this repository, whichever flow you run. `rk version` prints yours.
+Use `rk` 0.6.0 or later, the latest release if you can. An `rk` that meets a key or a message name it does not know refuses to load this repository, whichever flow you run. `rk version` prints yours.
 
 `-templates` is required. The loader walks the directory, picks up every `kind: flow` and `kind: suite` YAML, and resolves `-flow` / `-suite` **by the YAML `name:` field**, not by file path. It leaves out `envs/` and `fuzz/` at the top, directories whose name starts with a dot (`.github/`) and `certifications/`; point `-templates` at `certifications/<pack>` to run a pack.
 
