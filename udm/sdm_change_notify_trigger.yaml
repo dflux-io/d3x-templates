@@ -1,0 +1,171 @@
+# Nudm_SDM change notification from a UDR provisioning change (client half).
+#
+# The UDM passes a change of a subscriber's data at the UDR on to the NFs
+# subscribed to it at the UDM (TS 29.503 §5.2.2.3.3, Nudm_SDM Notification).
+# This half provisions the subscriber's AM data at the UDR, subscribes at the
+# UDM to its am-data with the callback http://127.0.0.1:8081/udm-sdm-notify,
+# then raises the subscriber's UE-AMBR at the UDR to 3 Gbps up and 4 Gbps down.
+# It asserts only its own answers; the assertion of record, that the
+# ModificationNotification arrives with the new UE-AMBR, is in the receiver,
+# udm_sdm_change_notify_receiver.
+#
+# Start the receiver first, on envs/external-rest-server.yaml (it listens on
+# 127.0.0.1:8081), then run this one on envs/core-sbi.yaml, which names the
+# UDM and the UDR:
+#
+#   rk run-flow -flow udm_sdm_change_notify_receiver -templates . -c envs/external-rest-server.yaml -timeout 60s &
+#   rk run-flow -flow udm_sdm_change_notify_trigger -templates . -c envs/core-sbi.yaml
+#
+# The UDM must reach rk at the callback, and the UDR must reach the UDM to
+# tell it of the change. The flow unsubscribes at the end.
+
+kind: flow
+name: udm_sdm_change_notify_trigger
+description: Subscribe at the UDM to a subscriber's am-data, then change its UE-AMBR at the UDR
+detail: >-
+  PUT provisioned am-data at the UDR (TS 29.505), POST sdm-subscriptions at the
+  UDM monitoring that am-data (TS 29.503 §5.2.2.3.2), then PUT the am-data again
+  with a new subscribedUeAmbr, and finally unsubscribe (§5.2.2.3.3). The UDM is expected to send a
+  ModificationNotification to the subscription's callback; the receiver half,
+  udm_sdm_change_notify_receiver, checks it.
+category: functional
+type: client
+protocol: sbi
+nf: udm
+peer_flow: udm_sdm_change_notify_receiver
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_provision
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000001/00101/provisioned-data/am-data",
+                "headers": {"Content-Type": "application/json"},
+                "body": {
+                  "subscribedUeAmbr": {"uplink": "1 Gbps", "downlink": "2 Gbps"},
+                  "nssai": {"defaultSingleNssais": [{"sst": 1, "sd": "000001"}]}
+                }
+              }
+
+  wait_provision:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle_provision
+        actions:
+          - type: check
+            field: sbi.status
+            op: in
+            expected: [200, 201, 204]
+
+  # The UDR tells the UDM of the write above too. Subscribing only after it
+  # has gone keeps its notification, with the old UE-AMBR, away from the
+  # receiver.
+  settle_provision:
+    on_timeout:
+      duration: 2s
+      target: wait_subscribe
+      actions:
+          - type: send
+            message: SBI_Request
+            peer: udm
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nudm-sdm/v2/imsi-001010000000001/sdm-subscriptions",
+                "body": {
+                  "nfInstanceId": "5dc0a1e2-5a4e-4c3e-9b1a-0a1d2c3e4f50",
+                  "callbackReference": "http://127.0.0.1:8081/udm-sdm-notify",
+                  "monitoredResourceUris": ["/nudm-sdm/v2/imsi-001010000000001/am-data"]
+                }
+              }
+
+  wait_subscribe:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_change
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 201
+          - type: extract
+            field: sbi.headers.Location
+            store: sdmSubRef
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000001/00101/provisioned-data/am-data",
+                "headers": {"Content-Type": "application/json"},
+                "body": {
+                  "subscribedUeAmbr": {"uplink": "3 Gbps", "downlink": "4 Gbps"},
+                  "nssai": {"defaultSingleNssais": [{"sst": 1, "sd": "000001"}]}
+                }
+              }
+
+  wait_change:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle_change
+        actions:
+          - type: check
+            field: sbi.status
+            op: in
+            expected: [200, 204]
+
+  # Unsubscribe once the notification has had time to go out.
+  settle_change:
+    on_timeout:
+      duration: 3s
+      target: wait_unsubscribe
+      actions:
+        - type: send
+          message: SBI_Request
+          peer: udm
+          message_body: |
+            {
+              "method": "DELETE",
+              "path": "{{ue.Params.sdmSubRef}}"
+            }
+
+  wait_unsubscribe:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
