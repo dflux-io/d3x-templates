@@ -1,0 +1,77 @@
+# Nudm_SDM change notification from a Nudm_PP Update (server half).
+#
+# rk listens for the UDM's ModificationNotification (TS 29.503 §6.1.5.2) on
+# POST /udm-pp-notify, the callback the trigger half,
+# udm_pp_update_notify_trigger, subscribes to the UE's am-data with. It checks
+# that the notification names the subscription and has one change item, for
+# the am-data: op REPLACE, path "" (the whole resource) and a newValue that is
+# the am-data with the parameters the trigger provisioned in it: subsRegTimer
+# 5400 and an expectedUeBehaviourList with periodicTime 900. A raw PpData in
+# the notification fails it. No notification within 30 s fails the flow.
+#
+# Run it on envs/external-rest-server.yaml (127.0.0.1:8081), started before the
+# trigger: see the header of udm_pp_update_notify_trigger.
+
+kind: flow
+name: udm_pp_update_notify_receiver
+description: Receive the UDM's SDM ModificationNotification for a PP data update and check the provisioned parameters in the am-data
+detail: >-
+  Nudm_PP Update (TS 29.503 §5.6.2.2) changes the subscription data the UDM
+  serves: expected UE behaviour and communication characteristics become
+  access and mobility subscription data (TS 23.502 §4.15.6.3). The AMF
+  subscribed to am-data is told with a ModificationNotification whose change
+  item carries the am-data as it reads now (TS 29.571 ChangeItem).
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: udm_pp_update_notify_trigger
+initial_state: waiting
+final_states: [done, failed]
+
+states:
+  waiting:
+    on_timeout: {duration: 30s, target: failed}
+    transitions:
+      - event: rest.POST./udm-pp-notify
+        target: done
+        actions:
+          - type: check
+            field: rest.body.subscriptionId
+            op: not_empty
+          - type: check
+            field: rest.body.notifyItems
+            op: length
+            expected: 1
+          - type: check
+            field: rest.body.notifyItems.0.resourceId
+            op: equals
+            expected: /nudm-sdm/v2/imsi-001010000000001/am-data
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.op
+            op: equals
+            expected: REPLACE
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.newValue.subsRegTimer
+            op: equals
+            expected: 5400
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.newValue.expectedUeBehaviourList.periodicTime
+            op: equals
+            expected: 900
+          - type: check
+            field: rest.body.notifyItems.0.changes.0.newValue.nssai
+            op: exists
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {"status": 204}
+
+  done: {}
+  failed: {}
+
+final_checks:
+  - name: the notification arrived and its checks held
+    metric: final_state_counts.done
+    op: equals
+    value: 1
