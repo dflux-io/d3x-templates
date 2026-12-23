@@ -182,6 +182,8 @@ states:
           - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.degrees_longitude, op: equals, expected: 398072 }
           - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.altitude, op: equals, expected: 408 }
           - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.uncertainty_semi_major, op: equals, expected: 10 }
+      - event: ErrorIndication
+        target: failed
 
   settle:
     on_timeout:

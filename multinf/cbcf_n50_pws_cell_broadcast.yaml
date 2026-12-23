@@ -205,6 +205,8 @@ states:
         actions:
           - { type: check, field: sbi.status, op: equals, expected: 200 }
           - { type: check, field: sbi.body.result, op: equals, expected: "N2_INFO_TRANSFER_INITIATED" }
+      - event: ErrorIndication
+        target: failed
 
   settle:
     on_timeout:

@@ -200,6 +200,8 @@ states:
         actions:
           - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 2 }
           - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.status.parameters.0.parameter, op: equals, expected: 1 }
+      - event: ErrorIndication
+        target: failed
 
   settle:
     on_timeout:
