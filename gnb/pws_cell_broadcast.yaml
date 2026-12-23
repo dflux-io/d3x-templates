@@ -1,0 +1,150 @@
+# Cell Broadcast (PWS) lifecycle on N2 (3GPP TS 38.413 §8.9).
+#
+# Runik plays the gNB on N2. The flow exercises three Public Warning System
+# non-UE-associated NGAP procedures in sequence:
+#
+#   1. PWS Restart Indication (TS 38.413 §8.9.3, procedure code 34):
+#      the gNB reports the cells and tracking areas whose PWS subsystem
+#      restarted.
+#   2. Write-Replace Warning (TS 38.413 §8.9.1, procedure code 51):
+#      the AMF sends WRITE-REPLACE WARNING REQUEST with message identifier,
+#      serial number, repetition period, number of broadcasts and warning
+#      message contents; the gNB validates them and replies with
+#      WRITE-REPLACE WARNING RESPONSE reporting the cells where broadcast
+#      completed.
+#   3. PWS Cancel (TS 38.413 §8.9.2, procedure code 32):
+#      the AMF sends PWS CANCEL REQUEST for the same warning; the gNB
+#      validates the identifiers and replies with PWS CANCEL RESPONSE
+#      reporting the cancelled cells.
+#
+# Pair with amf/pws_cell_broadcast_amf.yaml for a self-contained Runik vs
+# Runik run:
+#
+#   rk run-flow -flow pws_cell_broadcast_amf -templates . -c envs/amf-ngap.yaml -gen-subscriber
+#   rk run-flow -flow pws_cell_broadcast -templates . -c envs/gnb-ngap.yaml -gen-subscriber
+
+kind: flow
+name: pws_cell_broadcast
+description: "Cell Broadcast (PWS) on N2: restart indication, write-replace warning and cancel"
+detail: |
+  Drives the 5G NR Public Warning System (PWS) procedures over N2 (3GPP
+  TS 38.413 §8.9.1, §8.9.2 and §8.9.3; TS 23.041).
+
+  The gNB opens with a PWS RESTART INDICATION carrying its configured NR cells
+  and tracking areas. It then waits for WRITE-REPLACE WARNING REQUEST, checks
+  the 16-bit message identifier, serial number, repetition period, broadcast
+  count and warning payload, and replies with WRITE-REPLACE WARNING RESPONSE.
+  Finally it waits for PWS CANCEL REQUEST, verifies the warning identifiers
+  and replies with PWS CANCEL RESPONSE.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+peer_flow: pws_cell_broadcast_amf
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_warning_request
+        actions:
+          # TS 38.413 §8.9.3: gNB notifies the AMF of PWS restart across its
+          # configured cells and TAIs.
+          - type: send
+            message: PWSRestartIndication
+
+  wait_warning_request:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: WriteReplaceWarningRequest
+        target: wait_cancel_request
+        actions:
+          # TS 38.413 §8.9.1 / TS 23.041: verify mandatory warning identifiers,
+          # schedule parameters and payload before confirming broadcast.
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - { type: check, field: repetition_period, op: greater_than, expected: 0 }
+          - { type: check, field: number_of_broadcasts, op: greater_than, expected: 0 }
+          - { type: check, field: warning_message_contents, op: not_empty }
+          - type: send
+            message: WriteReplaceWarningResponse
+
+  wait_cancel_request:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: PWSCancelRequest
+        target: settle
+        actions:
+          # TS 38.413 §8.9.2: cancel matches the active warning's message
+          # identifier and serial number.
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - type: send
+            message: PWSCancelResponse
+
+  # Short absence window after the final send so checks sit before the terminal
+  # state and any ErrorIndication from the AMF fails the run.
+  settle:
+    on_timeout:
+      duration: 200ms
+      target: completed
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PWS RESTART INDICATION was sent
+    metric: msg_types.tx.ngap.NGAP_PWS_RESTART_INDICATION
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one WRITE-REPLACE WARNING RESPONSE was sent
+    metric: msg_types.tx.ngap.NGAP_WRITE_REPLACE_WARNING_RESPONSE
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PWS CANCEL RESPONSE was sent
+    metric: msg_types.tx.ngap.NGAP_PWS_CANCEL_RESPONSE
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a WRITE-REPLACE WARNING REQUEST arrived
+    metric: rx_events.WriteReplaceWarningRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PWS CANCEL REQUEST arrived
+    metric: rx_events.PWSCancelRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: no ERROR INDICATION arrived
+    metric: rx_events.ErrorIndication
+    op: equals
+    value: 0
+  - name: all 7 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 7
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

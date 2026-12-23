@@ -1,0 +1,217 @@
+# PFCP TSN Bridge Information and Port Management on N4 (3GPP TS 29.244 §5.23,
+# §7.5.2, §7.5.4, §7.5.6; TS 24.539 §8).
+#
+# Runik plays the SMF on N4:
+#   1. Sets up the PFCP association with the UPF.
+#   2. Establishes an Ethernet PDU session carrying CreateBridgeRouterInfo
+#      (IE 194, BII=true, RII=true) so the UPF allocates an NW-TT port number
+#      and 5GS User Plane Node ID.
+#   3. Verifies CreatedBridgeRouterInfo (IE 195: port_number and
+#      five_gs_user_plane_node_id) in PFCPSessionEstablishmentResponse.
+#   4. Modifies the session with TSCManagementInformation (IE 199) carrying
+#      typed TS 24.539 PMIC (MANAGE PORT COMMAND: Read txPropagationDelay),
+#      typed TS 24.539 UMIC (MANAGE UP NODE COMMAND: Read UPNodeID) and
+#      NWTTPortNumber.
+#   5. Verifies PortManagementInformation (IE 200: typed PMIC status, typed
+#      UMIC capability list and NW-TT port number) in
+#      PFCPSessionModificationResponse.
+#   6. Deletes the PFCP session and verifies Request accepted.
+#
+# Pair with upf/pfcp_tsn_bridge_responder.yaml for a Runik vs Runik run.
+
+kind: flow
+name: smf_pfcp_tsn_bridge
+description: "SMF N4 PFCP TSN session: CreateBridgeRouterInfo, TSCManagementInformation (PMIC/UMIC) and deletion"
+detail: |
+  Exercises 3GPP TS 29.244 §5.23, §7.5.2, §7.5.4 and TS 24.539 §8 on N4 from
+  the SMF side.
+
+  Sets up a PFCP association, requests 5GS bridge/router allocation via
+  CreateBridgeRouterInfo (IE 194), checks CreatedBridgeRouterInfo (IE 195:
+  NW-TT port number and 5GS User Plane Node ID), exchanges typed TS 24.539
+  PMIC and UMIC containers via TSCManagementInformation (IE 199) and
+  PortManagementInformation (IE 200), and deletes the session cleanly.
+category: functional
+type: client
+protocol: pfcp
+nf: smf
+peer_flow: upf_pfcp_tsn_bridge_responder
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_assoc
+        actions:
+          - type: send
+            message: PFCPAssociationSetupRequest
+            peer: upf
+
+  wait_assoc:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationSetupResponse
+        target: wait_session
+        actions:
+          - { type: check, field: pfcp.cause, op: equals, expected: "Request accepted" }
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 2
+                    }
+                  }
+                ],
+                "create_bridge_router_info": {
+                  "bii": true,
+                  "rii": true
+                }
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: wait_modify
+        actions:
+          # TS 29.244 §7.5.3.1: UPF returns allocated NW-TT port number and
+          # 5GS User Plane Node ID in CreatedBridgeRouterInfo (IE 195).
+          - { type: check, field: pfcp.cause, op: equals, expected: "Request accepted" }
+          - { type: check, field: pfcp.created_bridge_router_info.port_number.value, op: equals, expected: 7 }
+          - { type: check, field: pfcp.created_bridge_router_info.five_gs_user_plane_node_id.bid, op: equals, expected: true }
+          - { type: check, field: pfcp.created_bridge_router_info.five_gs_user_plane_node_id.value, op: equals, expected: 11259375 }
+          - type: send
+            message: PFCPSessionModificationRequest
+            message_body: |
+              {
+                "tsc_management_information": [
+                  {
+                    "port_management_information_container": {
+                      "pmic": {
+                        "type": 1,
+                        "operations": [{"code": 2, "parameter": 1}]
+                      }
+                    },
+                    "up_node_management_information_container": {
+                      "umic": {
+                        "type": 1,
+                        "operations": [{"code": 2, "parameter": 3}]
+                      }
+                    },
+                    "nwtt_port_number": {"value": 7}
+                  }
+                ]
+              }
+
+  wait_modify:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionModificationResponse
+        target: wait_delete
+        actions:
+          # TS 29.244 §7.5.5.1: UPF returns typed TS 24.539 PMIC and UMIC
+          # answers with the NW-TT port number in PortManagementInformation.
+          - { type: check, field: pfcp.cause, op: equals, expected: "Request accepted" }
+          - { type: check, field: "pfcp.port_management_information[0].nwtt_port_number.value", op: equals, expected: 7 }
+          - { type: check, field: "pfcp.port_management_information[0].port_management_information_container.pmic.type", op: equals, expected: 2 }
+          - { type: check, field: "pfcp.port_management_information[0].port_management_information_container.pmic.status.parameters[0].parameter", op: equals, expected: 3 }
+          - { type: check, field: "pfcp.port_management_information[0].up_node_management_information_container.umic.capability.parameters[2]", op: equals, expected: 4 }
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: settle
+        actions:
+          - { type: check, field: pfcp.cause, op: equals, expected: "Request accepted" }
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPAssociationSetupRequest was sent
+    metric: msg_types.tx.pfcp.PFCPAssociationSetupRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionEstablishmentRequest was sent
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionModificationRequest was sent
+    metric: msg_types.tx.pfcp.PFCPSessionModificationRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionDeletionRequest was sent
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionEstablishmentResponse arrived
+    metric: rx_events.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionModificationResponse arrived
+    metric: rx_events.pfcp.PFCPSessionModificationResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionDeletionResponse arrived
+    metric: rx_events.pfcp.PFCPSessionDeletionResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: all 11 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 11
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

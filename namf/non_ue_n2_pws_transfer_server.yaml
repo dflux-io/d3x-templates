@@ -1,0 +1,112 @@
+# AMF-side N50 NonUeN2MessageTransfer responder for PWS (3GPP TS 29.518 §5.2.2.4.1).
+#
+# Server half of namf/non_ue_n2_pws_transfer.yaml: accepts the CBCF's warning
+# and cancel Namf_Communication_NonUeN2MessageTransfer requests, checks the PWS
+# class and identifiers, and answers 200 OK with N2InformationTransferRspData
+# carrying pwsRspData.
+
+kind: flow
+name: namf_non_ue_n2_pws_transfer_server
+description: "AMF N50 responder for PWS NonUeN2MessageTransfer (warning and cancel)"
+detail: |
+  Server-mode AMF SBI flow for 3GPP TS 29.518 §5.2.2.4.1 (N50). Accepts two
+  Namf_Communication_NonUeN2MessageTransfer POST requests for
+  N2InformationClass PWS, checks messageIdentifier and serialNumber, and
+  replies HTTP 200 with N2_INFO_TRANSFER_INITIATED and pwsRspData.
+category: functional
+type: server
+protocol: sbi
+nf: amf
+peer_flow: namf_non_ue_n2_pws_transfer
+initial_state: wait_warning
+final_states:
+  - completed
+  - failed
+
+states:
+  wait_warning:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: sbi.Namf_Communication_NonUeN2MessageTransfer
+        target: wait_cancel
+        actions:
+          - { type: check, field: sbi.body.n2Information.n2InformationClass, op: equals, expected: "PWS" }
+          - { type: check, field: sbi.body.n2Information.pwsInfo.messageIdentifier, op: equals, expected: 4370 }
+          - { type: check, field: sbi.body.n2Information.pwsInfo.serialNumber, op: equals, expected: 12288 }
+          - type: send
+            message: Namf_Communication_NonUeN2MessageTransfer_Answer
+            message_body: |
+              {
+                "status": 200,
+                "body": {
+                  "result": "N2_INFO_TRANSFER_INITIATED",
+                  "pwsRspData": {
+                    "ngapMessageType": 51,
+                    "serialNumber": 12288,
+                    "messageIdentifier": 4370
+                  }
+                }
+              }
+
+  wait_cancel:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: sbi.Namf_Communication_NonUeN2MessageTransfer
+        target: settle
+        actions:
+          - { type: check, field: sbi.body.n2Information.n2InformationClass, op: equals, expected: "PWS" }
+          - { type: check, field: sbi.body.n2Information.pwsInfo.messageIdentifier, op: equals, expected: 4370 }
+          - { type: check, field: sbi.body.n2Information.pwsInfo.serialNumber, op: equals, expected: 12288 }
+          - type: send
+            message: Namf_Communication_NonUeN2MessageTransfer_Answer
+            message_body: |
+              {
+                "status": 200,
+                "body": {
+                  "result": "N2_INFO_TRANSFER_INITIATED",
+                  "pwsRspData": {
+                    "ngapMessageType": 32,
+                    "serialNumber": 12288,
+                    "messageIdentifier": 4370
+                  }
+                }
+              }
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: two NonUeN2MessageTransfer answers were sent
+    metric: msg_types.tx.sbi.Namf_Communication_NonUeN2MessageTransfer_Answer
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: two NonUeN2MessageTransfer requests arrived
+    metric: rx_events.sbi.Namf_Communication_NonUeN2MessageTransfer
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: all 6 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 6
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

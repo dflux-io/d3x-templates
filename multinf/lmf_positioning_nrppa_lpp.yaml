@@ -1,0 +1,192 @@
+# Multi-NF 5G Positioning: LMF determine-location over SBI plus gNB/UE NRPPa
+# and LPP over N2/N1 (3GPP TS 23.273 §6.1, TS 29.572 §5.2.2.2, TS 38.455 §8.2,
+# TS 37.355 §5).
+#
+# One Runik flow drives both the external SBI trigger (Nlmf_Location
+# DetermineLocation against the LMF) and the gNB/UE side of N2 and N1:
+#
+#   1. Registers the UE with LPP and LCS capabilities.
+#   2. Sends POST /nlmf-loc/v1/determine-location via SBI_Request to peer "amf"
+#      (an SBI client NF configured with the LMF's base URL).
+#   3. Answers any NRPPa E-CID Measurement Initiation Request from the LMF with
+#      a typed ECIDMeasurementInitiationResponse, any LPP RequestCapabilities
+#      with ProvideCapabilities, and any LPP RequestLocationInformation with
+#      ProvideLocationInformation (using the UE's configured gnb.ue.position or
+#      the default coordinates below).
+#   4. Asserts HTTP 200 and a non-empty locationEstimate in the LMF response.
+#
+# Environment: declare a gNB NF on an ngap client transport and an SBI client
+# NF named "amf" (role: amf) pointing at the LMF's Nlmf_Location base URL.
+
+kind: flow
+name: multinf_lmf_positioning_nrppa_lpp
+description: "Multi-NF 5G positioning: LMF determine-location over SBI with gNB NRPPa E-CID and UE LPP"
+detail: |
+  Exercises end-to-end 5G positioning across SBI, N2 and N1 from one multi-NF
+  flow (3GPP TS 23.273 §6.1, TS 29.572 §5.2.2.2, TS 38.455 §8.2.1, TS 37.355
+  §5.1 and §5.3).
+
+  Registers a UE with LPP and LCS capabilities, invokes
+  Nlmf_Location_DetermineLocation over SBI, answers the resulting NRPPa E-CID
+  and LPP positioning exchanges on N2 and N1 using the UE's coordinates, and
+  asserts HTTP 200 with a locationEstimate in the LMF answer.
+category: functional
+type: client
+protocol: ngap
+nfs: [gnb, amf]
+initial_state: idle
+final_states:
+  - positioned
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: authenticating
+        actions:
+          - type: send
+            message: InitialUEMessage
+            params:
+              follow_on_request: true
+              lpp: true
+              lcs: true
+
+  authenticating:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: securing
+        actions:
+          - type: send
+            message: AuthResponse
+
+  securing:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: registering
+        actions:
+          - { type: check, field: nas.security.mac_verified, op: equals, expected: true }
+          - type: send
+            message: SecurityModeComplete
+
+  registering:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: determining_location
+        actions:
+          - { type: check, field: nas.guti, op: ie_present }
+          - type: send
+            message: InitialContextSetupResponse
+          - type: send
+            message: RegistrationComplete
+          # Trigger Nlmf_Location_DetermineLocation (TS 29.572 §5.2.2.2).
+          - type: send
+            protocol: sbi
+            message: SBI_Request
+            peer: amf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nlmf-loc/v1/determine-location",
+                "body": {
+                  "externalClientType": "EMERGENCY_SERVICES",
+                  "supi": "{{ue.Supi}}",
+                  "supportedGADShapes": [
+                    "POINT",
+                    "POINT_UNCERTAINTY_CIRCLE",
+                    "POINT_ALTITUDE_UNCERTAINTY"
+                  ]
+                }
+              }
+
+  # While DetermineLocation is in flight, the LMF may interrogate the gNB over
+  # NRPPa and the UE over LPP in any order before answering the SBI POST.
+  determining_location:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: DownlinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationRequest
+        target: determining_location
+        actions:
+          - type: send
+            message: UplinkUEAssociatedNRPPaTransport
+            params:
+              nrppa_procedure: ecid_initiation_response
+              ran_ue_measurement_id: 9
+              latitude: 47.3769
+              longitude: 8.5417
+              altitude: 408
+              uncertainty: 10
+      - event: NASDownlinkTransport.DLNASTransport.LPP.RequestCapabilities
+        target: determining_location
+        actions:
+          - type: send
+            message: ULNASTransportLPP
+            params:
+              lpp_message: provide_capabilities
+      - event: NASDownlinkTransport.DLNASTransport.LPP.RequestLocationInformation
+        target: determining_location
+        actions:
+          - type: send
+            message: ULNASTransportLPP
+            params:
+              lpp_message: provide_location_information
+              latitude: 47.3769
+              longitude: 8.5417
+              altitude: 408
+              uncertainty: 10
+      - event: LocationReportingControl
+        target: determining_location
+        actions:
+          - type: send
+            message: LocationReport
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.locationEstimate, op: not_empty }
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: positioned
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `positioned`
+    metric: final_state_counts.positioned
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one DetermineLocation SBI request was sent
+    metric: msg_types.tx.sbi.SBI_Request
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one DetermineLocation SBI answer arrived
+    metric: rx_events.sbi.SBI_Request_Answer
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: all 4 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 4
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,247 @@
+# 5G Positioning: Location Reporting, typed NRPPa E-CID and typed LPP over NAS
+# (3GPP TS 23.273, TS 38.413 §8.11 & §8.12, TS 38.455 §8.2, TS 24.501 §5.4.5,
+# TS 37.355 §5).
+#
+# Runik plays the gNB and UE:
+#   1. Registers the UE with follow_on_request, lpp and lcs capabilities
+#      (carried in the protected Registration Request inside
+#      SecurityModeComplete per TS 24.501 §4.4.6).
+#   2. Receives NGAP LocationReportingControl (TS 38.413 §8.12.1) and answers
+#      with LocationReport (TS 38.413 §8.12.3).
+#   3. Receives DownlinkUEAssociatedNRPPaTransport carrying a typed TS 38.455
+#      ECIDMeasurementInitiationRequest (TS 38.413 §8.11.1), verifies the
+#      decoded NRPPa transaction and measurement IDs, and replies with
+#      UplinkUEAssociatedNRPPaTransport carrying a typed
+#      ECIDMeasurementInitiationResponse with WGS84 access-point position.
+#   4. Receives DL NAS Transport carrying typed LPP RequestCapabilities
+#      (TS 37.355 §5.1) and answers with UL NAS Transport carrying
+#      ProvideCapabilities, echoing the routing identifier.
+#   5. Receives DL NAS Transport carrying typed LPP RequestLocationInformation
+#      (TS 37.355 §5.3) and answers with UL NAS Transport carrying
+#      ProvideLocationInformation with WGS84 coordinates, altitude and
+#      uncertainty ellipsoid.
+#
+# The sends below specify explicit WGS84 coordinates so the pair runs out of
+# the box with any stock environment; omit latitude/longitude/altitude/
+# uncertainty to inherit the UE's configured gnb.ue.position or subscriber
+# position instead.
+#
+# Pair with amf/positioning_nrppa_lpp_amf.yaml:
+#
+#   rk run-flow -flow positioning_nrppa_lpp_amf -templates . -c envs/amf-ngap.yaml -subscriber-seed 1
+#   rk run-flow -flow positioning_nrppa_lpp -templates . -c envs/gnb-ngap.yaml -subscriber-seed 1
+
+kind: flow
+name: positioning_nrppa_lpp
+description: "5G positioning on N1 and N2: registration with LPP/LCS, Location Reporting, NRPPa E-CID and LPP"
+detail: |
+  Drives the gNB and UE side of 5G positioning (3GPP TS 23.273, TS 38.413
+  §8.11 and §8.12, TS 38.455 §8.2.1, TS 24.501 §5.4.5, TS 37.355 §5.1 and
+  §5.3).
+
+  Registers a UE advertising LPP and LCS capabilities, answers NGAP
+  LOCATION REPORTING CONTROL with LOCATION REPORT, exchanges typed NRPPa
+  E-CID Measurement Initiation Request/Response over UE-associated NRPPa
+  transport, and exchanges typed LPP RequestCapabilities/ProvideCapabilities
+  and RequestLocationInformation/ProvideLocationInformation over 5GMM DL/UL
+  NAS Transport.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+peer_flow: positioning_nrppa_lpp_amf
+initial_state: idle
+final_states:
+  - positioned
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: authenticating
+        actions:
+          - type: send
+            message: InitialUEMessage
+            params:
+              follow_on_request: true
+              lpp: true
+              lcs: true
+
+  authenticating:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: securing
+        actions:
+          - type: send
+            message: AuthResponse
+
+  securing:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: registering
+        actions:
+          - { type: check, field: nas.security.mac_verified, op: equals, expected: true }
+          - type: send
+            message: SecurityModeComplete
+
+  registering:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_location_control
+        actions:
+          - { type: check, field: nas.guti, op: ie_present }
+          - type: send
+            message: InitialContextSetupResponse
+          - type: send
+            message: RegistrationComplete
+
+  wait_location_control:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: LocationReportingControl
+        target: wait_nrppa_ecid
+        actions:
+          # TS 38.413 §8.12.1: Location Reporting Request Type is mandatory.
+          - { type: check, field: location_reporting_request_type.event_type, op: equals, expected: 0 }
+          - { type: check, field: location_reporting_request_type.report_area, op: equals, expected: 0 }
+          - type: send
+            message: LocationReport
+
+  wait_nrppa_ecid:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: DownlinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationRequest
+        target: wait_lpp_capabilities
+        actions:
+          # TS 38.455 §8.2.1: verify decoded NRPPa transaction and measurement IDs.
+          - { type: check, field: nrppa_message.transaction_id, op: equals, expected: 17 }
+          - { type: check, field: nrppa_message.message.lmf_ue_measurement_id, op: equals, expected: 5 }
+          - { type: check, field: vars.nrppa_message_type, op: equals, expected: ECIDMeasurementInitiationRequest }
+          - { type: check, field: vars.nrppa_transaction_id, op: equals, expected: 17 }
+          - type: send
+            message: UplinkUEAssociatedNRPPaTransport
+            params:
+              nrppa_procedure: ecid_initiation_response
+              ran_ue_measurement_id: 9
+              latitude: 47.3769
+              longitude: 8.5417
+              altitude: 408
+              uncertainty: 10
+
+  wait_lpp_capabilities:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.DLNASTransport.LPP.RequestCapabilities
+        target: wait_lpp_location
+        actions:
+          # TS 37.355 §5.1: verify decoded LPP transaction number and type.
+          - { type: check, field: nas.payload_container.lpp_message.transaction_id.transaction_number, op: equals, expected: 7 }
+          - { type: check, field: vars.lpp_message_type, op: equals, expected: RequestCapabilities }
+          - type: send
+            message: ULNASTransportLPP
+            params:
+              lpp_message: provide_capabilities
+
+  wait_lpp_location:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.DLNASTransport.LPP.RequestLocationInformation
+        target: settle
+        actions:
+          # TS 37.355 §5.3: verify decoded LPP location request and answer with
+          # WGS84 coordinates, altitude and uncertainty.
+          - { type: check, field: nas.payload_container.lpp_message.transaction_id.transaction_number, op: equals, expected: 8 }
+          - { type: check, field: vars.lpp_message_type, op: equals, expected: RequestLocationInformation }
+          - type: send
+            message: ULNASTransportLPP
+            params:
+              lpp_message: provide_location_information
+              latitude: 47.3769
+              longitude: 8.5417
+              altitude: 408
+              uncertainty: 10
+
+  settle:
+    on_timeout:
+      duration: 200ms
+      target: positioned
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `positioned`
+    metric: final_state_counts.positioned
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one LOCATION REPORT was sent
+    metric: msg_types.tx.ngap.NGAP_LOCATION_REPORT
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one UPLINK UE ASSOCIATED NRPPA TRANSPORT was sent
+    metric: msg_types.tx.ngap.NGAP_UPLINK_UE_ASSOCIATED_NRPPA_TRANSPORT
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: five NAS UPLINK TRANSPORT messages went out (Auth, SMC, RegComplete, 2 LPP)
+    metric: msg_types.tx.ngap.NGAP_NAS_UPLINK_TRANSPORT
+    op: equals
+    value: 5
+    value_metric: flows_started
+  - name: a LOCATION REPORTING CONTROL arrived
+    metric: rx_events.LocationReportingControl
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a typed NRPPa ECIDMeasurementInitiationRequest arrived
+    metric: rx_events.DownlinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a typed LPP RequestCapabilities arrived
+    metric: rx_events.NASDownlinkTransport.DLNASTransport.LPP.RequestCapabilities
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a typed LPP RequestLocationInformation arrived
+    metric: rx_events.NASDownlinkTransport.DLNASTransport.LPP.RequestLocationInformation
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: no ERROR INDICATION arrived
+    metric: rx_events.ErrorIndication
+    op: equals
+    value: 0
+  - name: all 12 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 12
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

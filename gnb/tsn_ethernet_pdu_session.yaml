@@ -1,0 +1,234 @@
+# Time-Sensitive Networking (TSN) over N1 and N2 (3GPP TS 24.501 §6.4.1 &
+# §6.4.2, TS 24.539 §8, TS 38.413 §8.2.1 & §8.2.3 & IE 196).
+#
+# Runik plays the gNB and UE:
+#   1. Registers the UE (5G-AKA, NAS security, InitialContextSetup).
+#   2. Establishes an Ethernet PDU session carrying DS-TT Ethernet port MAC
+#      address, UE-DS-TT residence time (IEEE 1588 correctionField) and a
+#      TS 24.539 PORT MANAGEMENT CAPABILITY container.
+#   3. Receives NGAP PDU SESSION RESOURCE SETUP REQUEST, verifies Ethernet
+#      session type on N2 and N1 plus N2 TSCTrafficCharacteristics (DL and UL
+#      periodicity and survival time), and answers with PDU SESSION RESOURCE
+#      SETUP RESPONSE.
+#   4. Receives NGAP PDU SESSION RESOURCE MODIFY REQUEST carrying updated N2
+#      DL TSCAI and an embedded 5GSM PDU SESSION MODIFICATION COMMAND with a
+#      TS 24.539 MANAGE PORT COMMAND (Set GateEnabled), verifies both, and
+#      replies with PDU SESSION RESOURCE MODIFY RESPONSE plus PDU SESSION
+#      MODIFICATION COMPLETE carrying TS 24.539 MANAGE PORT COMPLETE.
+#   5. Receives a downlink 5GSM PDU SESSION MODIFICATION COMMAND carrying a
+#      TS 24.539 MANAGE PORT COMMAND (Read txPropagationDelay), checks the
+#      operation, and answers with PDU SESSION MODIFICATION COMPLETE carrying
+#      TS 24.539 MANAGE PORT COMPLETE status.
+#
+# Pair with amf/tsn_ethernet_pdu_session_amf.yaml:
+#
+#   rk run-flow -flow tsn_ethernet_pdu_session_amf -templates . -c envs/amf-ngap.yaml -subscriber-seed 1
+#   rk run-flow -flow tsn_ethernet_pdu_session -templates . -c envs/gnb-ngap.yaml -subscriber-seed 1
+
+kind: flow
+name: tsn_ethernet_pdu_session
+description: "TSN Ethernet PDU session on N1 and N2: DS-TT MAC, residence time, TSCAI and bidirectional PMIC"
+detail: |
+  Drives the UE and gNB side of 5G Time-Sensitive Networking (3GPP TS 24.501
+  §6.4.1 and §6.4.2, TS 24.539 §8, TS 38.413 §8.2.1 and §8.2.3).
+
+  Establishes an Ethernet PDU session with DS-TT MAC address, UE-DS-TT
+  residence time and TS 24.539 port management capabilities, asserts N2
+  TSCTrafficCharacteristics (TSCAI) on PDU SESSION RESOURCE SETUP REQUEST and
+  PDU SESSION RESOURCE MODIFY REQUEST, and completes bidirectional TS 24.539
+  Port Management Information Container (PMIC) set and read exchanges over
+  PDU SESSION MODIFICATION COMMAND and COMPLETE.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+peer_flow: tsn_ethernet_pdu_session_amf
+initial_state: idle
+final_states:
+  - established
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: authenticating
+        actions:
+          - type: send
+            message: InitialUEMessage
+            params:
+              follow_on_request: true
+
+  authenticating:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: securing
+        actions:
+          - type: send
+            message: AuthResponse
+
+  securing:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: registering
+        actions:
+          - { type: check, field: nas.security.mac_verified, op: equals, expected: true }
+          - type: send
+            message: SecurityModeComplete
+
+  registering:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_pdu_setup
+        actions:
+          - { type: check, field: nas.guti, op: ie_present }
+          - type: send
+            message: InitialContextSetupResponse
+          - type: send
+            message: RegistrationComplete
+          # TS 24.501 §6.4.1.2 / TS 24.539 §8.6: Ethernet PDU session with
+          # DS-TT MAC, UE-DS-TT residence time and PMIC capability list.
+          - type: send
+            message: PDUSessionEstablishmentRequest
+            params:
+              pdu_session_id: 1
+              pdu_session_type: ethernet
+              dnn: tsn
+              ds_tt_mac: "02:11:22:33:44:55"
+              ue_ds_tt_residence_time_ns: 250000
+              pmic_capabilities: "txPropagationDelay,GateEnabled,AdminControlList"
+
+  wait_pdu_setup:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: wait_pdu_modify
+        actions:
+          # TS 38.413 §9.3.1.52: PDU Session Type Ethernet == 3 on N2.
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.type.pdu_session_type, op: equals, expected: 3 }
+          # TS 24.501 §9.11.4.11: Selected PDU Session Type Ethernet == 5 on N1.
+          - { type: check, field: ue.Params.pdu_accept_selected_pdu_session_type, op: equals, expected: 5 }
+          # TS 38.413 IE 196: DL and UL TSCTrafficCharacteristics (TSCAI).
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.qos_flow_setup_request_list.qos_flow_setup_request_items.0.tsc_traffic_characteristics.tsc_assistance_information_dl.periodicity, op: equals, expected: 10000 }
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.qos_flow_setup_request_list.qos_flow_setup_request_items.0.tsc_traffic_characteristics.tsc_assistance_information_dl.survival_time, op: equals, expected: 50000 }
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.qos_flow_setup_request_list.qos_flow_setup_request_items.0.tsc_traffic_characteristics.tsc_assistance_information_ul.periodicity, op: equals, expected: 20000 }
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session.qos_flow_setup_request_list.qos_flow_setup_request_items.0.tsc_traffic_characteristics.tsc_assistance_information_ul.survival_time, op: equals, expected: 60000 }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+
+  wait_pdu_modify:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
+        target: wait_pmic_read
+        actions:
+          # Updated N2 DL TSCAI periodicity and embedded TS 24.539 MANAGE PORT
+          # COMMAND (Set GateEnabled).
+          - { type: check, field: pdu_session_resource_modify_request_items.0.pdu_session_resource_modify_request_transfer.qos_flow_add_or_modify_request_list.qos_flow_add_or_modify_request_items.0.tsc_traffic_characteristics.tsc_assistance_information_dl.periodicity, op: equals, expected: 5000 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 1 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.operations.0.code, op: equals, expected: 3 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.operations.0.parameter, op: equals, expected: 3 }
+          - type: send
+            message: PDUSessionResourceModifyResponse
+          - type: send
+            message: PDUSessionModificationComplete
+            params:
+              pmic_type: complete
+              pmic_op: set
+              pmic_param: GateEnabled
+              pmic_value_hex: "01"
+
+  wait_pmic_read:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.DLNASTransport.PDUSessionModificationCommand
+        target: settle
+        actions:
+          # Downlink TS 24.539 MANAGE PORT COMMAND (Read txPropagationDelay).
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 1 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.operations.0.code, op: equals, expected: 2 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.operations.0.parameter, op: equals, expected: 1 }
+          - type: send
+            message: PDUSessionModificationComplete
+            params:
+              pmic_type: complete
+              pmic_op: read
+              pmic_param: txPropagationDelay
+              pmic_value_hex: "000000000004d200"
+
+  settle:
+    on_timeout:
+      duration: 200ms
+      target: established
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `established`
+    metric: final_state_counts.established
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PDU SESSION RESOURCE SETUP RESPONSE was sent
+    metric: msg_types.tx.ngap.NGAP_PDU_SESSION_RESOURCE_SETUP_RESPONSE
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PDU SESSION RESOURCE MODIFY RESPONSE was sent
+    metric: msg_types.tx.ngap.NGAP_PDU_SESSION_RESOURCE_MODIFY_RESPONSE
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: six NAS UPLINK TRANSPORT messages went out (Auth, SMC, RegComplete, EstReq, 2 ModComplete)
+    metric: msg_types.tx.ngap.NGAP_NAS_UPLINK_TRANSPORT
+    op: equals
+    value: 6
+    value_metric: flows_started
+  - name: a PDU SESSION RESOURCE SETUP REQUEST arrived
+    metric: rx_events.PDUSessionResourceSetupRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PDU SESSION RESOURCE MODIFY REQUEST with Modification Command arrived
+    metric: rx_events.PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a DL NAS TRANSPORT with Modification Command arrived
+    metric: rx_events.NASDownlinkTransport.DLNASTransport.PDUSessionModificationCommand
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: no ERROR INDICATION arrived
+    metric: rx_events.ErrorIndication
+    op: equals
+    value: 0
+  - name: all 15 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 15
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,266 @@
+# AMF-side TSN Ethernet PDU session responder (SMF inline) on N1 and N2
+# (3GPP TS 24.501 §6.4.1 & §6.4.2, TS 24.539 §8, TS 38.413 §8.2.1 & §8.2.3).
+#
+# Network half of gnb/tsn_ethernet_pdu_session.yaml: completes 5G-AKA
+# registration, validates the UE's Ethernet PDU Session Establishment Request
+# (DS-TT MAC, UE-DS-TT residence time, TS 24.539 PMIC capabilities), grants the
+# session with 5QI 82 and DL/UL N2 TSCAI, pushes an N2+N1 modification with
+# updated TSCAI and PMIC Set GateEnabled, verifies the gNB's modify response
+# and UE's MANAGE PORT COMPLETE update result, then sends a standalone N1 PMIC
+# Read txPropagationDelay command and verifies the UE's status response.
+#
+#   rk run-flow -flow tsn_ethernet_pdu_session_amf -templates . -c envs/amf-ngap.yaml -subscriber-seed 1
+#   rk run-flow -flow tsn_ethernet_pdu_session -templates . -c envs/gnb-ngap.yaml -subscriber-seed 1
+
+kind: flow
+name: tsn_ethernet_pdu_session_amf
+description: "AMF-side TSN Ethernet PDU session (SMF inline): DS-TT validation, N2 TSCAI and PMIC"
+detail: |
+  Server-mode AMF flow exercising 3GPP TS 24.501 §6.4.1 and §6.4.2, TS 24.539
+  §8 and TS 38.413 §8.2.1 and §8.2.3:
+
+    Registration (5G-AKA + NAS security + InitialContextSetup)
+    ULNASTransport(Ethernet PDUSessionEstablishmentRequest + DS-TT + PMIC)
+      -> PDUSessionResourceSetupRequest (Ethernet + 5QI 82 + DL/UL TSCAI)
+    PDUSessionResourceSetupResponse
+      -> PDUSessionResourceModifyRequest (DL TSCAI + PMIC Set GateEnabled)
+    PDUSessionModifyResponse + ULNASTransport(PDUSessionModificationComplete)
+      -> PDUSessionModificationCommand (PMIC Read txPropagationDelay)
+    ULNASTransport(PDUSessionModificationComplete) -> established
+category: functional
+type: server
+protocol: ngap
+nf: amf
+peer_flow: tsn_ethernet_pdu_session
+initial_state: idle
+final_states:
+  - established
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: InitialUEMessage.RegistrationRequest
+        target: authenticating
+        actions:
+          - type: send
+            message: AuthenticationRequest
+
+  authenticating:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.AuthenticationResponse
+        target: securing
+        actions:
+          - { type: check, field: vars.auth_result, op: equals, expected: xres-match }
+          - type: send
+            message: SecurityModeCommand
+
+  securing:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.SecurityModeComplete
+        target: accepting
+        actions:
+          - type: send
+            message: RegistrationAccept
+
+  accepting:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupResponse
+        target: waiting_for_ue
+      - event: NASUplinkTransport.RegistrationComplete
+        target: waiting_for_gnb
+
+  waiting_for_ue:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.RegistrationComplete
+        target: wait_pdu_request
+
+  waiting_for_gnb:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupResponse
+        target: wait_pdu_request
+
+  wait_pdu_request:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.ULNASTransport.PDUSessionEstablishmentRequest
+        target: wait_setup_response
+        actions:
+          # TS 24.501 / TS 24.539: verify Ethernet type, DS-TT MAC, residence
+          # time and PORT MANAGEMENT CAPABILITY parameters.
+          - { type: check, field: nas.payload_container.n1_sm_message.pdu_session_type, op: equals, expected: 5 }
+          - { type: check, field: ue.Params.amf_ds_tt_mac, op: equals, expected: "02:11:22:33:44:55" }
+          - { type: check, field: ue.Params.amf_ue_ds_tt_residence_time_ns, op: equals, expected: 250000 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 6 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.capability.parameters.0, op: equals, expected: 1 }
+          - type: send
+            message: PDUSessionResourceSetupRequest
+            params:
+              pdu_session_type: ethernet
+              five_qi: 82
+              qfi: 5
+              upf_n3_addr: "127.0.0.1"
+              tsc_periodicity_dl: 10000
+              tsc_burst_arrival_time_dl: "0032000000000000"
+              tsc_survival_time_dl: 50000
+              tsc_periodicity_ul: 20000
+              tsc_survival_time_ul: 60000
+
+  wait_setup_response:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionResourceSetupResponse
+        target: wait_modify_answers
+        actions:
+          - { type: check, field: ue.Params.gnb_dl_teid, op: greater_than, expected: 0 }
+          - type: send
+            message: PDUSessionResourceModifyRequest
+            params:
+              pdu_session_id: 1
+              five_qi: 82
+              qfi: 5
+              tsc_periodicity_dl: 5000
+              pmic_op: set
+              pmic_param: GateEnabled
+              pmic_value_hex: "01"
+
+  # The gNB sends PDUSessionResourceModifyResponse and the UE sends
+  # PDUSessionModificationComplete in one burst; accept either arrival order.
+  wait_modify_answers:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionModifyResponse
+        target: wait_mod_complete
+      - event: NASUplinkTransport.ULNASTransport.PDUSessionModificationComplete
+        target: wait_mod_response
+        actions:
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 2 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.update_result.updated.0.parameter, op: equals, expected: 3 }
+
+  wait_mod_complete:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.ULNASTransport.PDUSessionModificationComplete
+        target: wait_pmic_read_complete
+        actions:
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 2 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.update_result.updated.0.parameter, op: equals, expected: 3 }
+          - type: send
+            message: PDUSessionModificationCommand
+            params:
+              pdu_session_id: 1
+              pmic_op: read
+              pmic_param: txPropagationDelay
+
+  wait_mod_response:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionModifyResponse
+        target: wait_pmic_read_complete
+        actions:
+          - type: send
+            message: PDUSessionModificationCommand
+            params:
+              pdu_session_id: 1
+              pmic_op: read
+              pmic_param: txPropagationDelay
+
+  wait_pmic_read_complete:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.ULNASTransport.PDUSessionModificationComplete
+        target: settle
+        actions:
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.type, op: equals, expected: 2 }
+          - { type: check, field: nas.payload_container.n1_sm_message.port_management_information_container.pmic.status.parameters.0.parameter, op: equals, expected: 1 }
+      - event: ErrorIndication
+        target: failed
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: established
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `established`
+    metric: final_state_counts.established
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PDU SESSION RESOURCE SETUP REQUEST was sent
+    metric: msg_types.tx.ngap.NGAP_PDU_SESSION_RESOURCE_SETUP_REQUEST
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PDU SESSION RESOURCE MODIFY REQUEST was sent
+    metric: msg_types.tx.ngap.NGAP_PDU_SESSION_RESOURCE_MODIFY_REQUEST
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PDU SESSION ESTABLISHMENT REQUEST arrived
+    metric: rx_events.NASUplinkTransport.ULNASTransport.PDUSessionEstablishmentRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PDU SESSION RESOURCE SETUP RESPONSE arrived
+    metric: rx_events.PDUSessionResourceSetupResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PDU SESSION RESOURCE MODIFY RESPONSE arrived
+    metric: rx_events.PDUSessionModifyResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: two PDU SESSION MODIFICATION COMPLETE messages arrived
+    metric: rx_events.NASUplinkTransport.ULNASTransport.PDUSessionModificationComplete
+    op: greater_or_equal
+    value: 2
+    value_metric: flows_started
+  - name: no ERROR INDICATION arrived
+    metric: rx_events.ErrorIndication
+    op: equals
+    value: 0
+  - name: all 11 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 11
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
