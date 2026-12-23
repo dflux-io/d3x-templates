@@ -1,0 +1,145 @@
+# AMF-side Cell Broadcast (PWS) responder on N2 (3GPP TS 38.413 §8.9).
+#
+# Network half of gnb/pws_cell_broadcast.yaml: waits for a gNB's PWS RESTART
+# INDICATION, verifies the restarted cell and TAI lists, pushes a WRITE-REPLACE
+# WARNING REQUEST (TS 38.413 §8.9.1), validates the gNB's WRITE-REPLACE WARNING
+# RESPONSE and broadcast-completed cell list, sends PWS CANCEL REQUEST
+# (TS 38.413 §8.9.2), and validates the gNB's PWS CANCEL RESPONSE and
+# broadcast-cancelled cell list.
+#
+#   rk run-flow -flow pws_cell_broadcast_amf -templates . -c envs/amf-ngap.yaml -gen-subscriber
+#   rk run-flow -flow pws_cell_broadcast -templates . -c envs/gnb-ngap.yaml -gen-subscriber
+
+kind: flow
+name: pws_cell_broadcast_amf
+description: "AMF-side Cell Broadcast (PWS) on N2: restart indication, warning broadcast and cancel"
+detail: |
+  Server-mode AMF flow exercising 3GPP TS 38.413 §8.9.1, §8.9.2 and §8.9.3:
+
+    PWSRestartIndication        -> WriteReplaceWarningRequest
+    WriteReplaceWarningResponse -> PWSCancelRequest
+    PWSCancelResponse           -> completed
+
+  Asserts that the gNB includes restarted cells and TAIs in the restart
+  indication, echoes message identifier and serial number in both responses,
+  and reports completed and cancelled NR cell lists.
+category: functional
+type: server
+protocol: ngap
+nf: amf
+peer_flow: pws_cell_broadcast
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: PWSRestartIndication
+        target: wait_warning_response
+        actions:
+          # TS 38.413 §9.2.8.7: Cell ID List for Restart and TAI List for
+          # Restart are mandatory in PWS RESTART INDICATION.
+          - { type: check, field: cell_id_list_for_restart.nr_cgi_list_for_restart.length, op: greater_or_equal, expected: 1 }
+          - { type: check, field: tai_list_for_restart.length, op: greater_or_equal, expected: 1 }
+          - type: send
+            message: WriteReplaceWarningRequest
+            params:
+              message_identifier: 4370
+              serial_number: 12288
+              repetition_period: 1
+              number_of_broadcasts: 1
+              data_coding_scheme: "01"
+              # TS 23.041 §9.4.2.2.5 single-page GSM 7-bit CBS payload ("Cell Broadcast test alert").
+              warning_message_hex: "01c3329b0d12cadf61f2383ca783e8e5391d146697e5740d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d16"
+
+  wait_warning_response:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: WriteReplaceWarningResponse
+        target: wait_cancel_response
+        actions:
+          # TS 38.413 §8.9.1.2: response echoes message identifier and serial
+          # number and lists cells where broadcast completed.
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - { type: check, field: broadcast_completed_area_list.cell_id_broadcast_nr.length, op: greater_or_equal, expected: 1 }
+          - type: send
+            message: PWSCancelRequest
+            params:
+              message_identifier: 4370
+              serial_number: 12288
+
+  wait_cancel_response:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: PWSCancelResponse
+        target: settle
+        actions:
+          # TS 38.413 §8.9.2.2: response echoes message identifier and serial
+          # number and lists cells where broadcast was cancelled.
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - { type: check, field: broadcast_cancelled_area_list.cell_id_cancelled_nr.length, op: greater_or_equal, expected: 1 }
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one WRITE-REPLACE WARNING REQUEST was sent
+    metric: msg_types.tx.ngap.NGAP_WRITE_REPLACE_WARNING_REQUEST
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PWS CANCEL REQUEST was sent
+    metric: msg_types.tx.ngap.NGAP_PWS_CANCEL_REQUEST
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PWS RESTART INDICATION arrived
+    metric: rx_events.PWSRestartIndication
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a WRITE-REPLACE WARNING RESPONSE arrived
+    metric: rx_events.WriteReplaceWarningResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PWS CANCEL RESPONSE arrived
+    metric: rx_events.PWSCancelResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: no ERROR INDICATION arrived
+    metric: rx_events.ErrorIndication
+    op: equals
+    value: 0
+  - name: all 8 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 8
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

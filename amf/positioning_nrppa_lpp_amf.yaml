@@ -1,0 +1,246 @@
+# AMF-side 5G Positioning responder (LMF inline): Location Reporting, typed
+# NRPPa E-CID and typed LPP over NAS (3GPP TS 23.273, TS 38.413 §8.11 & §8.12,
+# TS 38.455 §8.2, TS 24.501 §5.4.5, TS 37.355 §5).
+#
+# Network half of gnb/positioning_nrppa_lpp.yaml: completes 5G-AKA
+# registration, instructs NGAP Location Reporting, initiates a typed NRPPa
+# E-CID measurement and checks the gNB's reported coordinates, then exchanges
+# typed LPP capabilities and location information with the UE and checks the
+# decoded TS 23.032 latitude, longitude, altitude and uncertainty.
+#
+#   rk run-flow -flow positioning_nrppa_lpp_amf -templates . -c envs/amf-ngap.yaml -subscriber-seed 1
+#   rk run-flow -flow positioning_nrppa_lpp -templates . -c envs/gnb-ngap.yaml -subscriber-seed 1
+
+kind: flow
+name: positioning_nrppa_lpp_amf
+description: "AMF-side 5G positioning (LMF inline): Location Reporting, NRPPa E-CID and LPP"
+detail: |
+  Server-mode AMF flow driving 3GPP TS 23.273, TS 38.413 §8.11 and §8.12,
+  TS 38.455 §8.2.1, TS 24.501 §5.4.5 and TS 37.355 §5:
+
+    Registration (5G-AKA + NAS security + InitialContextSetup)
+    LocationReportingControl                  -> LocationReport
+    DownlinkUEAssociatedNRPPaTransport(E-CID) -> UplinkUEAssociatedNRPPaTransport(E-CID Response)
+    DLNASTransportLPP(RequestCapabilities)    -> ULNASTransportLPP(ProvideCapabilities)
+    DLNASTransportLPP(RequestLocationInfo)    -> ULNASTransportLPP(ProvideLocationInfo)
+
+  Verifies decoded NRPPa access-point position, LPP NR-ECID capabilities,
+  echoed routing identifier and TS 23.032 ellipsoid location estimate.
+category: functional
+type: server
+protocol: ngap
+nf: amf
+peer_flow: positioning_nrppa_lpp
+initial_state: idle
+final_states:
+  - positioned
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: InitialUEMessage.RegistrationRequest
+        target: authenticating
+        actions:
+          - type: send
+            message: AuthenticationRequest
+
+  authenticating:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.AuthenticationResponse
+        target: securing
+        actions:
+          - { type: check, field: vars.auth_result, op: equals, expected: xres-match }
+          - type: send
+            message: SecurityModeCommand
+
+  securing:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.SecurityModeComplete
+        target: accepting
+        actions:
+          - type: send
+            message: RegistrationAccept
+
+  accepting:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupResponse
+        target: waiting_for_ue
+      - event: NASUplinkTransport.RegistrationComplete
+        target: waiting_for_gnb
+
+  waiting_for_ue:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.RegistrationComplete
+        target: wait_location_report
+        actions:
+          - type: send
+            message: LocationReportingControl
+            params:
+              event_type: direct
+              report_area: cell
+
+  waiting_for_gnb:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupResponse
+        target: wait_location_report
+        actions:
+          - type: send
+            message: LocationReportingControl
+            params:
+              event_type: direct
+              report_area: cell
+
+  wait_location_report:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: LocationReport
+        target: wait_nrppa_response
+        actions:
+          # TS 38.413 §8.12.3: verify reported user location and request type echo.
+          - { type: check, field: user_location_information, op: ie_present }
+          - { type: check, field: location_reporting_request_type.event_type, op: equals, expected: 0 }
+          - type: send
+            message: DownlinkUEAssociatedNRPPaTransport
+            params:
+              routing_id: "0a0b"
+            message_body: '{"nrppa_message":{"transaction_id":17,"message_type":"ECIDMeasurementInitiationRequest","message":{"lmf_ue_measurement_id":5,"report_characteristics":0,"measurement_quantities":[{"value":0}]}}}'
+
+  wait_nrppa_response:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: UplinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationResponse
+        target: wait_lpp_capabilities
+        actions:
+          # TS 38.455 §8.2.1.2: verify transaction ID, measurement IDs, routing ID
+          # and WGS84 NG-RAN Access Point Position (47.3769 N, 8.5417 E, 408 m).
+          - { type: check, field: nrppa_message.transaction_id, op: equals, expected: 17 }
+          - { type: check, field: nrppa_message.message.lmf_ue_measurement_id, op: equals, expected: 5 }
+          - { type: check, field: nrppa_message.message.ran_ue_measurement_id, op: equals, expected: 9 }
+          - { type: check, field: nrppa_message.message.ecid_measurement_result.ng_ran_access_point_position.latitude, op: equals, expected: 4415847 }
+          - { type: check, field: nrppa_message.message.ecid_measurement_result.ng_ran_access_point_position.longitude, op: equals, expected: 398072 }
+          - { type: check, field: nrppa_message.message.ecid_measurement_result.ng_ran_access_point_position.altitude, op: equals, expected: 408 }
+          - { type: check, field: vars.nrppa_routing_id, op: equals, expected: "0a0b" }
+          - type: send
+            message: DLNASTransportLPP
+            params:
+              routing_id: "c0ffee42"
+              lpp_message: request_capabilities
+              transaction_number: 7
+
+  wait_lpp_capabilities:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.ULNASTransport.LPP.ProvideCapabilities
+        target: wait_lpp_location
+        actions:
+          # TS 37.355 §5.1: verify LPP transaction, NR-ECID capability and
+          # echoed routing identifier (Additional Information IE).
+          - { type: check, field: nas.payload_container.lpp_message.transaction_id.transaction_number, op: equals, expected: 7 }
+          - { type: check, field: nas.payload_container.lpp_message.body.provide_capabilities.nr_ecid.periodical_reporting, op: equals, expected: true }
+          - { type: check, field: vars.amf_lpp_routing_id, op: equals, expected: "c0ffee42" }
+          - { type: check, field: vars.amf_lpp_message_type, op: equals, expected: ProvideCapabilities }
+          - type: send
+            message: DLNASTransportLPP
+            params:
+              lpp_message: request_location_information
+              transaction_number: 8
+
+  wait_lpp_location:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASUplinkTransport.ULNASTransport.LPP.ProvideLocationInformation
+        target: settle
+        actions:
+          # TS 37.355 §5.3 / TS 23.032 §6.1: verify decoded ellipsoid point with
+          # altitude and uncertainty ellipsoid.
+          - { type: check, field: nas.payload_container.lpp_message.transaction_id.transaction_number, op: equals, expected: 8 }
+          - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.degrees_latitude, op: equals, expected: 4415847 }
+          - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.degrees_longitude, op: equals, expected: 398072 }
+          - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.altitude, op: equals, expected: 408 }
+          - { type: check, field: nas.payload_container.lpp_message.body.provide_location_information.common_ies.location_estimate.ellipsoid_point_with_altitude_and_uncertainty_ellipsoid.uncertainty_semi_major, op: equals, expected: 10 }
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: positioned
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `positioned`
+    metric: final_state_counts.positioned
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one LOCATION REPORTING CONTROL was sent
+    metric: msg_types.tx.ngap.NGAP_LOCATION_REPORTING_CONTROL
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one DOWNLINK UE ASSOCIATED NRPPA TRANSPORT was sent
+    metric: msg_types.tx.ngap.NGAP_DOWNLINK_UE_ASSOCIATED_NRPPA_TRANSPORT
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a LOCATION REPORT arrived
+    metric: rx_events.LocationReport
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a typed NRPPa ECIDMeasurementInitiationResponse arrived
+    metric: rx_events.UplinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a typed LPP ProvideCapabilities arrived
+    metric: rx_events.NASUplinkTransport.ULNASTransport.LPP.ProvideCapabilities
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a typed LPP ProvideLocationInformation arrived
+    metric: rx_events.NASUplinkTransport.ULNASTransport.LPP.ProvideLocationInformation
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: no ERROR INDICATION arrived
+    metric: rx_events.ErrorIndication
+    op: equals
+    value: 0
+  - name: all 19 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 19
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

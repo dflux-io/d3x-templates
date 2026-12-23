@@ -1,0 +1,270 @@
+# Multi-NF Cell Broadcast (PWS): CBCF on N50 plus gNB on N2 (3GPP TS 23.041,
+# TS 29.518 §5.2.2.4.1, TS 38.413 §8.9).
+#
+# One Runik flow drives both sides of an AMF under test:
+#
+#   gNB   -- N2 / NGAP --> AMF   PWSRestartIndication, WriteReplaceWarningResponse,
+#                                PWSCancelResponse
+#   CBCF  -- N50 / SBI --> AMF   Namf_Communication_NonUeN2MessageTransfer
+#                                (warning and cancel)
+#
+# Flow sequence:
+#   1. The gNB sends PWSRestartIndication on N2 and the CBCF sends
+#      Namf_Communication_NonUeN2MessageTransfer (warning) on N50.
+#   2. The AMF delivers WriteReplaceWarningRequest on N2; the gNB verifies the
+#      warning identifiers and replies WriteReplaceWarningResponse.
+#   3. The AMF answers the CBCF's N50 transfer with HTTP 200 and
+#      N2_INFO_TRANSFER_INITIATED.
+#   4. The CBCF sends Namf_Communication_NonUeN2MessageTransfer (cancel) on N50.
+#   5. The AMF delivers PWSCancelRequest on N2; the gNB verifies the warning
+#      identifiers and replies PWSCancelResponse.
+#   6. The AMF answers the second N50 transfer with HTTP 200.
+#
+# Environment: declare a gNB NF on an ngap client transport and an AMF NF named
+# "amf" on an sbi client transport pointing at the AMF's N50 Namf_Communication
+# endpoint.
+
+kind: flow
+name: multinf_cbcf_n50_pws_cell_broadcast
+description: "Multi-NF Cell Broadcast (PWS): CBCF on N50 and gNB on N2 (restart, warning, cancel)"
+detail: |
+  Exercises a 5G AMF's Public Warning System (PWS) handling end-to-end across
+  N50 and N2 from one multi-NF flow (3GPP TS 23.041, TS 29.518 §5.2.2.4.1,
+  TS 38.413 §8.9.1, §8.9.2, §8.9.3).
+
+  Runik acts as both the gNB (NGAP on N2) and the CBCF (Namf_Communication
+  NonUeN2MessageTransfer on N50). It sends a PWS RESTART INDICATION on N2,
+  triggers a PWS warning transfer over N50, checks and answers the resulting
+  WRITE-REPLACE WARNING REQUEST on N2, asserts the N50 200 response, then
+  triggers a PWS cancel transfer over N50, checks and answers PWS CANCEL
+  REQUEST on N2, and asserts the second N50 200 response.
+category: functional
+type: client
+protocol: ngap
+nfs: [gnb, amf]
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_n2_warning
+        actions:
+          # Announce PWS readiness on N2 and trigger warning delivery on N50.
+          - type: send
+            message: PWSRestartIndication
+          - type: send
+            protocol: sbi
+            message: Namf_Communication_NonUeN2MessageTransfer
+            peer: amf
+            message_body: |
+              {
+                "body": {
+                  "n2Information": {
+                    "n2InformationClass": "PWS",
+                    "pwsInfo": {
+                      "messageIdentifier": 4370,
+                      "serialNumber": 12288,
+                      "pwsContainer": {
+                        "ngapData": {
+                          "contentId": "pws-warning"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
+  # An AMF may return 200 on N50 either after or before the gNB receives the
+  # N2 WRITE-REPLACE WARNING REQUEST, so accept the two events in either order.
+  wait_n2_warning:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: WriteReplaceWarningRequest
+        target: wait_n50_warning_answer
+        actions:
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - type: send
+            message: WriteReplaceWarningResponse
+      - event: sbi.Namf_Communication_NonUeN2MessageTransfer_Answer
+        target: wait_n2_warning_after_n50
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.result, op: equals, expected: "N2_INFO_TRANSFER_INITIATED" }
+
+  wait_n2_warning_after_n50:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: WriteReplaceWarningRequest
+        target: wait_n2_cancel
+        actions:
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - type: send
+            message: WriteReplaceWarningResponse
+          - type: send
+            protocol: sbi
+            message: Namf_Communication_NonUeN2MessageTransfer
+            peer: amf
+            message_body: |
+              {
+                "body": {
+                  "n2Information": {
+                    "n2InformationClass": "PWS",
+                    "pwsInfo": {
+                      "messageIdentifier": 4370,
+                      "serialNumber": 12288,
+                      "pwsContainer": {
+                        "ngapData": {
+                          "contentId": "pws-cancel"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
+  wait_n50_warning_answer:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.Namf_Communication_NonUeN2MessageTransfer_Answer
+        target: wait_n2_cancel
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.result, op: equals, expected: "N2_INFO_TRANSFER_INITIATED" }
+          - type: send
+            protocol: sbi
+            message: Namf_Communication_NonUeN2MessageTransfer
+            peer: amf
+            message_body: |
+              {
+                "body": {
+                  "n2Information": {
+                    "n2InformationClass": "PWS",
+                    "pwsInfo": {
+                      "messageIdentifier": 4370,
+                      "serialNumber": 12288,
+                      "pwsContainer": {
+                        "ngapData": {
+                          "contentId": "pws-cancel"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
+  wait_n2_cancel:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: PWSCancelRequest
+        target: wait_n50_cancel_answer
+        actions:
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - type: send
+            message: PWSCancelResponse
+      - event: sbi.Namf_Communication_NonUeN2MessageTransfer_Answer
+        target: wait_n2_cancel_after_n50
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.result, op: equals, expected: "N2_INFO_TRANSFER_INITIATED" }
+
+  wait_n2_cancel_after_n50:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: PWSCancelRequest
+        target: settle
+        actions:
+          - { type: check, field: message_identifier, op: equals, expected: 4370 }
+          - { type: check, field: serial_number, op: equals, expected: 12288 }
+          - type: send
+            message: PWSCancelResponse
+
+  wait_n50_cancel_answer:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.Namf_Communication_NonUeN2MessageTransfer_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.result, op: equals, expected: "N2_INFO_TRANSFER_INITIATED" }
+
+  settle:
+    on_timeout:
+      duration: 200ms
+      target: completed
+    transitions:
+      - event: ErrorIndication
+        target: failed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PWS RESTART INDICATION was sent on N2
+    metric: msg_types.tx.ngap.NGAP_PWS_RESTART_INDICATION
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one WRITE-REPLACE WARNING RESPONSE was sent on N2
+    metric: msg_types.tx.ngap.NGAP_WRITE_REPLACE_WARNING_RESPONSE
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PWS CANCEL RESPONSE was sent on N2
+    metric: msg_types.tx.ngap.NGAP_PWS_CANCEL_RESPONSE
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: two NonUeN2MessageTransfer requests were sent on N50
+    metric: msg_types.tx.sbi.Namf_Communication_NonUeN2MessageTransfer
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: a WRITE-REPLACE WARNING REQUEST arrived on N2
+    metric: rx_events.WriteReplaceWarningRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PWS CANCEL REQUEST arrived on N2
+    metric: rx_events.PWSCancelRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: two NonUeN2MessageTransfer answers arrived on N50
+    metric: rx_events.sbi.Namf_Communication_NonUeN2MessageTransfer_Answer
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: all 8 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 8
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

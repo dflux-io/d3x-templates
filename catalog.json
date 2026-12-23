@@ -3,32 +3,32 @@
     "."
   ],
   "total": {
-    "flows": 599,
+    "flows": 613,
     "suites": 49
   },
   "matched": {
-    "flows": 599,
+    "flows": 613,
     "suites": 49
   },
   "counts": {
     "protocol": {
       "diameter": 31,
-      "ngap": 210,
-      "pfcp": 85,
+      "ngap": 218,
+      "pfcp": 87,
       "rest": 87,
-      "sbi": 175,
+      "sbi": 181,
       "sip": 12
     },
     "nf": {
       "af": 1,
-      "amf": 7,
+      "amf": 14,
       "ausf": 31,
       "bsf": 7,
       "external": 87,
-      "gnb": 204,
+      "gnb": 209,
       "hss": 5,
       "mme": 17,
-      "nef": 1,
+      "nef": 3,
       "nrf": 6,
       "nssaaf": 1,
       "nssf": 7,
@@ -36,7 +36,7 @@
       "pcrf": 2,
       "pgw": 5,
       "scscf": 5,
-      "smf": 85,
+      "smf": 86,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
@@ -44,14 +44,14 @@
       "udr": 6,
       "udsf": 1,
       "ue": 7,
-      "upf": 30
+      "upf": 31
     },
     "type": {
-      "client": 540,
-      "server": 59
+      "client": 548,
+      "server": 65
     },
     "category": {
-      "functional": 334,
+      "functional": 348,
       "lifecycle": 3,
       "load": 8,
       "negative": 165,
@@ -59,8 +59,8 @@
       "stability": 10
     },
     "uses": {
-      "$b64_ipv4": 33,
-      "$b64_u32": 20,
+      "$b64_ipv4": 34,
+      "$b64_u32": 21,
       "$jwt_decode": 1,
       "$n3_teid": 1,
       "$now": 1,
@@ -72,31 +72,31 @@
       "$regex_extract": 4,
       "$uuid": 29,
       "action_nf": 1,
-      "action_protocol": 1,
-      "any_state_transitions": 302,
+      "action_protocol": 3,
+      "any_state_transitions": 316,
       "binding": 5,
-      "check": 561,
+      "check": 575,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
       "extract": 173,
-      "final_checks": 353,
+      "final_checks": 367,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 447,
-      "nfs": 1,
+      "message_body": 456,
+      "nfs": 3,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 521,
+      "on_timeout": 535,
       "parallel_send": 2,
-      "params": 154,
-      "peer": 281,
-      "peer_flow": 139,
-      "send": 597,
-      "template": 214,
+      "params": 160,
+      "peer": 286,
+      "peer_flow": 151,
+      "send": 611,
+      "template": 216,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -271,6 +271,89 @@
       ]
     },
     {
+      "name": "positioning_nrppa_lpp_amf",
+      "file": "amf/positioning_nrppa_lpp_amf.yaml",
+      "description": "AMF-side 5G positioning (LMF inline): Location Reporting, NRPPa E-CID and LPP",
+      "type": "server",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "amf",
+      "nfs": [
+        "amf"
+      ],
+      "category": "functional",
+      "peer_flow": "positioning_nrppa_lpp",
+      "send_messages": [
+        "AuthenticationRequest",
+        "DLNASTransportLPP",
+        "DownlinkUEAssociatedNRPPaTransport",
+        "LocationReportingControl",
+        "RegistrationAccept",
+        "SecurityModeCommand"
+      ],
+      "events": [
+        "Error",
+        "ErrorIndication",
+        "InitialContextSetupResponse",
+        "InitialUEMessage.RegistrationRequest",
+        "LocationReport",
+        "NASUplinkTransport.AuthenticationResponse",
+        "NASUplinkTransport.RegistrationComplete",
+        "NASUplinkTransport.SecurityModeComplete",
+        "NASUplinkTransport.ULNASTransport.LPP.ProvideCapabilities",
+        "NASUplinkTransport.ULNASTransport.LPP.ProvideLocationInformation",
+        "UplinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "params"
+      ]
+    },
+    {
+      "name": "pws_cell_broadcast_amf",
+      "file": "amf/pws_cell_broadcast_amf.yaml",
+      "description": "AMF-side Cell Broadcast (PWS) on N2: restart indication, warning broadcast and cancel",
+      "type": "server",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "amf",
+      "nfs": [
+        "amf"
+      ],
+      "category": "functional",
+      "peer_flow": "pws_cell_broadcast",
+      "send_messages": [
+        "PWSCancelRequest",
+        "WriteReplaceWarningRequest"
+      ],
+      "events": [
+        "Error",
+        "ErrorIndication",
+        "PWSCancelResponse",
+        "PWSRestartIndication",
+        "WriteReplaceWarningResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "params"
+      ]
+    },
+    {
       "name": "registration_amf",
       "file": "amf/registration_amf.yaml",
       "description": "AMF-side stub: receives InitialUEMessage, responds with UEContextReleaseCommand (YAML)",
@@ -381,6 +464,52 @@
         "peer_flow",
         "params",
         "template"
+      ]
+    },
+    {
+      "name": "tsn_ethernet_pdu_session_amf",
+      "file": "amf/tsn_ethernet_pdu_session_amf.yaml",
+      "description": "AMF-side TSN Ethernet PDU session (SMF inline): DS-TT validation, N2 TSCAI and PMIC",
+      "type": "server",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "amf",
+      "nfs": [
+        "amf"
+      ],
+      "category": "functional",
+      "peer_flow": "tsn_ethernet_pdu_session",
+      "send_messages": [
+        "AuthenticationRequest",
+        "PDUSessionModificationCommand",
+        "PDUSessionResourceModifyRequest",
+        "PDUSessionResourceSetupRequest",
+        "RegistrationAccept",
+        "SecurityModeCommand"
+      ],
+      "events": [
+        "Error",
+        "ErrorIndication",
+        "InitialContextSetupResponse",
+        "InitialUEMessage.RegistrationRequest",
+        "NASUplinkTransport.AuthenticationResponse",
+        "NASUplinkTransport.RegistrationComplete",
+        "NASUplinkTransport.SecurityModeComplete",
+        "NASUplinkTransport.ULNASTransport.PDUSessionEstablishmentRequest",
+        "NASUplinkTransport.ULNASTransport.PDUSessionModificationComplete",
+        "PDUSessionModifyResponse",
+        "PDUSessionResourceSetupResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "params"
       ]
     },
     {
@@ -7426,6 +7555,53 @@
       ]
     },
     {
+      "name": "positioning_nrppa_lpp",
+      "file": "gnb/positioning_nrppa_lpp.yaml",
+      "description": "5G positioning on N1 and N2: registration with LPP/LCS, Location Reporting, NRPPa E-CID and LPP",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "peer_flow": "positioning_nrppa_lpp_amf",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "LocationReport",
+        "RegistrationComplete",
+        "SecurityModeComplete",
+        "ULNASTransportLPP",
+        "UplinkUEAssociatedNRPPaTransport"
+      ],
+      "events": [
+        "DownlinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationRequest",
+        "Error",
+        "ErrorIndication",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "LocationReportingControl",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.DLNASTransport.LPP.RequestCapabilities",
+        "NASDownlinkTransport.DLNASTransport.LPP.RequestLocationInformation",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "params"
+      ]
+    },
+    {
       "name": "post_auth_reject_unprotected_uplink",
       "file": "gnb/post_auth_reject_unprotected_uplink.yaml",
       "description": "After an AUTHENTICATION REJECT, an unprotected uplink NAS carrying a 5GSM payload must not complete a 5GMM procedure or be forwarded to the 5GSM entity (YAML)",
@@ -7616,6 +7792,42 @@
       ],
       "suites": [
         "pentest-n2"
+      ]
+    },
+    {
+      "name": "pws_cell_broadcast",
+      "file": "gnb/pws_cell_broadcast.yaml",
+      "description": "Cell Broadcast (PWS) on N2: restart indication, write-replace warning and cancel",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "peer_flow": "pws_cell_broadcast_amf",
+      "send_messages": [
+        "PWSCancelResponse",
+        "PWSRestartIndication",
+        "WriteReplaceWarningResponse"
+      ],
+      "events": [
+        "Error",
+        "ErrorIndication",
+        "PWSCancelRequest",
+        "Start",
+        "WriteReplaceWarningRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow"
       ]
     },
     {
@@ -10130,6 +10342,53 @@
       ]
     },
     {
+      "name": "tsn_ethernet_pdu_session",
+      "file": "gnb/tsn_ethernet_pdu_session.yaml",
+      "description": "TSN Ethernet PDU session on N1 and N2: DS-TT MAC, residence time, TSCAI and bidirectional PMIC",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "peer_flow": "tsn_ethernet_pdu_session_amf",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionModificationComplete",
+        "PDUSessionResourceModifyResponse",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "ErrorIndication",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.DLNASTransport.PDUSessionModificationCommand",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "params"
+      ]
+    },
+    {
       "name": "ue_context_modification_failure_rx_reject",
       "file": "gnb/ue_context_modification_failure_rx_reject.yaml",
       "description": "Wait for AMF UEContextModificationRequest and reply UEContextModificationFailure (YAML)",
@@ -11894,6 +12153,101 @@
       ]
     },
     {
+      "name": "multinf_cbcf_n50_pws_cell_broadcast",
+      "file": "multinf/cbcf_n50_pws_cell_broadcast.yaml",
+      "description": "Multi-NF Cell Broadcast (PWS): CBCF on N50 and gNB on N2 (restart, warning, cancel)",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap",
+        "sbi"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb",
+        "amf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "Namf_Communication_NonUeN2MessageTransfer",
+        "PWSCancelResponse",
+        "PWSRestartIndication",
+        "WriteReplaceWarningResponse"
+      ],
+      "events": [
+        "Error",
+        "ErrorIndication",
+        "PWSCancelRequest",
+        "Start",
+        "WriteReplaceWarningRequest",
+        "sbi.Namf_Communication_NonUeN2MessageTransfer_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "message_body",
+        "peer",
+        "action_protocol"
+      ]
+    },
+    {
+      "name": "multinf_lmf_positioning_nrppa_lpp",
+      "file": "multinf/lmf_positioning_nrppa_lpp.yaml",
+      "description": "Multi-NF 5G positioning: LMF determine-location over SBI with gNB NRPPa E-CID and UE LPP",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap",
+        "sbi"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb",
+        "amf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "LocationReport",
+        "RegistrationComplete",
+        "SBI_Request",
+        "SecurityModeComplete",
+        "ULNASTransportLPP",
+        "UplinkUEAssociatedNRPPaTransport"
+      ],
+      "events": [
+        "DownlinkUEAssociatedNRPPaTransport.NRPPa.ECIDMeasurementInitiationRequest",
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "LocationReportingControl",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.DLNASTransport.LPP.RequestCapabilities",
+        "NASDownlinkTransport.DLNASTransport.LPP.RequestLocationInformation",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "message_body",
+        "params",
+        "peer",
+        "action_protocol",
+        "template"
+      ]
+    },
+    {
       "name": "multinf_ngap_plus_diameter",
       "file": "multinf/ngap_plus_diameter.yaml",
       "description": "Mixed NGAP + Diameter burst on a single UE: one FSM interleaves an InitialUEMessage and a ULR and waits for both answers",
@@ -12034,6 +12388,138 @@
         "on_timeout",
         "message_body",
         "peer"
+      ]
+    },
+    {
+      "name": "namf_non_ue_n2_pws_notify",
+      "file": "namf/non_ue_n2_pws_notify.yaml",
+      "description": "AMF N50 NonUeN2InfoNotify callback to CBCF for PWS event notification",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nef",
+      "nfs": [
+        "nef"
+      ],
+      "category": "functional",
+      "peer_flow": "namf_non_ue_n2_pws_notify_receiver",
+      "send_messages": [
+        "Namf_Communication_NonUeN2InfoNotify"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Namf_Communication_NonUeN2InfoNotify_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "namf_non_ue_n2_pws_notify_receiver",
+      "file": "namf/non_ue_n2_pws_notify_receiver.yaml",
+      "description": "CBCF N50 callback listener for PWS Namf_Communication_NonUeN2InfoNotify",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nef",
+      "nfs": [
+        "nef"
+      ],
+      "category": "functional",
+      "peer_flow": "namf_non_ue_n2_pws_notify",
+      "send_messages": [
+        "Namf_Communication_NonUeN2InfoNotify_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.Namf_Communication_NonUeN2InfoNotify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ]
+    },
+    {
+      "name": "namf_non_ue_n2_pws_transfer",
+      "file": "namf/non_ue_n2_pws_transfer.yaml",
+      "description": "CBCF N50 NonUeN2MessageTransfer for PWS warning and cancel over Namf_Communication",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "amf",
+      "nfs": [
+        "amf"
+      ],
+      "category": "functional",
+      "peer_flow": "namf_non_ue_n2_pws_transfer_server",
+      "send_messages": [
+        "Namf_Communication_NonUeN2MessageTransfer"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Namf_Communication_NonUeN2MessageTransfer_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "namf_non_ue_n2_pws_transfer_server",
+      "file": "namf/non_ue_n2_pws_transfer_server.yaml",
+      "description": "AMF N50 responder for PWS NonUeN2MessageTransfer (warning and cancel)",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "amf",
+      "nfs": [
+        "amf"
+      ],
+      "category": "functional",
+      "peer_flow": "namf_non_ue_n2_pws_transfer",
+      "send_messages": [
+        "Namf_Communication_NonUeN2MessageTransfer_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.Namf_Communication_NonUeN2MessageTransfer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
       ]
     },
     {
@@ -19717,6 +20203,46 @@
       ]
     },
     {
+      "name": "smf_pfcp_tsn_bridge",
+      "file": "smf/pfcp_tsn_bridge.yaml",
+      "description": "SMF N4 PFCP TSN session: CreateBridgeRouterInfo, TSCManagementInformation (PMIC/UMIC) and deletion",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "peer_flow": "upf_pfcp_tsn_bridge_responder",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "smf_pfcp_two_upfs",
       "file": "smf/pfcp_two_upfs.yaml",
       "description": "SMF sets up a PFCP association and a session on each of two UPFs",
@@ -22903,6 +23429,47 @@
       ],
       "suites": [
         "pfcp_loopback_upf_dials"
+      ]
+    },
+    {
+      "name": "upf_pfcp_tsn_bridge_responder",
+      "file": "upf/pfcp_tsn_bridge_responder.yaml",
+      "description": "UPF N4 PFCP TSN responder: returns CreatedBridgeRouterInfo and PortManagementInformation",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_tsn_bridge",
+      "send_messages": [
+        "PFCPAssociationSetupResponse",
+        "PFCPSessionDeletionResponse",
+        "PFCPSessionEstablishmentResponse",
+        "PFCPSessionModificationResponse"
+      ],
+      "events": [
+        "Error",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPSessionDeletionRequest",
+        "pfcp.PFCPSessionEstablishmentRequest",
+        "pfcp.PFCPSessionModificationRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
       ]
     },
     {

@@ -1,0 +1,97 @@
+# Namf_Communication NonUeN2InfoNotify for PWS on N50 (3GPP TS 29.518 §5.2.2.4.2).
+#
+# Runik plays an AMF sending a PWS Non-UE N2 information notification (such as
+# after a gNB PWS Restart or Failure Indication) to a subscribed CBCF callback
+# listener over SBI N50, and checks HTTP 204 No Content.
+#
+# Pair with namf/non_ue_n2_pws_notify_receiver.yaml for a Runik vs Runik run.
+
+kind: flow
+name: namf_non_ue_n2_pws_notify
+description: "AMF N50 NonUeN2InfoNotify callback to CBCF for PWS event notification"
+detail: |
+  Sends a Namf_Communication_NonUeN2InfoNotify POST notification carrying
+  N2InformationClass PWS (3GPP TS 29.518 §5.2.2.4.2, §6.1.6.2.4) to a CBCF
+  callback endpoint and asserts HTTP 204 No Content.
+category: functional
+type: client
+protocol: sbi
+nf: nef
+peer_flow: namf_non_ue_n2_pws_notify_receiver
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_answer
+        actions:
+          - type: send
+            message: Namf_Communication_NonUeN2InfoNotify
+            peer: nef
+            message_body: |
+              {
+                "body": {
+                  "n2NotifySubscriptionId": "sub-pws-1",
+                  "n2InfoContainer": {
+                    "n2InformationClass": "PWS",
+                    "pwsInfo": {
+                      "messageIdentifier": 4370,
+                      "serialNumber": 12288,
+                      "pwsContainer": {
+                        "ngapData": {
+                          "contentId": "pws-restart"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
+  wait_answer:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: sbi.Namf_Communication_NonUeN2InfoNotify_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one NonUeN2InfoNotify was sent
+    metric: msg_types.tx.sbi.Namf_Communication_NonUeN2InfoNotify
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one NonUeN2InfoNotify answer arrived
+    metric: rx_events.sbi.Namf_Communication_NonUeN2InfoNotify_Answer
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 declared check ran
+    metric: checks_total
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
