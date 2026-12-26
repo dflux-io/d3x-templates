@@ -1,0 +1,41 @@
+# Nbsf_Management: a binding that says nothing about where the PCF is helps no AF.
+# TS 29.521 table 5.6.2.2-1: an FQDN, IP end points or a Diameter identity.
+kind: flow
+name: nbsf_binding_create_no_pcf_address_400
+description: POST /pcfBindings without any PCF address -> 400
+category: negative
+type: client
+protocol: sbi
+nf: bsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_1_post
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "body": {
+                  "dnn": "internet",
+                  "snssai": {"sst": 1, "sd": "000001"},
+                  "ipv4Addr": "203.0.113.110",
+                  "supi": "imsi-001010000000110"
+                }
+              }
+
+  wait_1_post:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 400 }
