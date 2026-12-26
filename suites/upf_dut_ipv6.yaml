@@ -1,0 +1,26 @@
+# UPF as the device under test: an IPv6 PDU session. smf/dut_ipv6_echo.yaml says
+# what the env and the UPF need.
+#
+# Run:
+#   rk run-suite -suite upf_dut_ipv6 -templates . -c <config>.yaml -gen-subscriber
+
+kind: suite
+name: upf_dut_ipv6
+description: UPF as the only real NF; an IPv6 session with a prefix from the UPF, and an echo both ways.
+steps:
+  - name: association_setup
+    flow: smf_pfcp_association_setup
+    repetitions: 1
+    timeout: 10s
+    stop_on_failure: true
+
+  - name: ipv6_echo
+    flow: upf_dut_ipv6_echo
+    repetitions: 1
+    timeout: 40s
+
+  - name: association_release
+    flow: smf_pfcp_association_release_only
+    repetitions: 1
+    timeout: 10s
+    always_run: true

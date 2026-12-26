@@ -1,0 +1,287 @@
+# UPF AS THE DEVICE UNDER TEST: downlink for an idle UE.
+#
+# Runik is the SMF on N4, the gNB on N3 and, with `rk server dn`, the data
+# network, which sends downlink for the whole window.
+# 3GPP TS 29.244 §5.2.3.1 (buffering in the UP function), §7.5.8.2 (Downlink Data
+# Report); TS 23.501 §5.8.3.
+#
+# WHAT IT CLAIMS
+# --------------
+#   traffic   500 ms into the window the SMF takes the gNB tunnel away: FAR 2 to
+#             BUFF + NOCP, as at an AN release.
+#   idle      The next downlink packet waits in the UPF, which sends a Session
+#             Report Request with DLDR for PDR 2. Paging takes 500 ms here, and
+#             more packets come in meanwhile.
+#   resume    FAR 2 forwards again, to the same tunnel. The packets that waited
+#             are delivered, before the ones that come next.
+#   The gNB lost fewer packets than arrived while the UE was idle: a UPF that
+#   drops them, or delivers none after the resume, loses at least 25 of the 100.
+#
+# ENV: as for upf_dut_usage_report.
+
+kind: flow
+name: upf_dut_idle_buffering
+description: UPF as the only real NF; it buffers downlink for an idle UE, reports it to the SMF, and delivers it when the tunnel is back
+category: functional
+type: client
+protocol: pfcp
+nfs: [smf, gnb]
+dut: upf
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_session
+        actions:
+          - type: extract
+            extracts:
+              - { value: "{{$n3_teid}}", store: gnb_teid }
+              - { value: "{{gnb.n3_addr}}", store: gnb_addr }
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  },
+                  {
+                    "pdr_id": {"value": 2},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 2,
+                      "ue_ip_address": {"chv4": true}
+                    },
+                    "far_id": {"value": 2}
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2 }
+                  },
+                  {
+                    "far_id": {"value": 2},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 1,
+                      "outer_header_creation": {
+                        "description": 256,
+                        "teid": "{{$b64_u32 vars.gnb_teid}}",
+                        "ipv4_address": "{{$b64_ipv4 vars.gnb_addr}}"
+                      }
+                    }
+                  }
+                ]
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: traffic
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: extract
+            extracts:
+              - { field: "pfcp.created_pdr[0].local_f_teid.teid", store: upf_teid }
+              - { field: "pfcp.created_pdr[0].local_f_teid.ipv4_address", store: upf_addr }
+              - { field: "pfcp.created_pdr[1].ue_ip_address.ipv4_address", store: ue_ip }
+          - type: uplane_start
+            params:
+              remote_teid: "{{vars.upf_teid}}"
+              remote_addr: "{{vars.upf_addr}}"
+              local_teid: "{{vars.gnb_teid}}"
+              ue_ip: "{{vars.ue_ip}}"
+              protocol: udp
+              udp_dn: bidir
+              pps: 50
+              payload_size: 200
+              duration: 3s
+
+  traffic:
+    on_timeout:
+      duration: 500ms
+      target: wait_buffering
+      actions:
+        - type: send
+          message: PFCPSessionModificationRequest
+          message_body: |
+            { "update_far": [ { "far_id": {"value": 2}, "apply_action": {"flags": 12} } ] }
+
+  wait_buffering:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionModificationResponse
+        target: idle_ue
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  idle_ue:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionReportRequest
+        target: paging
+        actions:
+          - type: check
+            field: pfcp.report_type.flags
+            op: equals
+            expected: 1                  # DLDR
+          - type: check
+            field: pfcp.downlink_data_report[0].pdr_id.value
+            op: equals
+            expected: 2
+          - type: send
+            message: PFCPSessionReportResponse
+
+  paging:
+    on_timeout:
+      duration: 500ms
+      target: wait_resume
+      actions:
+        - type: send
+          message: PFCPSessionModificationRequest
+          message_body: |
+            { "update_far": [ { "far_id": {"value": 2}, "apply_action": {"flags": 2},
+                "update_forwarding_parameters": {
+                  "destination_interface": 1,
+                  "outer_header_creation": { "description": 256,
+                    "teid": "{{$b64_u32 vars.gnb_teid}}", "ipv4_address": "{{$b64_ipv4 vars.gnb_addr}}" } } } ] }
+
+  wait_resume:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionModificationResponse
+        target: resumed
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  resumed:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: UplaneComplete
+        target: wait_delete
+        actions:
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: settle
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: ue.UplaneReport.dn_report_final
+            op: equals
+            expected: true
+          - type: check
+            field: ue.UplaneReport.dl_rx_pkts
+            op: greater_than
+            expected: 0
+          - type: check
+            field: ue.UplaneReport.drop
+            op: less_than
+            expected: 10
+
+  # Every check sits at least one transition before the terminal: a UE whose
+  # check fails stops in the transition's TARGET state, so a check on the way
+  # into the terminal would leave a failed run counted as having ended there.
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionEstablishmentRequest sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 2 PFCPSessionModificationRequest sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionModificationRequest
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: 1 PFCPSessionReportResponse sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionReportResponse
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionDeletionRequest sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionReportRequest arrived per UE
+    metric: rx_events.pfcp.PFCPSessionReportRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: 2 PFCPSessionModificationResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionModificationResponse
+    op: greater_or_equal
+    value: 2
+    value_metric: flows_started
+  - name: 1 PFCPSessionDeletionResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionDeletionResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: all 9 declared checks ran per UE
+    metric: checks_total
+    op: equals
+    value: 9
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,206 @@
+# UPF AS THE DEVICE UNDER TEST: it asks for its release before maintenance.
+#
+# Runik is the SMF. 3GPP TS 29.244 §6.2.7.3 and §7.4.4.3: a UP function that is
+# to be taken out of service sends an Association Update Request with the PFCP
+# Association Release Request (SARR) and, when it leaves the SMF some time, a
+# Graceful Release Period. The SMF accepts, ends its sessions and then releases
+# the association.
+#
+# The flow has one session when the request comes, deletes it, and releases the
+# association with an Association Release Request.
+#
+# START THE DRAIN YOURSELF, within 30 s of the start of the flow and with a grace
+# period: how is the UPF's own matter (d3x-core: POST /nupf-admin/v1/drain).
+#
+# Run through suite upf_dut_drain, which sets up the association first.
+
+kind: flow
+name: upf_dut_graceful_release
+description: UPF as the only real NF; before maintenance it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association
+category: functional
+type: client
+protocol: pfcp
+nf: smf
+dut: upf
+
+initial_state: idle
+final_states:
+  - released
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_session
+        actions:
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  },
+                  {
+                    "pdr_id": {"value": 2},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 2,
+                      "ue_ip_address": {"chv4": true}
+                    },
+                    "far_id": {"value": 2}
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2 }
+                  },
+                  {
+                    "far_id": {"value": 2},
+                    "apply_action": {"flags": 1}
+                  }
+                ]
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: in_service
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  in_service:
+    on_timeout:
+      duration: 30s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationUpdateRequest
+        target: wait_delete
+        actions:
+          - type: check
+            field: pfcp.pfcp_association_release_request.sarr
+            op: equals
+            expected: true
+          - type: check
+            field: pfcp.graceful_release_period.timer_value
+            op: greater_than
+            expected: 0
+          - type: check
+            field: pfcp.node_id
+            op: not_empty
+          - type: send
+            message: PFCPAssociationUpdateResponse
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: wait_release
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: send
+            message: PFCPAssociationReleaseRequest
+
+  wait_release:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationReleaseResponse
+        target: settle
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  # Every check sits at least one transition before the terminal: a UE whose
+  # check fails stops in the transition's TARGET state, so a check on the way
+  # into the terminal would leave a failed run counted as having ended there.
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: released
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `released`
+    metric: final_state_counts.released
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionEstablishmentRequest was sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPAssociationUpdateResponse was sent per UE
+    metric: msg_types.tx.pfcp.PFCPAssociationUpdateResponse
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionDeletionRequest was sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPAssociationReleaseRequest was sent per UE
+    metric: msg_types.tx.pfcp.PFCPAssociationReleaseRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionEstablishmentResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPAssociationUpdateRequest arrived per UE
+    metric: rx_events.pfcp.PFCPAssociationUpdateRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionDeletionResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionDeletionResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPAssociationReleaseResponse arrived per UE
+    metric: rx_events.pfcp.PFCPAssociationReleaseResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: all 6 declared checks ran per UE
+    metric: checks_total
+    op: equals
+    value: 6
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
