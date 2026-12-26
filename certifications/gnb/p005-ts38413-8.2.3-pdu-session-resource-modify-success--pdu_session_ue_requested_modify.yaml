@@ -45,13 +45,13 @@
 # conformant roads to the UE: a DOWNLINK NAS TRANSPORT, or the per-item NAS-PDU
 # IE of a PDU SESSION RESOURCE MODIFY REQUEST (TS 38.413 §9.3.3.4).
 #
-# Runik decodes only the first. It does not decode the per-item NAS-PDU of a
-# PDU SESSION RESOURCE MODIFY REQUEST, so on that road ue.Params.sm_pti is never
-# written, the COMMAND's PTI is not readable, and Runik has no transaction to
-# answer with a COMPLETE and refuses to send one (correctly: an answer under an
-# invented PTI is §7.3.1's "does not match any PTI in use").
+# Runik reads both. An older Runik does not decode the per-item NAS-PDU of a
+# PDU SESSION RESOURCE MODIFY REQUEST: there ue.Params.sm_pti is never written,
+# the COMMAND's PTI is not readable, and Runik has no transaction to answer with
+# a COMPLETE and refuses to send one (correctly: an answer under an invented PTI
+# is §7.3.1's "does not match any PTI in use").
 #
-# This flow therefore gives that road its OWN terminal, `command_carried_on_n2`,
+# For that Runik the flow keeps a terminal of its own, `command_carried_on_n2`,
 # rather than letting it look like a timeout or a core defect. Reaching it means
 # RUNIK could not read the answer, not that the core failed to send one, and the
 # terminal name says so.
@@ -107,9 +107,9 @@ detail: |
   `failed`.
 
   A command delivered on the N2 road instead (PDU SESSION RESOURCE MODIFY
-  REQUEST carrying the NAS-PDU) is equally conformant and is NOT decodable by
-  this Runik; it gets its own terminal so the trace says which road was taken.
-  That terminal is not a pass.
+  REQUEST carrying the NAS-PDU) is equally conformant and is `modified` too.
+  A Runik that does not decode that NAS-PDU ends in `command_carried_on_n2`,
+  which is not a pass.
 category: functional
 type: client
 protocol: ngap
@@ -190,7 +190,7 @@ states:
     on_timeout: { duration: 20s, target: failed }
     transitions:
       # THE EXPECTED ROAD: the COMMAND as a 5GSM message inside a DL NAS
-      # TRANSPORT, which is the only road this Runik can read the PTI on.
+      # TRANSPORT.
       - event: NASDownlinkTransport.DLNASTransport.PDUSessionModificationCommand
         target: modified
         actions:
@@ -216,6 +216,19 @@ states:
           # command rather than assuming one.
           - { type: send, message: PDUSessionModificationComplete }
 
+      # THE OTHER CONFORMANT ROAD: the same COMMAND in the NAS-PDU of a PDU
+      # SESSION RESOURCE MODIFY REQUEST. The same claim, and the gNB answers too.
+      - event: PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
+        target: modified
+        actions:
+          - { type: check, field: ue.Params.sm_pti, op: ie_present }
+          - { type: check, field: ue.Params.pdu_modify_pti, op: greater_than, expected: 0 }
+          - { type: check, field: ue.Params.sm_message_type, op: equals, expected: 203 }
+          - { type: check, field: ue.Params.sm_pdu_session_id, op: equals, expected: "{{ue.Params.pdu_modify_session_id}}" }
+          - { type: check, field: ue.Params.sm_pti, op: equals, expected: "{{ue.Params.pdu_modify_pti}}" }
+          - { type: send, message: PDUSessionResourceModifyResponse }
+          - { type: send, message: PDUSessionModificationComplete }
+
       # The reject answer. Cause #32 and the UE's PTI are a pass. Any other
       # 5GSM cause fails the check below; silence is the timeout, `failed`.
       # gsm_cause is the field on the inner reject, the same path the other
@@ -232,7 +245,7 @@ states:
           # #32 "service option not supported" (TS 24.501 §9.11.4.2).
           - { type: check, field: nas.payload_container.n1_sm_message.gsm_cause, op: equals, expected: 32 }
 
-      # THE OTHER CONFORMANT ROAD, which this Runik cannot read. See the header:
+      # The same road with a Runik that cannot read the command. See the header:
       # reaching here is OUR gap, not the core's.
       - event: PDUSessionModifyRequest
         target: command_carried_on_n2
@@ -257,8 +270,8 @@ any_state_transitions:
 # WHAT THIS FLOW CLAIMS: the `modified` path, a PDUSessionModificationCommand whose
 # PTI equals the PTI the UE used in its PDUSessionModificationRequest. The reject
 # (cause #32, same PTI) is also a pass, as `modification_rejected`.
-# `command_carried_on_n2` is the command inside a PDU Session Resource Modify Request,
-# a delivery this FSM cannot read the PTI on, and it is not a pass. A reject with any
+# `command_carried_on_n2` is the command inside a PDU Session Resource Modify Request
+# with a Runik that cannot read the PTI there, and it is not a pass. A reject with any
 # other cause fails the cause check (checks_failed), and silence is `failed`.
 #
 # Both pass paths are pinned via or_metric, so requiring `modified` equals 1 does

@@ -122,7 +122,12 @@ states:
       duration: 20s
       target: not_triggered
     transitions:
-      - event: PDUSessionModifyRequest
+      # Runik names this event after the NAS message in the request when it reads
+      # one there, and by the request alone when it does not.
+      - event:
+          or:
+            - PDUSessionModifyRequest
+            - PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
         target: modified
         actions:
           - type: send
