@@ -140,6 +140,33 @@ states:
             field: pfcp.cause
             op: equals
             expected: "Request accepted"
+      # The next downlink packet can bring the report before the answer is read.
+      - event: pfcp.PFCPSessionReportRequest
+        target: report_first
+        actions:
+          - type: check
+            field: pfcp.report_type.flags
+            op: equals
+            expected: 1                  # DLDR
+          - type: check
+            field: pfcp.downlink_data_report[0].pdr_id.value
+            op: equals
+            expected: 2
+          - type: send
+            message: PFCPSessionReportResponse
+
+  report_first:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionModificationResponse
+        target: paging
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
 
   idle_ue:
     on_timeout:
