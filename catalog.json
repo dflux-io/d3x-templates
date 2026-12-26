@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 649,
+    "flows": 651,
     "suites": 52
   },
   "matched": {
-    "flows": 649,
+    "flows": 651,
     "suites": 52
   },
   "counts": {
@@ -15,7 +15,7 @@
       "diameter": 31,
       "ngap": 226,
       "pfcp": 87,
-      "rest": 88,
+      "rest": 90,
       "sbi": 208,
       "sip": 12
     },
@@ -24,7 +24,7 @@
       "amf": 14,
       "ausf": 31,
       "bsf": 7,
-      "external": 88,
+      "external": 90,
       "gnb": 217,
       "hss": 5,
       "mme": 17,
@@ -47,14 +47,14 @@
       "upf": 31
     },
     "type": {
-      "client": 583,
+      "client": 585,
       "server": 66
     },
     "category": {
-      "functional": 366,
+      "functional": 367,
       "lifecycle": 3,
       "load": 8,
-      "negative": 183,
+      "negative": 184,
       "robustness": 16,
       "stability": 10
     },
@@ -75,27 +75,27 @@
       "action_protocol": 3,
       "any_state_transitions": 324,
       "binding": 5,
-      "check": 611,
+      "check": 613,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
       "extract": 184,
-      "final_checks": 403,
+      "final_checks": 405,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 488,
+      "message_body": 490,
       "nfs": 3,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 571,
+      "on_timeout": 573,
       "parallel_send": 2,
       "params": 168,
-      "peer": 315,
+      "peer": 317,
       "peer_flow": 153,
-      "send": 647,
+      "send": 649,
       "template": 224,
       "unsupported_states": 3,
       "uplane_start": 13
@@ -12658,6 +12658,66 @@
       "events": [
         "Start",
         "rest.AMFStatusSubscribe_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "namf_enable_ue_reachability",
+      "file": "namf/enable_ue_reachability.yaml",
+      "description": "PUT ue-reachind (Namf_MT) for a CM-IDLE UE that answers the page; assert 200 REACHABLE.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "EnableUeReachability"
+      ],
+      "events": [
+        "Start",
+        "rest.EnableUeReachability_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "namf_enable_ue_reachability_no_answer",
+      "file": "namf/enable_ue_reachability_no_answer.yaml",
+      "description": "PUT ue-reachind (Namf_MT) for a CM-IDLE UE that ignores the page; assert 504 UE_NOT_RESPONDING.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "EnableUeReachability"
+      ],
+      "events": [
+        "Start",
+        "rest.EnableUeReachability_Answer"
       ],
       "uses": [
         "send",

@@ -73,7 +73,7 @@ rk describe -flow registration -templates ./d3x-templates      # one flow
 | `nssf/` | Nnssf NS Selection / NSSAI availability |
 | `bsf/` | Nbsf management |
 | `nudr/` | Nudr influence / provisioning |
-| `namf/` | Namf communication (N1N2 transfer, status subscribe) |
+| `namf/` | Namf communication (N1N2 transfer, status subscribe, EnableUEReachability) |
 | `sbi/` | Generic SBI client/server and load |
 | `pfcp/` | PFCP client/server setup and fuzz |
 | `diameter/` | S6a / Gx / Rx |
