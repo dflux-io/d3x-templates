@@ -5,16 +5,21 @@
 # monitored PCC rule ("rule-metered") referencing it, and arms US_RE.
 #
 # The SMF role is stubbed here — Runik POSTs the accuUsageReports directly:
+#   0. DELETE the UE's usage monitoring data at the UDR, so
+#      that a run starts with the whole quota whatever ran before it → 204, or
+#      404 when there is none
 #   1. create (metered) → 201, extract Location
 #   2. update with accuUsageReports volUsage=400 (below 1000) → 200, monitored
 #      rule still present (quota not yet exhausted)
 #   3. update with accuUsageReports volUsage=700 (cumulative 1100 ≥ 1000) → 200,
 #      monitored rule revoked (absent from decision), default rule survives
 #   4. delete → 204
+#   5. create again → 201 without the monitored rule: the quota is the
+#      subscriber's, not the PDU session's → delete → 204
 
 kind: flow
 name: npcf_smpolicy_usage_report_revoke
-description: POST sm-policies (metered) → US_RE accuUsageReports accumulate past threshold → monitored rule revoked
+description: POST sm-policies (metered) → US_RE accuUsageReports accumulate past threshold → monitored rule revoked, and still in the next session
 category: functional
 type: client
 protocol: sbi
@@ -29,8 +34,29 @@ states:
   idle:
     transitions:
       - event: Start
+        target: wait_reset
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nudr-dr/v2/policy-data/ues/imsi-001010000000001/sm-data/limit-metered"
+              }
+
+  wait_reset:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
         target: wait_create
         actions:
+          - type: check
+            field: sbi.status
+            op: in
+            expected: [204, 404]
           - type: send
             message: SBI_Request
             peer: pcf
@@ -118,7 +144,7 @@ states:
       target: failed
     transitions:
       - event: sbi.SBI_Request_Answer
-        target: wait_cleanup
+        target: wait_deleted
         actions:
           - type: check
             field: sbi.status
@@ -134,6 +160,70 @@ states:
             field: sbi.body.pccRules
             op: contains
             expected: "rule-default"
+          - type: send
+            message: SBI_Request
+            peer: pcf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.sm_policy_loc}}/delete",
+                "body": {}
+              }
+
+  wait_deleted:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_create_again
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+          - type: send
+            message: SBI_Request
+            peer: pcf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/npcf-smpolicycontrol/v1/sm-policies",
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "pduSessionId": 1,
+                  "dnn": "metered",
+                  "pduSessionType": "IPV4",
+                  "sliceInfo": {"sst": 1, "sd": "000001"},
+                  "notificationUri": "http://127.0.0.1:1/unused",
+                  "ratType": "NR",
+                  "accessType": "3GPP_ACCESS"
+                }
+              }
+
+  wait_create_again:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_cleanup
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 201
+          - type: check
+            field: sbi.body.pccRules
+            op: not_contains
+            expected: "rule-metered"
+          - type: check
+            field: sbi.body.pccRules
+            op: contains
+            expected: "rule-default"
+          - type: extract
+            field: sbi.headers.Location
+            store: sm_policy_loc
           - type: send
             message: SBI_Request
             peer: pcf

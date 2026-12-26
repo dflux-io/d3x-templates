@@ -18961,7 +18961,7 @@
     {
       "name": "npcf_smpolicy_usage_report_revoke",
       "file": "pcf/npcf_smpolicy_usage_report_revoke.yaml",
-      "description": "POST sm-policies (metered) → US_RE accuUsageReports accumulate past threshold → monitored rule revoked",
+      "description": "POST sm-policies (metered) → US_RE accuUsageReports accumulate past threshold → monitored rule revoked, and still in the next session",
       "type": "client",
       "protocol": "sbi",
       "protocols": [
