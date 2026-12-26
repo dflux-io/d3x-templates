@@ -1,0 +1,97 @@
+# Nnssf_NSSAIAvailability: a subscription without its mandatory attributes is
+# refused with 400. TS 29.531 makes the callback address and the event mandatory
+# (NssfEventSubscriptionCreateData): without the first, the NSSF could never
+# notify the AMF.
+kind: flow
+name: nnssf_nssaiavailability_subscription_refused
+description: "POST subscriptions without nfNssaiAvailabilityUri, then without event -> 400 (TS 29.531 clause 5.3.2.3.1)"
+category: negative
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_no_uri
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/subscriptions",
+                "body": {
+                  "taiList": [
+                    {
+                      "plmnId": {
+                        "mcc": "001",
+                        "mnc": "01"
+                      },
+                      "tac": "000067"
+                    }
+                  ],
+                  "event": "SNSSAI_STATUS_CHANGE_REPORT"
+                }
+              }
+
+  wait_no_uri:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_no_event
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 400
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/subscriptions",
+                "body": {
+                  "nfNssaiAvailabilityUri": "http://127.0.0.1:39998/nssai-availability-notify",
+                  "taiList": [
+                    {
+                      "plmnId": {
+                        "mcc": "001",
+                        "mnc": "01"
+                      },
+                      "tac": "000067"
+                    }
+                  ]
+                }
+              }
+
+  wait_no_event:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 400
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

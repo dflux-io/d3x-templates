@@ -1,0 +1,165 @@
+# Nnssf_NSSAIAvailability: the life of a subscription. An AMF subscribes to a
+# tracking area (201 with a Location, the subscription's ID and its expiry, TS
+# 29.531 clause 5.3.2.3.1), adds a second tracking area with a JSON Patch
+# (feature SUMOD, clause 5.3.2.3.2) and unsubscribes (clause 5.3.2.4). A second
+# DELETE finds no subscription. No notification is needed: the callback address
+# is never called.
+kind: flow
+name: nnssf_nssaiavailability_subscription_lifecycle
+description: "POST subscriptions 201 -> PATCH adds a tracking area 200 -> DELETE 204 -> DELETE 404 (TS 29.531)"
+category: functional
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_subscribed
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/subscriptions",
+                "body": {
+                  "nfNssaiAvailabilityUri": "http://127.0.0.1:39998/nssai-availability-notify",
+                  "taiList": [
+                    {
+                      "plmnId": {
+                        "mcc": "001",
+                        "mnc": "01"
+                      },
+                      "tac": "000067"
+                    }
+                  ],
+                  "event": "SNSSAI_STATUS_CHANGE_REPORT",
+                  "expiry": "2099-01-01T00:00:00Z",
+                  "supportedFeatures": "7"
+                }
+              }
+
+  wait_subscribed:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_modified
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 201
+          - type: check
+            field: sbi.headers.Location
+            op: contains
+            expected: "/nssai-availability/subscriptions/"
+          - type: check
+            field: sbi.body.expiry
+            op: exists
+          - type: check
+            field: sbi.body.subscriptionId
+            op: not_empty
+            expected: ""
+          - type: extract
+            field: sbi.body.subscriptionId
+            store: nssf_subscription_id
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/subscriptions/{{ue.Params.nssf_subscription_id}}",
+                "headers": {
+                  "Content-Type": "application/json-patch+json"
+                },
+                "body": [
+                  {
+                    "op": "add",
+                    "path": "/taiList/-",
+                    "value": {
+                      "plmnId": {
+                        "mcc": "001",
+                        "mnc": "01"
+                      },
+                      "tac": "000068"
+                    }
+                  }
+                ]
+              }
+
+  wait_modified:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_deleted
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.expiry
+            op: exists
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/subscriptions/{{ue.Params.nssf_subscription_id}}"
+              }
+
+  wait_deleted:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_deleted_again
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/subscriptions/{{ue.Params.nssf_subscription_id}}"
+              }
+
+  wait_deleted_again:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 404
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 8

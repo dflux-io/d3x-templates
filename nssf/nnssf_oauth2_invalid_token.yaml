@@ -1,0 +1,62 @@
+# OAuth2 on the NSSF: a bearer value that is no token of the NRF is refused with
+# 401 (TS 33.501 clause 13.4.1, RFC 6750 section 3.1). Needs an NSSF that
+# requires tokens.
+kind: flow
+name: nnssf_oauth2_invalid_token
+description: "GET network-slice-information with an invalid token -> 401 (TS 33.501 clause 13.4.1)"
+category: negative
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_select
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "slice-info-request-for-registration": "{\"requestedNssai\":[{\"sst\":1,\"sd\":\"000001\"}],\"subscribedNssai\":[{\"subscribedSnssai\":{\"sst\":1,\"sd\":\"000001\"}}]}"
+                },
+                "headers": {
+                  "Authorization": "Bearer not.a.token"
+                }
+              }
+
+  wait_select:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 401
+          - type: check
+            field: sbi.headers.Content-Type
+            op: contains
+            expected: "application/problem+json"
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

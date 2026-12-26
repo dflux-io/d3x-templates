@@ -1,0 +1,59 @@
+# Nnssf_NSSelection during PDU session establishment, for a slice that the
+# network does not offer: the request is refused with the application error
+# SNSSAI_NOT_SUPPORTED (TS 29.531 table 6.1.7.3-1).
+kind: flow
+name: nnssf_pdu_session_snssai_not_supported
+description: "GET network-slice-information (PDU session) for a slice outside the plan -> 403 SNSSAI_NOT_SUPPORTED (TS 29.531)"
+category: negative
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_select
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "slice-info-request-for-pdu-session": "{\"sNssai\":{\"sst\":1,\"sd\":\"00fffe\"},\"roamingIndication\":\"NON_ROAMING\"}"
+                }
+              }
+
+  wait_select:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 403
+          - type: check
+            field: sbi.body.cause
+            op: equals
+            expected: "SNSSAI_NOT_SUPPORTED"
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

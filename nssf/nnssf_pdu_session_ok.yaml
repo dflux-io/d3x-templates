@@ -1,0 +1,58 @@
+# Nnssf_NSSelection during PDU session establishment: for a slice that the
+# network offers, the answer names the NRF to use to select the SMF, in
+# nsiInformation (TS 29.531 clause 5.2.2.2.3).
+kind: flow
+name: nnssf_pdu_session_ok
+description: "GET network-slice-information (PDU session) for an offered slice -> 200 with nsiInformation.nrfId (TS 29.531 clause 5.2.2.2.3)"
+category: functional
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_select
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "slice-info-request-for-pdu-session": "{\"sNssai\":{\"sst\":1,\"sd\":\"000001\"},\"roamingIndication\":\"NON_ROAMING\"}"
+                }
+              }
+
+  wait_select:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.nsiInformation.nrfId
+            op: exists
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2
