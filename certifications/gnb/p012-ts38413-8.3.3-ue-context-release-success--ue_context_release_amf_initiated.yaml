@@ -192,7 +192,9 @@ states:
             - InitialContextSetupRequest.ServiceAccept
             - PDUSessionResourceSetupRequest
             - PDUSessionReleaseCommand
+            - PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand
             - PDUSessionModifyRequest
+            - PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
             - ErrorIndication
             - NASDownlinkTransport
             - NASDownlinkTransport.AuthenticationRequest

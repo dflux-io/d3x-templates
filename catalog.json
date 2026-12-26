@@ -80,7 +80,7 @@
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
-      "event_or": 53,
+      "event_or": 56,
       "extract": 208,
       "final_checks": 428,
       "finding": 8,
@@ -5468,8 +5468,8 @@
         "OR(NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.ConfigurationUpdateCommand)",
         "OR(NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.5GMMStatus)",
         "OR(NGSetupFailure, ErrorIndication)",
-        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionReleaseCommand)",
-        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionReleaseCommand, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.ConfigurationUpdateCommand)",
+        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand, PDUSessionReleaseCommand, PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand)",
+        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand, PDUSessionReleaseCommand, PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.ConfigurationUpdateCommand)",
         "Start",
         "UEContextReleaseCommand"
       ],
@@ -7412,7 +7412,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "PDUSessionModifyRequest",
+        "OR(PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand)",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -7423,6 +7423,7 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "event_or",
         "message_body",
         "params",
         "template"
@@ -7457,7 +7458,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "PDUSessionModifyRequest",
+        "OR(PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand)",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -7468,6 +7469,7 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "event_or",
         "message_body",
         "params",
         "template"
@@ -8033,7 +8035,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "PDUSessionModifyRequest",
+        "OR(PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand)",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -8044,6 +8046,7 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "event_or",
         "message_body",
         "params",
         "template"
@@ -8886,6 +8889,7 @@
         "NASDownlinkTransport.DLNASTransport.PDUSessionModificationReject",
         "NASDownlinkTransport.SecurityModeCommand",
         "PDUSessionModifyRequest",
+        "PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -12105,7 +12109,7 @@
         "NASDownlinkTransport.ConfigurationUpdateCommand",
         "NASDownlinkTransport.DeregistrationAccept",
         "NASDownlinkTransport.SecurityModeCommand",
-        "OR(UEContextReleaseCommand, UEContextModificationRequest, InitialContextSetupRequest, InitialContextSetupRequest.RegistrationAccept, InitialContextSetupRequest.ServiceAccept, PDUSessionResourceSetupRequest, PDUSessionReleaseCommand, PDUSessionModifyRequest, ErrorIndication, NASDownlinkTransport, NASDownlinkTransport.AuthenticationRequest, NASDownlinkTransport.SecurityModeCommand, NASDownlinkTransport.IdentityRequest, NASDownlinkTransport.RegistrationAccept, NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.ServiceAccept, NASDownlinkTransport.ServiceReject, NASDownlinkTransport.ConfigurationUpdateCommand, NASDownlinkTransport.DeregistrationRequest, NASDownlinkTransport.DeregistrationAccept, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.5GMMStatus)",
+        "OR(UEContextReleaseCommand, UEContextModificationRequest, InitialContextSetupRequest, InitialContextSetupRequest.RegistrationAccept, InitialContextSetupRequest.ServiceAccept, PDUSessionResourceSetupRequest, PDUSessionReleaseCommand, PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand, PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand, ErrorIndication, NASDownlinkTransport, NASDownlinkTransport.AuthenticationRequest, NASDownlinkTransport.SecurityModeCommand, NASDownlinkTransport.IdentityRequest, NASDownlinkTransport.RegistrationAccept, NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.ServiceAccept, NASDownlinkTransport.ServiceReject, NASDownlinkTransport.ConfigurationUpdateCommand, NASDownlinkTransport.DeregistrationRequest, NASDownlinkTransport.DeregistrationAccept, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.5GMMStatus)",
         "Start",
         "UEContextReleaseCommand"
       ],

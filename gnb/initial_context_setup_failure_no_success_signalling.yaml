@@ -155,6 +155,7 @@ states:
       # Runik names the modify and release events `PDUSessionModifyRequest` and
       # `PDUSessionReleaseCommand`, not the `PDUSessionResource…` spellings of
       # the NGAP procedures, and `PDUSessionResourceSetupRequest` for the setup.
+      # Each of the first two is followed by the NAS message Runik read in it.
       # These are the names an event in this branch must carry for the FINDING
       # branch to fire at all; a name Runik never emits would read a forbidden
       # message as silence.
@@ -162,7 +163,9 @@ states:
           or:
             - PDUSessionResourceSetupRequest
             - PDUSessionModifyRequest
+            - PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
             - PDUSessionReleaseCommand
+            - PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand
         target: tolerated
       # Downlink 5GMM/5GSM signalling that presumes a delivered REGISTRATION
       # ACCEPT and a live radio bearer.
@@ -230,7 +233,9 @@ states:
           or:
             - PDUSessionResourceSetupRequest
             - PDUSessionModifyRequest
+            - PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
             - PDUSessionReleaseCommand
+            - PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand
             - NASDownlinkTransport.DLNASTransport
             - NASDownlinkTransport.ConfigurationUpdateCommand
         target: tolerated
