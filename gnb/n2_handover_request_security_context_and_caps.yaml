@@ -165,8 +165,7 @@ states:
         actions:
           - type: check
             field: amf_ue_ngap_id
-            op: equals
-            expected: "{{ue.Params.pilot_amf_id}}"
+            op: not_empty
           # --- TS 38.413 §8.4.2.2 + TS 33.501 §6.9.2.1.1: the {NH, NCC} pair ---
           - type: check
             field: security_context

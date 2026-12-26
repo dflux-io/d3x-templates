@@ -152,8 +152,10 @@ states:
         actions:
           - type: check
             field: amf_ue_ngap_id
-            op: equals
-            expected: "{{ue.Params.pilot_amf_id}}"
+            op: not_empty
+          - type: extract
+            field: amf_ue_ngap_id
+            store: target_amf_id
           - type: send
             message: HandoverRequestAcknowledge
             peer: "{{ue.Params.target_gnb_name}}"
@@ -191,7 +193,7 @@ states:
           - type: check
             field: amf_ue_ngap_id
             op: equals
-            expected: "{{ue.Params.pilot_amf_id}}"
+            expected: "{{ue.Params.target_amf_id}}"
           - type: check
             field: nas.payload_container.n1_sm_message.header.pdu_session_id
             op: equals

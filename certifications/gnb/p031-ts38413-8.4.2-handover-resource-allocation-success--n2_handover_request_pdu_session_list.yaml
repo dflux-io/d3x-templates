@@ -153,11 +153,10 @@ states:
       - event: HandoverRequest
         target: wait_handover_command
         actions:
-          # The request must be for this UE's context, not a stray one.
+          # The id is that of the target association: it may differ from the one on the source (TS 38.413 §9.3.3.1).
           - type: check
             field: amf_ue_ngap_id
-            op: equals
-            expected: "{{ue.Params.pilot_amf_id}}"
+            op: not_empty
           # --- TS 38.413 §8.4.2.2: the PDU Session Resource Setup List ---
           - type: check
             field: pdu_session_resource_setup_list_ho_req
