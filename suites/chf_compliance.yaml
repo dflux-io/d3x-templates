@@ -1,0 +1,89 @@
+# Nchf_ConvergedCharging conformance (TS 32.291, TS 32.290): rk is the SMF of a
+# PDU session against a standalone CHF.
+#
+# What the CHF needs:
+# - no OAuth2: the suite chf-security is for a CHF that requires tokens;
+# - a quota of 1000 bytes for each grant, and the final unit action TERMINATE;
+# - for the DNN restricted.example the action RESTRICT_ACCESS with the filter
+# "permit out ip from 192.0.2.10 to assigned", and for redirected.example the
+# action REDIRECT to 192.0.2.80;
+# - no limit on the balance of a subscriber that is not named here;
+# - the balances, in bytes: imsi-001010000000103 and ...104 have 2500,
+# ...105, ...106 and ...107 have 500, and ...108 has 0.
+#
+# The flows use the balances up: set them again before the next run. How the CHF
+# gets them is its own matter. For the d3x CHF:
+#
+# -default-quota-bytes 1000 -balance imsi-001010000000103=2500,...
+# -quota-rule "dnn=redirected.example,final-unit-action=redirect,redirect-server=192.0.2.80"
+#
+# Every step must pass.
+kind: suite
+name: chf-compliance
+description: "Nchf_ConvergedCharging of a standalone CHF: offline and online sessions, repeated requests charged once, the three final unit actions, and the 4xx causes (TS 32.291)."
+steps:
+  - name: offline_lifecycle
+    flow: nchf_offline_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: online_lifecycle
+    flow: nchf_online_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_repeated
+    flow: nchf_create_repeated
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: update_repeated
+    flow: nchf_update_repeated
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: container_repeated
+    flow: nchf_container_repeated
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: final_unit_terminate
+    flow: nchf_final_unit_terminate
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: final_unit_restrict_access
+    flow: nchf_final_unit_restrict_access
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: final_unit_redirect
+    flow: nchf_final_unit_redirect
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: quota_limit_reached
+    flow: nchf_quota_limit_reached
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: missing_mandatory_ie
+    flow: nchf_missing_mandatory_ie
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: malformed_body
+    flow: nchf_malformed_body
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: invalid_usage
+    flow: nchf_invalid_usage
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: unknown_session
+    flow: nchf_unknown_session
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false

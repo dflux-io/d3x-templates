@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 663,
-    "suites": 52
+    "flows": 685,
+    "suites": 55
   },
   "matched": {
-    "flows": 663,
-    "suites": 52
+    "flows": 685,
+    "suites": 55
   },
   "counts": {
     "protocol": {
       "diameter": 31,
       "ngap": 226,
       "pfcp": 87,
-      "rest": 90,
-      "sbi": 220,
+      "rest": 92,
+      "sbi": 240,
       "sip": 12
     },
     "nf": {
@@ -24,7 +24,8 @@
       "amf": 14,
       "ausf": 31,
       "bsf": 19,
-      "external": 90,
+      "chf": 20,
+      "external": 92,
       "gnb": 217,
       "hss": 5,
       "mme": 17,
@@ -47,14 +48,14 @@
       "upf": 31
     },
     "type": {
-      "client": 597,
-      "server": 66
+      "client": 617,
+      "server": 68
     },
     "category": {
-      "functional": 374,
+      "functional": 387,
       "lifecycle": 3,
       "load": 8,
-      "negative": 189,
+      "negative": 198,
       "robustness": 16,
       "stability": 10
     },
@@ -69,34 +70,34 @@
       "$randint": 2,
       "$random_hex": 1,
       "$random_string": 1,
-      "$regex_extract": 4,
-      "$uuid": 29,
+      "$regex_extract": 5,
+      "$uuid": 47,
       "action_nf": 1,
       "action_protocol": 3,
       "any_state_transitions": 324,
       "binding": 5,
-      "check": 625,
+      "check": 647,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 192,
-      "final_checks": 405,
+      "extract": 207,
+      "final_checks": 427,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 502,
+      "message_body": 524,
       "nfs": 3,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 585,
+      "on_timeout": 607,
       "parallel_send": 2,
       "params": 168,
-      "peer": 329,
-      "peer_flow": 153,
-      "send": 661,
-      "template": 232,
+      "peer": 349,
+      "peer_flow": 157,
+      "send": 683,
+      "template": 251,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -2082,6 +2083,789 @@
       ],
       "suites": [
         "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_container_repeated",
+      "file": "chf/nchf_container_repeated.yaml",
+      "description": "A container reported in two Updates is charged once, as the balance shows (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_create_repeated",
+      "file": "chf/nchf_create_repeated.yaml",
+      "description": "The same Create twice names one resource, and one Release ends it (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_final_unit_redirect",
+      "file": "chf/nchf_final_unit_redirect.yaml",
+      "description": "The last grant has finalUnitAction REDIRECT and the redirect server (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_final_unit_restrict_access",
+      "file": "chf/nchf_final_unit_restrict_access.yaml",
+      "description": "The last grant has finalUnitAction RESTRICT_ACCESS and the filter of what stays open (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_final_unit_terminate",
+      "file": "chf/nchf_final_unit_terminate.yaml",
+      "description": "The last grant has finalUnitAction TERMINATE; after it, QUOTA_LIMIT_REACHED (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_invalid_usage",
+      "file": "chf/nchf_invalid_usage.yaml",
+      "description": "Update with a negative localSequenceNumber 400, the corrected one 200 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_malformed_body",
+      "file": "chf/nchf_malformed_body.yaml",
+      "description": "Create with broken JSON 400, with a text as invocationSequenceNumber 400 (TS 29.500)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_missing_mandatory_ie",
+      "file": "chf/nchf_missing_mandatory_ie.yaml",
+      "description": "Create without nfConsumerIdentification or invocationTimeStamp 400 MANDATORY_IE_MISSING (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_notify_abort_receiver",
+      "file": "chf/nchf_notify_abort_receiver.yaml",
+      "description": "Receive ABORT_CHARGING for the session (TS 32.291)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_abort_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./chf-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_notify_abort_trigger",
+      "file": "chf/nchf_notify_abort_trigger.yaml",
+      "description": "Create -> the operator's abort 202, which the CHF must notify -> Release 204 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_abort_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$regex_extract",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_notify_reauthorization_receiver",
+      "file": "chf/nchf_notify_reauthorization_receiver.yaml",
+      "description": "Receive REAUTHORIZATION for the rating group that is on its last units (TS 32.291)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_reauthorization_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./chf-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_notify_reauthorization_trigger",
+      "file": "chf/nchf_notify_reauthorization_trigger.yaml",
+      "description": "Last grant -> top-up, which the CHF must notify -> Update 200 with a grant that is not the last (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_reauthorization_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_foreign_session",
+      "file": "chf/nchf_oauth2_foreign_session.yaml",
+      "description": "An SMF opens a session 201, another SMF's Update and Release 403, the owner's Release 204 (TS 33.501, TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_lifecycle",
+      "file": "chf/nchf_oauth2_lifecycle.yaml",
+      "description": "With a token for its scope an SMF gets 201, 200 and 204 (TS 33.501, TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_no_token",
+      "file": "chf/nchf_oauth2_no_token.yaml",
+      "description": "Create without a token 401, with an invalid one 401 (TS 33.501)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_wrong_nf_type",
+      "file": "chf/nchf_oauth2_wrong_nf_type.yaml",
+      "description": "An AMF with a token for nchf-convergedcharging gets 403 (TS 33.501, TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_wrong_scope",
+      "file": "chf/nchf_oauth2_wrong_scope.yaml",
+      "description": "An SMF whose token is for nchf-spendinglimitcontrol gets 403 (TS 33.501)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_offline_lifecycle",
+      "file": "chf/nchf_offline_lifecycle.yaml",
+      "description": "Create 201 without a grant -> Update 200 -> Release 204 -> Update 404 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_online_lifecycle",
+      "file": "chf/nchf_online_lifecycle.yaml",
+      "description": "Create 201 with a grant -> Update 200 with the next grant -> Release 204 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_quota_limit_reached",
+      "file": "chf/nchf_quota_limit_reached.yaml",
+      "description": "Create for a subscriber with nothing left 403 QUOTA_LIMIT_REACHED (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_unknown_session",
+      "file": "chf/nchf_unknown_session.yaml",
+      "description": "Update and Release of an unknown ChargingDataRef 404 CONTEXT_NOT_FOUND (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_update_repeated",
+      "file": "chf/nchf_update_repeated.yaml",
+      "description": "A repeated Update gets the same answer and is charged once, as the balance shows (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
       ]
     },
     {
@@ -25856,6 +26640,141 @@
         "nbsf_binding_patch_update_ok",
         "nbsf_binding_register_discover_deregister_ok",
         "nbsf_management_lifecycle"
+      ]
+    },
+    {
+      "name": "chf-compliance",
+      "file": "suites/chf_compliance.yaml",
+      "description": "Nchf_ConvergedCharging of a standalone CHF: offline and online sessions, repeated requests charged once, the three final unit actions, and the 4xx causes (TS 32.291).",
+      "steps": [
+        {
+          "name": "offline_lifecycle",
+          "flow": "nchf_offline_lifecycle"
+        },
+        {
+          "name": "online_lifecycle",
+          "flow": "nchf_online_lifecycle"
+        },
+        {
+          "name": "create_repeated",
+          "flow": "nchf_create_repeated"
+        },
+        {
+          "name": "update_repeated",
+          "flow": "nchf_update_repeated"
+        },
+        {
+          "name": "container_repeated",
+          "flow": "nchf_container_repeated"
+        },
+        {
+          "name": "final_unit_terminate",
+          "flow": "nchf_final_unit_terminate"
+        },
+        {
+          "name": "final_unit_restrict_access",
+          "flow": "nchf_final_unit_restrict_access"
+        },
+        {
+          "name": "final_unit_redirect",
+          "flow": "nchf_final_unit_redirect"
+        },
+        {
+          "name": "quota_limit_reached",
+          "flow": "nchf_quota_limit_reached"
+        },
+        {
+          "name": "missing_mandatory_ie",
+          "flow": "nchf_missing_mandatory_ie"
+        },
+        {
+          "name": "malformed_body",
+          "flow": "nchf_malformed_body"
+        },
+        {
+          "name": "invalid_usage",
+          "flow": "nchf_invalid_usage"
+        },
+        {
+          "name": "unknown_session",
+          "flow": "nchf_unknown_session"
+        }
+      ],
+      "flows": [
+        "nchf_container_repeated",
+        "nchf_create_repeated",
+        "nchf_final_unit_redirect",
+        "nchf_final_unit_restrict_access",
+        "nchf_final_unit_terminate",
+        "nchf_invalid_usage",
+        "nchf_malformed_body",
+        "nchf_missing_mandatory_ie",
+        "nchf_offline_lifecycle",
+        "nchf_online_lifecycle",
+        "nchf_quota_limit_reached",
+        "nchf_unknown_session",
+        "nchf_update_repeated"
+      ]
+    },
+    {
+      "name": "chf-notify",
+      "file": "suites/chf_notify.yaml",
+      "description": "A CHF's REAUTHORIZATION after a top-up, which is applied once when it is repeated, and its ABORT_CHARGING (TS 32.291).",
+      "steps": [
+        {
+          "name": "reauthorization",
+          "flow": "nchf_notify_reauthorization_trigger",
+          "background_flows": [
+            "nchf_notify_reauthorization_receiver"
+          ]
+        },
+        {
+          "name": "abort",
+          "flow": "nchf_notify_abort_trigger",
+          "background_flows": [
+            "nchf_notify_abort_receiver"
+          ]
+        }
+      ],
+      "flows": [
+        "nchf_notify_abort_receiver",
+        "nchf_notify_abort_trigger",
+        "nchf_notify_reauthorization_receiver",
+        "nchf_notify_reauthorization_trigger"
+      ]
+    },
+    {
+      "name": "chf-security",
+      "file": "suites/chf_security.yaml",
+      "description": "OAuth2 on Nchf_ConvergedCharging: 401 without a valid token, 403 for a wrong scope, a wrong NF type and another SMF's session (TS 33.501, TS 32.291).",
+      "steps": [
+        {
+          "name": "oauth2_no_token",
+          "flow": "nchf_oauth2_no_token"
+        },
+        {
+          "name": "oauth2_lifecycle",
+          "flow": "nchf_oauth2_lifecycle"
+        },
+        {
+          "name": "oauth2_wrong_scope",
+          "flow": "nchf_oauth2_wrong_scope"
+        },
+        {
+          "name": "oauth2_wrong_nf_type",
+          "flow": "nchf_oauth2_wrong_nf_type"
+        },
+        {
+          "name": "oauth2_foreign_session",
+          "flow": "nchf_oauth2_foreign_session"
+        }
+      ],
+      "flows": [
+        "nchf_oauth2_foreign_session",
+        "nchf_oauth2_lifecycle",
+        "nchf_oauth2_no_token",
+        "nchf_oauth2_wrong_nf_type",
+        "nchf_oauth2_wrong_scope"
       ]
     },
     {

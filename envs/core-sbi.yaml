@@ -1,6 +1,6 @@
 # rk as an SBI consumer of a whole core: one entry for each NF it calls (HTTP/2).
 #
-# The flows and suites of ausf/, bsf/, nssf/, nudr/, pcf/, smf/ (nsmf_*) and
+# The flows and suites of ausf/, bsf/, chf/, nssf/, nudr/, pcf/, smf/ (nsmf_*) and
 # udm/ run on it, also those that call two NFs, such as a UDR and a PCF. The
 # role is the role of the NF that is called, and base_url is where it is.
 # Change every address marked CHANGE, or delete the NFs you do not test: rk
@@ -17,6 +17,7 @@ nfs:
   # A send reaches an NF by its name: `peer: udm` in the flow.
   - { name: ausf, role: ausf, transport: ausf }
   - { name: bsf,  role: bsf,  transport: bsf }
+  - { name: chf,  role: chf,  transport: chf }
   - { name: nrf,  role: nrf,  transport: nrf }
   - { name: nssf, role: nssf, transport: nssf }
   - { name: pcf,  role: pcf,  transport: pcf }
@@ -35,6 +36,10 @@ transports:
     protocol: sbi
     sbi:
       base_url: "http://127.0.0.1:8002"     # CHANGE: the BSF; http is cleartext HTTP/2 (h2c)
+  chf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8009"     # CHANGE: the CHF; http is cleartext HTTP/2 (h2c)
   nrf:
     protocol: sbi
     sbi:

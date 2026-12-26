@@ -33,7 +33,7 @@ These are what `rk init env` writes, which has more of them.
 | `gnb-gtpu.yaml` | an SMF on N4 and a gNB on N3 | the suite `upf_dut`: a UPF with traffic | a real UPF |
 | `ue-sip.yaml` | IMS UEs | the `ue_*` flows of `ims/`, SIP fuzzing | `scscf-sip.yaml` |
 | `scscf-sip.yaml` | an S-CSCF | the `scscf_*` flows of `ims/` | `ue-sip.yaml` |
-| `ausf-sbi.yaml`, `bsf-sbi.yaml`, `nrf-sbi.yaml`, `nssf-sbi.yaml`, `pcf-sbi.yaml`, `smf-sbi.yaml`, `udm-sbi.yaml`, `udr-sbi.yaml` | a consumer of that NF | the flows with that `nf:` and `protocol: sbi` | |
+| `ausf-sbi.yaml`, `bsf-sbi.yaml`, `chf-sbi.yaml`, `nrf-sbi.yaml`, `nssf-sbi.yaml`, `pcf-sbi.yaml`, `smf-sbi.yaml`, `udm-sbi.yaml`, `udr-sbi.yaml` | a consumer of that NF | the flows with that `nf:` and `protocol: sbi` | |
 | `ausf-sbi-server.yaml`, `udm-sbi-server.yaml` | an AUSF, a UDM | the `*_server` flows of `sbi/` | `peers-sbi.yaml` |
 | `external-rest.yaml` | an HTTP client | `rest/scp_admin_client.yaml` | `external-rest-server.yaml` |
 | `external-rest-server.yaml` | an HTTP server | the `*_receiver` flows of `namf/`, `nrf/` and `pcf/` | `external-rest.yaml` |
@@ -42,7 +42,7 @@ These are what `rk init env` writes, which has more of them.
 
 | File | `rk` is | For |
 |---|---|---|
-| `core-sbi.yaml` | a consumer of eight NFs | the suites `ausf-*`, `bsf-*`, `nssf-*`, `nudr-*`, `pcf-*`, `signature-*` and `udm-*` |
+| `core-sbi.yaml` | a consumer of nine NFs | the suites `ausf-*`, `bsf-*`, `chf-*`, `nssf-*`, `nudr-*`, `pcf-*`, `signature-*` and `udm-*` |
 | `smf-sbi-pfcp.yaml` | a consumer of an SMF, and an SMF on N4 | the suites `smf-*` |
 | `nrf-rest.yaml` | a client of an NRF | `nrf/` and its suites |
 | `metrics-rest.yaml` | a Prometheus client, and an SMF on N4 | the `upf_metrics_*` flows of `rest/`, the suite `upf_metrics` |
