@@ -34,7 +34,8 @@ These are what `rk init env` writes, which has more of them.
 | `ue-sip.yaml` | IMS UEs | the `ue_*` flows of `ims/`, SIP fuzzing | `scscf-sip.yaml` |
 | `scscf-sip.yaml` | an S-CSCF | the `scscf_*` flows of `ims/` | `ue-sip.yaml` |
 | `ausf-sbi.yaml`, `bsf-sbi.yaml`, `chf-sbi.yaml`, `nrf-sbi.yaml`, `nssf-sbi.yaml`, `pcf-sbi.yaml`, `smf-sbi.yaml`, `udm-sbi.yaml`, `udr-sbi.yaml` | a consumer of that NF | the flows with that `nf:` and `protocol: sbi` | |
-| `ausf-sbi-server.yaml`, `udm-sbi-server.yaml` | an AUSF, a UDM | the `*_server` flows of `sbi/` | `peers-sbi.yaml` |
+| `ausf-sbi-server.yaml`, `udm-sbi-server.yaml` | an AUSF, a UDM | the `*_server` flows of `sbi/` | `two-amfs-ngap.yaml` | two gNBs, each on its own AMF | the suite `gnb-inter-amf` |
+| `peers-sbi.yaml` |
 | `external-rest.yaml` | an HTTP client | `rest/scp_admin_client.yaml` | `external-rest-server.yaml` |
 | `external-rest-server.yaml` | an HTTP server | the `*_receiver` flows of `namf/`, `nrf/` and `pcf/` | `external-rest.yaml` |
 
