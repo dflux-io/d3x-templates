@@ -220,7 +220,12 @@ final_checks:
     op: greater_or_equal
     value: 1
     value_metric: flows_started
-  - name: no assertion failed
+  - name: at least fourteen declared checks ran for each UE
+    metric: checks_total
+    op: greater_or_equal
+    value: 14
+    value_metric: flows_started
+  - name: and none of them failed
     metric: checks_failed
     op: equals
     value: 0
