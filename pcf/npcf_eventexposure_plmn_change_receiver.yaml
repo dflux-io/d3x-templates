@@ -1,0 +1,57 @@
+# The subscriber's half of a PLMN change: a REST listener at
+# http://127.0.0.1:39998/pcf-event-notify that takes the POST to its /notify,
+# checks it and answers 204 (TS 29.523 clause 4.2.4).
+#
+# npcf_eventexposure_plmn_change_trigger causes the notification. Start this
+# flow first.
+kind: flow
+name: npcf_eventexposure_plmn_change_receiver
+description: "Receive the PCF's PLMN_CH report with the UE and its new PLMN (TS 29.523)"
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: npcf_eventexposure_plmn_change_trigger
+
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 30s
+      target: failed
+    transitions:
+      - event: rest.POST./pcf-event-notify/notify
+        target: completed
+        actions:
+          - type: check
+            field: rest.body.notifId
+            op: equals
+            expected: "rk-1"
+          - type: check
+            field: rest.body.eventNotifs.0.event
+            op: equals
+            expected: "PLMN_CH"
+          - type: check
+            field: rest.body.eventNotifs.0.supi
+            op: equals
+            expected: "imsi-001010000000003"
+          - type: check
+            field: rest.body.eventNotifs.0.plmnId.mnc
+            op: equals
+            expected: "02"
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {"status": 204}
+
+final_checks:
+  - name: the notification arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 4

@@ -69,7 +69,7 @@ rk describe -flow registration -templates ./d3x-templates      # one flow
 | `udm/` | Nudm SDM / UECM / UEAU |
 | `smf/` | Nsmf PDU session; N4/PFCP with Runik as the SMF — association, session lifecycle, the SMF's answers to a UPF's reports, and the UPF-under-test flows (SMF on N4 + gNB on N3) |
 | `upf/` | N4/PFCP with Runik as the UPF — responders, UPF-initiated association, node and session reports |
-| `pcf/` | Npcf SM/UE/AM policy, policy authorization |
+| `pcf/` | Npcf SM/UE/AM policy, policy authorization, event exposure, background data transfer |
 | `nssf/` | Nnssf NS Selection / NSSAI availability |
 | `bsf/` | Nbsf management |
 | `chf/` | Nchf converged charging: sessions, quota and final units, notifications |

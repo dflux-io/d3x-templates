@@ -1,0 +1,24 @@
+# Npcf_BDTPolicyControl of a PCF (TS 29.554) with rk as the application service
+# provider: a background data transfer policy asked for, selected and read, and what
+# the PCF refuses. It needs a PCF at the peer pcf and no subscriber.
+#
+# Every step must pass.
+kind: suite
+name: pcf-bdt
+description: "Npcf_BDTPolicyControl: a transfer policy asked for, selected and read, and refusals (TS 29.554)."
+steps:
+  - name: bdtpolicy_lifecycle
+    flow: npcf_bdtpolicy_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: bdtpolicy_invalid_400
+    flow: npcf_bdtpolicy_invalid_400
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: bdtpolicy_unknown_404
+    flow: npcf_bdtpolicy_unknown_404
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
