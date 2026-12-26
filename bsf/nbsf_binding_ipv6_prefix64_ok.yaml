@@ -1,0 +1,95 @@
+# Nbsf_Management: an AF knows the UE's full IPv6 address, the PCF bound its /64.
+# Discovery by the /128 finds the binding, and an address of the next /64 does
+# not (204). TS 29.521 clause 4.2.4.2.
+kind: flow
+name: nbsf_binding_ipv6_prefix64_ok
+description: POST ipv6Prefix /64 (201) -> GET ?ipv6Prefix=<address>/128 (200) -> GET an address of the next /64 (204) -> DELETE (204)
+category: functional
+type: client
+protocol: sbi
+nf: bsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_1_post
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "body": {
+                  "dnn": "internet",
+                  "snssai": {"sst": 1, "sd": "000001"},
+                  "pcfFqdn": "pcf.lab",
+                  "ipv6Prefix": "2001:db8:b5f:1::/64",
+                  "supi": "imsi-001010000000101"
+                }
+              }
+
+  wait_1_post:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_2_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: loc }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "query": {"ipv6Prefix": "2001:db8:b5f:1::a5/128"}
+              }
+
+  wait_2_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_3_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.pcfFqdn, op: equals, expected: "pcf.lab" }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "query": {"ipv6Prefix": "2001:db8:b5f:2::a5/128"}
+              }
+
+  wait_3_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_4_delete
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "{{ue.Params.loc}}"
+              }
+
+  wait_4_delete:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }

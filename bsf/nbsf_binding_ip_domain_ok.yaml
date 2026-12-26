@@ -1,0 +1,137 @@
+# Nbsf_Management: the same private IPv4 address is in use in two IP domains.
+# ipDomain tells the two sessions apart. TS 29.521 clause 4.2.4.2.
+kind: flow
+name: nbsf_binding_ip_domain_ok
+description: 2x POST one ipv4Addr in two ipDomains (201) -> GET with each ipDomain finds its own PCF (200) -> 2x DELETE (204)
+category: functional
+type: client
+protocol: sbi
+nf: bsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_1_post
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "body": {
+                  "dnn": "internet",
+                  "snssai": {"sst": 1, "sd": "000001"},
+                  "pcfFqdn": "pcf-a.lab",
+                  "ipv4Addr": "203.0.113.105",
+                  "ipDomain": "corp-a",
+                  "supi": "imsi-001010000000105"
+                }
+              }
+
+  wait_1_post:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_2_post
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: loc_a }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "body": {
+                  "dnn": "internet",
+                  "snssai": {"sst": 1, "sd": "000001"},
+                  "pcfFqdn": "pcf-b.lab",
+                  "ipv4Addr": "203.0.113.105",
+                  "ipDomain": "corp-b",
+                  "supi": "imsi-001010000000115"
+                }
+              }
+
+  wait_2_post:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_3_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: loc_b }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "query": {"ipv4Addr": "203.0.113.105", "ipDomain": "corp-a"}
+              }
+
+  wait_3_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_4_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.pcfFqdn, op: equals, expected: "pcf-a.lab" }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "query": {"ipv4Addr": "203.0.113.105", "ipDomain": "corp-b"}
+              }
+
+  wait_4_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_5_delete
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.pcfFqdn, op: equals, expected: "pcf-b.lab" }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "{{ue.Params.loc_a}}"
+              }
+
+  wait_5_delete:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_6_delete
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "{{ue.Params.loc_b}}"
+              }
+
+  wait_6_delete:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }

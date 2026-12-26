@@ -1,12 +1,12 @@
-# Nbsf_Management — register two bindings for the same SUPI, then discover by
-# supi → 400 ProblemDetails with cause MULTIPLE_BINDING_INFO_FOUND. TS 29.521
-# §5.3.3.3.3 (GET /pcfBindings matching more than one binding). Cleanup DELETEs
-# both bindings so reruns against a persistent BSF don't accumulate state.
-# Uses test-range values (RFC 5737 203.0.113.91/.92, supi …091) disjoint from
-# every other flow.
+# Nbsf_Management: one UE address bound in two DNNs, then a discovery by the
+# address alone -> 400 ProblemDetails with cause MULTIPLE_BINDING_INFO_FOUND.
+# TS 29.521 clause 4.2.4.2 (a query that matches more than one binding).
+# The DELETEs of both bindings let a rerun against a persistent BSF start
+# clean. The values are test-range ones (RFC 5737 203.0.113.91, supi ...091)
+# that no other flow uses.
 kind: flow
 name: nbsf_binding_multi_match_400
-description: 2x POST /pcfBindings (201) -> GET ?supi (400 MULTIPLE_BINDING_INFO_FOUND) -> 2x DELETE (204)
+description: 2x POST one ipv4Addr in two DNNs (201) -> GET ?ipv4Addr (400 MULTIPLE_BINDING_INFO_FOUND) -> 2x DELETE (204)
 category: functional
 type: client
 protocol: sbi
@@ -63,9 +63,9 @@ states:
                 "path": "/nbsf-management/v1/pcfBindings",
                 "body": {
                   "supi": "imsi-001010000000091",
-                  "dnn": "internet",
+                  "dnn": "ims",
                   "snssai": {"sst": 1, "sd": "000001"},
-                  "ipv4Addr": "203.0.113.92",
+                  "ipv4Addr": "203.0.113.91",
                   "pcfFqdn": "pcf.lab"
                 }
               }
@@ -92,7 +92,7 @@ states:
               {
                 "method": "GET",
                 "path": "/nbsf-management/v1/pcfBindings",
-                "query": {"supi": "imsi-001010000000091"}
+                "query": {"ipv4Addr": "203.0.113.91"}
               }
 
   wait_discover:
