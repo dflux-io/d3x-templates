@@ -8,11 +8,9 @@
 # Catches a broken filter implementation (returns wrong nfType),
 # missing limit bounds checking, and silent truncation at the cap.
 #
-# Note: the NRF list endpoint defaults to a 3gppHal UriList (see
-# nfm_list_hal.yaml). This flow asserts on full-profile content
-# (fqdn substrings), so every GET here sends `Accept: application/json` to
-# opt into the plain profile-array representation. We check substring
-# presence on the serialized body rather than array arithmetic.
+# The answer is a UriList (TS 29.510 table 6.1.6.2.25-1): the URI of each
+# instance, not its profile. This flow looks for the URIs it registered in the
+# serialized body.
 
 kind: flow
 name: nrf_nfm_list_filtered
@@ -186,7 +184,7 @@ states:
               {
                 "method": "GET",
                 "url": "/nnrf-nfm/v1/nf-instances",
-                "headers": {"Accept": "application/json"},
+                "headers": {"Accept": "application/3gppHal+json"},
                 "query": {"nf-type": "SMF"}
               }
 
@@ -199,28 +197,28 @@ states:
             field: rest.status
             op: equals
             expected: 200
-          # SMF filter: each SMF's fqdn must be present
+          # SMF filter: the URI of each SMF must be present
           - type: check
             field: rest.body
             op: contains
-            expected: "smf-a-list-test.local"
+            expected: "/nnrf-nfm/v1/nf-instances/{{ue.Params.smfA}}"
           - type: check
             field: rest.body
             op: contains
-            expected: "smf-b-list-test.local"
+            expected: "/nnrf-nfm/v1/nf-instances/{{ue.Params.smfB}}"
           - type: check
             field: rest.body
             op: contains
-            expected: "smf-c-list-test.local"
-          # UDM fqdns must NOT be present (filter is doing its job)
+            expected: "/nnrf-nfm/v1/nf-instances/{{ue.Params.smfC}}"
+          # The URI of a UDM must NOT be present (filter is doing its job)
           - type: check
             field: rest.body
             op: not_contains
-            expected: "udm-a-list-test.local"
+            expected: "/nnrf-nfm/v1/nf-instances/{{ue.Params.udmA}}"
           - type: check
             field: rest.body
             op: not_contains
-            expected: "udm-b-list-test.local"
+            expected: "/nnrf-nfm/v1/nf-instances/{{ue.Params.udmB}}"
           - type: send
             message: ListLimit1
             peer: nrf-peer
@@ -228,7 +226,7 @@ states:
               {
                 "method": "GET",
                 "url": "/nnrf-nfm/v1/nf-instances",
-                "headers": {"Accept": "application/json"},
+                "headers": {"Accept": "application/3gppHal+json"},
                 "query": {"limit": "1"}
               }
 
@@ -248,7 +246,7 @@ states:
               {
                 "method": "GET",
                 "url": "/nnrf-nfm/v1/nf-instances",
-                "headers": {"Accept": "application/json"},
+                "headers": {"Accept": "application/3gppHal+json"},
                 "query": {"limit": "1000"}
               }
 
@@ -268,7 +266,7 @@ states:
               {
                 "method": "GET",
                 "url": "/nnrf-nfm/v1/nf-instances",
-                "headers": {"Accept": "application/json"},
+                "headers": {"Accept": "application/3gppHal+json"},
                 "query": {"limit": "1001"}
               }
 

@@ -122,6 +122,7 @@ states:
           # network has data to send.
           - { type: send, message: ServiceRequest, params: { service_type: 3 } }
 
+  # The AMF may have given the UE another AMF UE NGAP ID for this connection.
   # The session comes back in the INITIAL CONTEXT SETUP REQUEST of the accept, or
   # in a PDU SESSION RESOURCE SETUP REQUEST of its own, before or after it.
   wait_service_answer:
@@ -130,12 +131,14 @@ states:
       - event: InitialContextSetupRequest.ServiceAccept
         target: wait_own_setup
         actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
           - { type: send, message: InitialContextSetupResponse }
       - event: NASDownlinkTransport.ServiceAccept
         target: wait_session_setup
       - event: PDUSessionResourceSetupRequest
         target: wait_service_accept
         actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - type: send
@@ -160,6 +163,7 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: uplane_after_paging
         actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - type: send
@@ -174,6 +178,7 @@ states:
       - event: PDUSessionResourceSetupRequest
         target: uplane_after_paging
         actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
           - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
           - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
           - type: send
