@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 688,
-    "suites": 57
+    "flows": 702,
+    "suites": 58
   },
   "matched": {
-    "flows": 688,
-    "suites": 57
+    "flows": 702,
+    "suites": 58
   },
   "counts": {
     "protocol": {
       "diameter": 31,
       "ngap": 229,
       "pfcp": 87,
-      "rest": 92,
-      "sbi": 241,
+      "rest": 93,
+      "sbi": 254,
       "sip": 12
     },
     "nf": {
@@ -25,7 +25,7 @@
       "ausf": 31,
       "bsf": 19,
       "chf": 20,
-      "external": 92,
+      "external": 93,
       "gnb": 220,
       "hss": 5,
       "mme": 17,
@@ -37,25 +37,25 @@
       "pcrf": 2,
       "pgw": 5,
       "scscf": 5,
-      "smf": 86,
+      "smf": 98,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
       "udm": 62,
-      "udr": 6,
+      "udr": 7,
       "udsf": 1,
       "ue": 7,
       "upf": 31
     },
     "type": {
-      "client": 620,
-      "server": 68
+      "client": 633,
+      "server": 69
     },
     "category": {
-      "functional": 388,
+      "functional": 395,
       "lifecycle": 3,
       "load": 10,
-      "negative": 198,
+      "negative": 205,
       "robustness": 16,
       "stability": 10
     },
@@ -74,30 +74,30 @@
       "$uuid": 47,
       "action_nf": 1,
       "action_protocol": 4,
-      "any_state_transitions": 327,
+      "any_state_transitions": 340,
       "binding": 5,
-      "check": 650,
+      "check": 664,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 56,
-      "extract": 208,
-      "final_checks": 428,
+      "extract": 216,
+      "final_checks": 442,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 526,
+      "message_body": 540,
       "nfs": 4,
       "ngap_handover_swap": 6,
       "ngap_realloc": 41,
-      "on_timeout": 610,
+      "on_timeout": 624,
       "parallel_send": 2,
       "params": 171,
-      "peer": 351,
-      "peer_flow": 157,
-      "send": 686,
-      "template": 253,
+      "peer": 364,
+      "peer_flow": 159,
+      "send": 700,
+      "template": 261,
       "unsupported_states": 3,
       "uplane_start": 14
     }
@@ -18467,6 +18467,38 @@
       ]
     },
     {
+      "name": "nudr_subscriber_two_dnns",
+      "file": "nudr/nudr_subscriber_two_dnns.yaml",
+      "description": "Write a subscriber's session management and policy data with the DNNs internet and ims, and read them back (TS 29.505, TS 29.519)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udr",
+      "nfs": [
+        "udr"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "fuzz_pcf_smpolicy_create",
       "file": "pcf/fuzz_pcf_smpolicy_create.yaml",
       "description": "Wire-level fuzz of the Npcf_SMPolicyControl create request body against a live PCF",
@@ -20053,7 +20085,42 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_dnn_without_upf",
+      "file": "smf/nsmf_create_smcontext_dnn_without_upf.yaml",
+      "description": "With the UPF of ims gone, a session on ims is refused and one on internet is set up (TS 23.501 clause 6.3.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
       ]
     },
     {
@@ -20086,6 +20153,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20151,7 +20219,43 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_malformed_n1",
+      "file": "smf/nsmf_create_smcontext_malformed_n1.yaml",
+      "description": "CreateSMContext whose N1 part is garbage, truncated or another message is refused with a 4xx (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "smf-sbi"
       ]
     },
     {
@@ -20184,7 +20288,45 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_n1",
+      "file": "smf/nsmf_create_smcontext_n1.yaml",
+      "description": "CreateSMContext as multipart/related with a PDU Session Establishment Request, then release (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
       ]
     },
     {
@@ -20253,6 +20395,40 @@
       ]
     },
     {
+      "name": "smf_nsmf_create_smcontext_two_dnns",
+      "file": "smf/nsmf_create_smcontext_two_dnns.yaml",
+      "description": "One session on internet and one on ims, each with an address of its own UPF (TS 23.501 clause 6.3.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
       "name": "smf_nsmf_create_smcontext_unauthorized_token",
       "file": "smf/nsmf_create_smcontext_unauthorized_token.yaml",
       "description": "AMF CreateSMContext with forged OAuth2 token — expect 401/403/4xx rejection",
@@ -20316,6 +20492,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20349,6 +20526,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20382,7 +20560,290 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_upf_fails",
+      "file": "smf/nsmf_create_smcontext_upf_fails.yaml",
+      "description": "The SM context of a session that the UPF refuses, or does not answer, is gone 5 seconds later (TS 23.502 clause 4.3.2.2.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_invalid",
+      "file": "smf/nsmf_event_exposure_invalid.yaml",
+      "description": "Event subscriptions without events, without an address, expired or malformed get 400, an unknown one 404 (TS 29.508)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_lifecycle",
+      "file": "smf/nsmf_event_exposure_lifecycle.yaml",
+      "description": "Subscribe to SMF events, read, replace and delete the subscription, and find it gone (TS 29.508)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_notify_receiver",
+      "file": "smf/nsmf_event_exposure_notify_receiver.yaml",
+      "description": "Receive the SMF's notification of a released PDU session and check it (TS 29.508)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_nsmf_event_exposure_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./smf-event-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_notify_trigger",
+      "file": "smf/nsmf_event_exposure_notify_trigger.yaml",
+      "description": "Subscribe to PDU session releases, then set up and release a session, so that the SMF notifies (TS 29.508)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_nsmf_event_exposure_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_hsmf_pdusession_lifecycle",
+      "file": "smf/nsmf_hsmf_pdusession_lifecycle.yaml",
+      "description": "A V-SMF creates, updates, retrieves and releases a home routed PDU session at the H-SMF (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_hsmf_pdusession_rejected",
+      "file": "smf/nsmf_hsmf_pdusession_rejected.yaml",
+      "description": "Home routed creates without a SUPI, malformed or for an unknown DNN, and requests for an unknown PDU session, are refused (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_oauth2_required",
+      "file": "smf/nsmf_oauth2_required.yaml",
+      "description": "Requests to Nsmf_PDUSession and Nsmf_EventExposure without a valid access token get 401 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
@@ -20453,7 +20914,8 @@
         "template"
       ],
       "suites": [
-        "smf-compliance"
+        "smf-compliance",
+        "smf-sbi"
       ]
     },
     {
@@ -20486,6 +20948,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20519,6 +20982,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20553,7 +21017,8 @@
         "template"
       ],
       "suites": [
-        "smf-compliance"
+        "smf-compliance",
+        "smf-sbi"
       ]
     },
     {
@@ -20586,6 +21051,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20622,6 +21088,7 @@
       "suites": [
         "pentest-sbi",
         "signature-attack",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -20757,7 +21224,45 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_update_smcontext_malformed_n1_n2",
+      "file": "smf/nsmf_update_smcontext_malformed_n1_n2.yaml",
+      "description": "UpdateSMContext with malformed N2 parts gets a 4xx, a malformed N1 part does no harm, and the session goes on (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
       ]
     },
     {
@@ -20858,7 +21363,8 @@
         "template"
       ],
       "suites": [
-        "smf-compliance"
+        "smf-compliance",
+        "smf-sbi"
       ]
     },
     {
@@ -20993,6 +21499,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -28949,6 +29456,139 @@
         "smf_pfcp_session_delete",
         "smf_pfcp_session_establish",
         "smf_pfcp_session_modify"
+      ]
+    },
+    {
+      "name": "smf-sbi",
+      "file": "suites/smf_sbi.yaml",
+      "description": "Nsmf_PDUSession for an AMF and for a V-SMF, Nsmf_EventExposure, and malformed N1 and N2 of a single SMF (TS 29.502, TS 29.508)",
+      "steps": [
+        {
+          "name": "event_exposure_lifecycle",
+          "flow": "smf_nsmf_event_exposure_lifecycle"
+        },
+        {
+          "name": "event_exposure_invalid",
+          "flow": "smf_nsmf_event_exposure_invalid"
+        },
+        {
+          "name": "event_notification",
+          "flow": "smf_nsmf_event_exposure_notify_trigger",
+          "background_flows": [
+            "smf_nsmf_event_exposure_notify_receiver"
+          ]
+        },
+        {
+          "name": "hsmf_lifecycle",
+          "flow": "smf_nsmf_hsmf_pdusession_lifecycle"
+        },
+        {
+          "name": "hsmf_rejected",
+          "flow": "smf_nsmf_hsmf_pdusession_rejected"
+        },
+        {
+          "name": "create_n1",
+          "flow": "smf_nsmf_create_smcontext_n1"
+        },
+        {
+          "name": "create_malformed_n1",
+          "flow": "smf_nsmf_create_smcontext_malformed_n1"
+        },
+        {
+          "name": "update_n2_info",
+          "flow": "smf_nsmf_update_smcontext_n2_info_happy"
+        },
+        {
+          "name": "update_malformed_n1_n2",
+          "flow": "smf_nsmf_update_smcontext_malformed_n1_n2"
+        },
+        {
+          "name": "retrieve",
+          "flow": "smf_nsmf_retrieve_smcontext_happy"
+        },
+        {
+          "name": "release",
+          "flow": "smf_nsmf_release_smcontext_happy"
+        },
+        {
+          "name": "create_malformed_json",
+          "flow": "smf_nsmf_create_smcontext_malformed_json"
+        },
+        {
+          "name": "create_missing_mandatory_ie",
+          "flow": "smf_nsmf_create_smcontext_missing_mandatory_ie"
+        },
+        {
+          "name": "create_unknown_dnn",
+          "flow": "smf_nsmf_create_smcontext_unknown_dnn"
+        },
+        {
+          "name": "create_bad_snssai",
+          "flow": "smf_nsmf_create_smcontext_bad_snssai"
+        },
+        {
+          "name": "create_unsupported_request_type",
+          "flow": "smf_nsmf_create_smcontext_unsupported_request_type"
+        },
+        {
+          "name": "create_unsupported_media_type",
+          "flow": "smf_nsmf_create_smcontext_unsupported_media_type"
+        },
+        {
+          "name": "oversized_payload",
+          "flow": "smf_nsmf_smcontext_oversized_payload"
+        },
+        {
+          "name": "create_duplicate_pdu_session_id",
+          "flow": "smf_nsmf_create_smcontext_duplicate_pdu_session_id"
+        },
+        {
+          "name": "update_unknown_ref",
+          "flow": "smf_nsmf_update_smcontext_unknown_ref"
+        },
+        {
+          "name": "update_malformed_json",
+          "flow": "smf_nsmf_update_smcontext_malformed_json"
+        },
+        {
+          "name": "release_unknown_ref",
+          "flow": "smf_nsmf_release_smcontext_unknown_ref"
+        },
+        {
+          "name": "release_malformed",
+          "flow": "smf_nsmf_release_smcontext_malformed"
+        },
+        {
+          "name": "retrieve_unknown_ref",
+          "flow": "smf_nsmf_retrieve_smcontext_unknown_ref"
+        }
+      ],
+      "flows": [
+        "smf_nsmf_create_smcontext_bad_snssai",
+        "smf_nsmf_create_smcontext_duplicate_pdu_session_id",
+        "smf_nsmf_create_smcontext_malformed_json",
+        "smf_nsmf_create_smcontext_malformed_n1",
+        "smf_nsmf_create_smcontext_missing_mandatory_ie",
+        "smf_nsmf_create_smcontext_n1",
+        "smf_nsmf_create_smcontext_unknown_dnn",
+        "smf_nsmf_create_smcontext_unsupported_media_type",
+        "smf_nsmf_create_smcontext_unsupported_request_type",
+        "smf_nsmf_event_exposure_invalid",
+        "smf_nsmf_event_exposure_lifecycle",
+        "smf_nsmf_event_exposure_notify_receiver",
+        "smf_nsmf_event_exposure_notify_trigger",
+        "smf_nsmf_hsmf_pdusession_lifecycle",
+        "smf_nsmf_hsmf_pdusession_rejected",
+        "smf_nsmf_release_smcontext_happy",
+        "smf_nsmf_release_smcontext_malformed",
+        "smf_nsmf_release_smcontext_unknown_ref",
+        "smf_nsmf_retrieve_smcontext_happy",
+        "smf_nsmf_retrieve_smcontext_unknown_ref",
+        "smf_nsmf_smcontext_oversized_payload",
+        "smf_nsmf_update_smcontext_malformed_json",
+        "smf_nsmf_update_smcontext_malformed_n1_n2",
+        "smf_nsmf_update_smcontext_n2_info_happy",
+        "smf_nsmf_update_smcontext_unknown_ref"
       ]
     },
     {

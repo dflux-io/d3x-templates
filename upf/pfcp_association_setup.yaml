@@ -5,7 +5,7 @@
 # Setup Request with its Node ID, Recovery Time Stamp and UP Function Features,
 # and the SMF answers with its own Node ID and Cause "Request accepted".
 #
-# UP Function Features 0x11010000 (octets 5-8 of the IE, big-endian): BUCP
+# UP Function Features flags 273 (octet 5 of the IE is the low byte): BUCP
 # (downlink buffering in the UP function), FTUP (F-TEID allocation in the UP
 # function) and EMPU (end markers) — the set a UPF needs for the session flows
 # in this directory.
@@ -35,7 +35,7 @@ states:
           - type: send
             message: PFCPAssociationSetupRequest
             message_body: |
-              { "up_function_features": {"flags": 285278208} }
+              { "up_function_features": {"flags": 273} }
 
   wait_assoc:
     on_timeout:
