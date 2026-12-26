@@ -91,3 +91,13 @@ states:
 any_state_transitions:
   - event: Error
     target: failed
+
+final_checks:
+  - name: UEs ended registered and idle
+    metric: final_state_counts.registered_idle
+    op: greater_or_equal
+    value: 1
+  - name: the checks of a whole registration were made
+    metric: checks_total
+    op: greater_or_equal
+    value: 3

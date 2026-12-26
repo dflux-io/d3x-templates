@@ -5,17 +5,18 @@
 #   3. AN release to CM-IDLE
 #   4. SERVICE REQUEST with uplink data pending: the session is reactivated
 #   5. AN release to CM-IDLE
-#   6. Namf_MT EnableUEReachability: the AMF pages the UE, the UE answers
+#   6. Namf_Communication N1N2MessageTransfer: the AMF pages the UE, the UE answers
+#      and gets the message
 #   7. DEREGISTRATION
 #
 # Each start is one UE and seven procedures, so 10 starts/s is 10 registrations,
 # 10 handovers and 20 service requests a second. The latency in the report is
-# that of the whole cycle, 2 s of idle time included: take the latency of one
+# that of the whole cycle, 2.2 s of idle time included: take the latency of one
 # procedure from the AMF's own metrics.
 #
 # The environment needs two gNBs or more on one AMF, each with
 # auto_reply.handover_request, and an NF of role nef whose transport is the
-# AMF's SBI (with oauth2 when the AMF asks for tokens, scope namf-mt):
+# AMF's SBI (with oauth2 when the AMF asks for tokens, scope namf-comm):
 #
 #   nfs:
 #     - { name: GNB01, role: gnb, transport: n2, gnb: { auto_reply: { handover_request: true }, ... } }
@@ -176,10 +177,12 @@ states:
         actions:
           - { type: send, message: UEContextReleaseComplete }
 
+  # The payload, "churn", is no LPP message: the AMF and the gNB do not look into it. The multipart body is the one of
+  # TS 29.518 clause 6.1.6.2.18: the JSON names its N1 part by Content-Id.
   idle_before_paging:
     on_timeout:
       duration: 1s
-      target: wait_paging
+      target: wait_transfer_answer
       actions:
         - type: send
           protocol: sbi
@@ -187,74 +190,53 @@ states:
           peer: nef
           message_body: |
             {
-              "method": "PUT",
-              "path": "/namf-mt/v1/ue-contexts/{{ue.Supi}}/ue-reachind",
-              "body": { "reachability": "REACHABLE" }
+              "method": "POST",
+              "path": "/namf-comm/v1/ue-contexts/{{ue.Supi}}/n1-n2-messages",
+              "headers": { "Content-Type": "multipart/related; boundary=churn" },
+              "raw_body": "--churn\r\nContent-Type: application/json\r\n\r\n{\"n1MessageContainer\":{\"n1MessageClass\":\"LPP\",\"n1MessageContent\":{\"contentId\":\"n1\"}}}\r\n--churn\r\nContent-Type: application/vnd.3gpp.5gnas\r\nContent-Id: n1\r\n\r\nchurn\r\n--churn--\r\n"
             }
 
-  # rk offers a PAGING to every UE of the gNB, and a flow cannot tell whose it
-  # is: a UE answers the first page that comes while it waits, which under load
-  # is often another UE's. The AMF still pages every UE and counts its answer.
-  # Two things follow: the time from page to answer is not to be measured here,
-  # and rk's own work grows with the square of the rate.
-  wait_paging:
-    on_timeout: { duration: 30s, target: failed }
+  # 202 is ATTEMPTING_TO_REACH_UE: the AMF holds the message and pages the UE.
+  wait_transfer_answer:
+    on_timeout: { duration: 20s, target: failed }
     transitions:
-      - event: Paging
-        target: wait_paged_accept
-        actions:
-          - { type: check, field: ue_paging_identity.five_g_s_tmsi, op: ie_present }
-          - { type: ngap_realloc }
-          - { type: send, message: ServiceRequest, params: { service_type: 3 } }
-      # An answer before the page is a refusal.
       - event: sbi.SBI_Request_Answer
-        target: failed
+        target: paged
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 202 }
 
-  # The AMF answers the consumer when the UE is reachable, just before or just
-  # after its SERVICE ACCEPT.
+  # The page is not an event of this flow. rk offers a PAGING to every UE of the
+  # gNB, and a flow cannot tell whose it is: under load a UE that waited for one
+  # would answer another UE's. The 202 says that this UE is paged, so it answers
+  # after a moment; the message it then gets is the one it was paged for. How
+  # many pages were answered, and how fast, is in the AMF's own metrics.
+  paged:
+    on_timeout:
+      duration: 200ms
+      target: wait_paged_accept
+      actions:
+        - { type: ngap_realloc }
+        - { type: send, message: ServiceRequest, params: { service_type: 3 } }
+
   wait_paged_accept:
     on_timeout: { duration: 20s, target: failed }
     transitions:
       - event: InitialContextSetupRequest.ServiceAccept
-        target: wait_reachable
+        target: wait_message
         actions:
           - { type: send, message: InitialContextSetupResponse }
       - event: InitialContextSetupRequest
-        target: wait_reachable
+        target: wait_message
         actions:
           - { type: send, message: InitialContextSetupResponse }
-      - event: NASDownlinkTransport.ServiceAccept
-        target: wait_reachable
-      - event: sbi.SBI_Request_Answer
-        target: wait_paged_accept_only
-        actions:
-          - { type: check, field: sbi.status, op: equals, expected: 200 }
 
-  wait_paged_accept_only:
+  wait_message:
     on_timeout: { duration: 20s, target: failed }
     transitions:
-      - event: InitialContextSetupRequest.ServiceAccept
+      - event: NASDownlinkTransport.DLNASTransport.LPPContainer
         target: wait_dereg_accept
         actions:
-          - { type: send, message: InitialContextSetupResponse }
-          - { type: send, message: DeregistrationRequest }
-      - event: InitialContextSetupRequest
-        target: wait_dereg_accept
-        actions:
-          - { type: send, message: InitialContextSetupResponse }
-          - { type: send, message: DeregistrationRequest }
-      - event: NASDownlinkTransport.ServiceAccept
-        target: wait_dereg_accept
-        actions:
-          - { type: send, message: DeregistrationRequest }
-
-  wait_reachable:
-    on_timeout: { duration: 20s, target: failed }
-    transitions:
-      - event: sbi.SBI_Request_Answer
-        target: wait_dereg_accept
-        actions:
-          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: nas.payload_container, op: ie_present }
           - { type: send, message: DeregistrationRequest }
 
   wait_dereg_accept:
@@ -278,3 +260,19 @@ states:
 any_state_transitions:
   - event: Error
     target: failed
+
+# Floors only: a sweep goes on until the AMF stops keeping up, so some UEs of its
+# last step may fail. What failed is in the report of the step.
+final_checks:
+  - name: UEs went through the whole cycle
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1
+  - name: the checks of a whole cycle were made
+    metric: checks_total
+    op: greater_or_equal
+    value: 6
+  - name: the AMF paged
+    metric: msg_types.rx.ngap.NGAP_PAGING
+    op: greater_or_equal
+    value: 1

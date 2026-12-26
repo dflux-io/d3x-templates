@@ -83,7 +83,7 @@
       "event_and": 1,
       "event_or": 56,
       "extract": 219,
-      "final_checks": 448,
+      "final_checks": 450,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
@@ -5685,11 +5685,10 @@
         "InitialContextSetupRequest.ServiceAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.ConfigurationUpdateCommand",
+        "NASDownlinkTransport.DLNASTransport.LPPContainer",
         "NASDownlinkTransport.DeregistrationAccept",
         "NASDownlinkTransport.SecurityModeCommand",
-        "NASDownlinkTransport.ServiceAccept",
         "PDUSessionResourceSetupRequest",
-        "Paging",
         "Start",
         "UEContextReleaseCommand",
         "sbi.SBI_Request_Answer"
@@ -5699,6 +5698,7 @@
         "check",
         "ngap_realloc",
         "ngap_handover_swap",
+        "final_checks",
         "any_state_transitions",
         "on_timeout",
         "nfs",
@@ -5750,6 +5750,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "any_state_transitions",
         "on_timeout",
         "params"
