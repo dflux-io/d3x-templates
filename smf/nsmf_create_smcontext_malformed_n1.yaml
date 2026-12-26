@@ -1,0 +1,108 @@
+# Nsmf_PDUSession_CreateSMContext with an N1 message that is not one
+# (3GPP TS 29.502 clauses 5.2.2.2.1 and 6.1.7.3; TS 24.501 clause 7).
+#
+# Runik is the AMF. The multipart body is correct, but its N1 part is two octets that
+# no protocol starts with, then a PDU SESSION ESTABLISHMENT REQUEST without its last
+# octet, then another 5GSM message. Without the request the SMF does not know what the
+# UE asked for, so it must refuse each with a 4xx, and set up no session.
+kind: flow
+name: smf_nsmf_create_smcontext_malformed_n1
+description: "CreateSMContext whose N1 part is garbage, truncated or another message is refused with a 4xx (TS 29.502)"
+category: negative
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_garbage
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsic3VwaSI6Imltc2ktMDAxMDEwMDAwMDAwMDAxIiwicGR1U2Vzc2lvbklkIjoyNSwiZG5uIjoiaW50ZXJuZXQiLCJzTnNzYWkiOnsic3N0IjoxLCJzZCI6IjAwMDAwMSJ9LCJzZXJ2aW5nTmZJZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImd1YW1pIjp7InBsbW5JZCI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhbWZJZCI6IjAyMDA0MCJ9LCJzZXJ2aW5nTmV0d29yayI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhblR5cGUiOiIzR1BQX0FDQ0VTUyIsInJhdFR5cGUiOiJOUiIsInJlcXVlc3RUeXBlIjoiSU5JVElBTF9SRVFVRVNUIiwic21Db250ZXh0U3RhdHVzVXJpIjoiaHR0cDovLzEyNy4wLjAuMTo3Nzc3L25hbWYtY2FsbGJhY2svdjEvc21Db250ZXh0U3RhdHVzLzEiLCJuMVNtTXNnIjp7ImNvbnRlbnRJZCI6Im4xU21Nc2cifX0NCi0tYm91bmRhcnkNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vdm5kLjNncHAuNWduYXMNCkNvbnRlbnQtSWQ6IG4xU21Nc2cNCg0K//8NCi0tYm91bmRhcnktLQ0K"
+              }
+
+  wait_garbage:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_truncated
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsic3VwaSI6Imltc2ktMDAxMDEwMDAwMDAwMDAxIiwicGR1U2Vzc2lvbklkIjoyNSwiZG5uIjoiaW50ZXJuZXQiLCJzTnNzYWkiOnsic3N0IjoxLCJzZCI6IjAwMDAwMSJ9LCJzZXJ2aW5nTmZJZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImd1YW1pIjp7InBsbW5JZCI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhbWZJZCI6IjAyMDA0MCJ9LCJzZXJ2aW5nTmV0d29yayI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhblR5cGUiOiIzR1BQX0FDQ0VTUyIsInJhdFR5cGUiOiJOUiIsInJlcXVlc3RUeXBlIjoiSU5JVElBTF9SRVFVRVNUIiwic21Db250ZXh0U3RhdHVzVXJpIjoiaHR0cDovLzEyNy4wLjAuMTo3Nzc3L25hbWYtY2FsbGJhY2svdjEvc21Db250ZXh0U3RhdHVzLzEiLCJuMVNtTXNnIjp7ImNvbnRlbnRJZCI6Im4xU21Nc2cifX0NCi0tYm91bmRhcnkNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vdm5kLjNncHAuNWduYXMNCkNvbnRlbnQtSWQ6IG4xU21Nc2cNCg0KLhkBwf8NCi0tYm91bmRhcnktLQ0K"
+              }
+
+  wait_truncated:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_other_message
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsic3VwaSI6Imltc2ktMDAxMDEwMDAwMDAwMDAxIiwicGR1U2Vzc2lvbklkIjoyNSwiZG5uIjoiaW50ZXJuZXQiLCJzTnNzYWkiOnsic3N0IjoxLCJzZCI6IjAwMDAwMSJ9LCJzZXJ2aW5nTmZJZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImd1YW1pIjp7InBsbW5JZCI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhbWZJZCI6IjAyMDA0MCJ9LCJzZXJ2aW5nTmV0d29yayI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhblR5cGUiOiIzR1BQX0FDQ0VTUyIsInJhdFR5cGUiOiJOUiIsInJlcXVlc3RUeXBlIjoiSU5JVElBTF9SRVFVRVNUIiwic21Db250ZXh0U3RhdHVzVXJpIjoiaHR0cDovLzEyNy4wLjAuMTo3Nzc3L25hbWYtY2FsbGJhY2svdjEvc21Db250ZXh0U3RhdHVzLzEiLCJuMVNtTXNnIjp7ImNvbnRlbnRJZCI6Im4xU21Nc2cifX0NCi0tYm91bmRhcnkNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vdm5kLjNncHAuNWduYXMNCkNvbnRlbnQtSWQ6IG4xU21Nc2cNCg0KLhkB0Q0KLS1ib3VuZGFyeS0tDQo="
+              }
+
+  wait_other_message:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: rejected }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `rejected`
+    metric: final_state_counts.rejected
+    op: equals
+    value: 1
+  - name: all 6 checks ran
+    metric: checks_total
+    op: equals
+    value: 6
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,161 @@
+# Nsmf_EventExposure notification, the half that causes it
+# (3GPP TS 29.508 clauses 4.2.2 and 5.6.2.4).
+#
+# Runik subscribes to the release of a UE's PDU sessions with the notification
+# address http://127.0.0.1:39998/smf-event-notify, then sets up a session as the AMF
+# and releases it. smf_nsmf_event_exposure_notify_receiver takes the notification:
+# start it first.
+kind: flow
+name: smf_nsmf_event_exposure_notify_trigger
+description: "Subscribe to PDU session releases, then set up and release a session, so that the SMF notifies (TS 29.508)"
+category: functional
+type: client
+protocol: sbi
+nf: smf
+peer_flow: smf_nsmf_event_exposure_notify_receiver
+
+initial_state: idle
+final_states: [released, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_subscribe
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-event-exposure/v1/subscriptions",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "notifUri": "http://127.0.0.1:39998/smf-event-notify",
+                  "eventSubs": [
+                    {
+                      "event": "PDU_SES_REL"
+                    }
+                  ]
+                }
+              }
+
+  wait_subscribe:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_create
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: eeSub }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "pduSessionId": 21,
+                  "dnn": "internet",
+                  "sNssai": {
+                    "sst": 1,
+                    "sd": "000001"
+                  },
+                  "servingNfId": "00000000-0000-0000-0000-000000000001",
+                  "guami": {
+                    "plmnId": {
+                      "mcc": "001",
+                      "mnc": "01"
+                    },
+                    "amfId": "020040"
+                  },
+                  "servingNetwork": {
+                    "mcc": "001",
+                    "mnc": "01"
+                  },
+                  "anType": "3GPP_ACCESS",
+                  "ratType": "NR",
+                  "requestType": "INITIAL_REQUEST",
+                  "smContextStatusUri": "http://127.0.0.1:7777/namf-callback/v1/smContextStatus/1"
+                }
+              }
+
+  wait_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_release
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: smCtxRef }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/release",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "cause": "REL_DUE_TO_UE_REQUEST"
+                }
+              }
+
+  wait_release:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_unsubscribe
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "{{ue.Params.eeSub}}"
+              }
+
+  wait_unsubscribe:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: released }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `released`
+    metric: final_state_counts.released
+    op: equals
+    value: 1
+  - name: all 6 checks ran
+    metric: checks_total
+    op: equals
+    value: 6
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
