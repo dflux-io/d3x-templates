@@ -1,0 +1,102 @@
+# Registration through a closed access group the subscriber is in.
+#
+# SETUP. The subscriber the core holds must be a member of CAG 0000000A in the
+# serving PLMN, and allowed there through CAG cells only: in the access and
+# mobility subscription data (TS 29.503), cagData.cagInfos has for that PLMN
+# allowedCagList ["0000000a"] and cagOnlyIndicator true. It must not be a member
+# of CAG 0000000B. Run via suites/gnb_cag.yaml.
+
+kind: flow
+name: cag_registration_member
+description: "Registration through a CAG the subscriber is in; check the CAG information list and the Mobility Restriction List"
+detail: |
+  The cell broadcasts two CAGs, 0000000B and 0000000A, and the subscriber is a
+  member of the second. One match is enough (TS 23.501 clause 5.30.3): the core
+  accepts the registration. The REGISTRATION ACCEPT gives the UE its CAG
+  information list (TS 24.501 clause 5.5.1.2.4), and the Mobility Restriction
+  List of the INITIAL CONTEXT SETUP REQUEST gives the gNB the allowed CAGs
+  (TS 38.413 clause 9.3.1).
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states:
+  - registered
+  - refused
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          # The UE says it supports CAG (5GMM capability), and the gNB names the
+          # CAGs of its cell (TS 38.413 clause 9.2.5.1).
+          - type: send
+            message: InitialUEMessage
+            params: { cag: true }
+            message_body: |
+              { "npn_access_information": { "cell_cag_list": [11, 10] } }
+
+  wait_auth_request:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_registration_answer
+        actions:
+          - { type: check, field: ue.SecCtx, op: not_empty }
+          - { type: send, message: SecurityModeComplete }
+
+  wait_registration_answer:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: registered
+        actions:
+          # The CAG information list the UE is given: its one CAG, and that it may
+          # use this PLMN through CAG cells only.
+          - { type: check, field: nas.cag_information_list.entries.length, op: equals, expected: 1 }
+          - { type: check, field: nas.cag_information_list.entries.0.cag_only, op: equals, expected: true }
+          - { type: check, field: nas.cag_information_list.entries.0.cag_ids.length, op: equals, expected: 1 }
+          - { type: check, field: nas.cag_information_list.entries.0.cag_ids.0, op: equals, expected: 10 }
+          # The same for the gNB, which decides on the UE's mobility with it
+          # (TS 38.413 clause 9.3.1.184).
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.length, op: equals, expected: 1 }
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.0.pni_npn_restricted, op: equals, expected: true }
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.0.allowed_cag_list.length, op: equals, expected: 1 }
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.0.allowed_cag_list.0, op: equals, expected: 10 }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: RegistrationComplete }
+
+      - event: NASDownlinkTransport.RegistrationReject
+        target: refused
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `registered`
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+  - name: all 10 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 10
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0
