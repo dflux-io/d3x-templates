@@ -23,6 +23,8 @@ nfs:
   - { name: smf,  role: smf,  transport: smf }
   - { name: udm,  role: udm,  transport: udm }
   - { name: udr,  role: udr,  transport: udr }
+  # Where rk listens for an NF's notifications: the flows named *_receiver.
+  - { name: notify-listener, role: external, transport: rest-listen }
 
 transports:
   ausf:
@@ -60,3 +62,9 @@ transports:
 
 # For https, under each sbi: block, a CA file that verifies the NF's certificate:
 #   tls: { ca_file: ca.pem }
+  rest-listen:
+    protocol: rest
+    rest:
+      listen:
+        addr: "127.0.0.1"
+        port: 39998

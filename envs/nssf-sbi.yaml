@@ -17,6 +17,12 @@ nfs:
   - name: nssf
     role: nssf
     transport: sbi
+  # The address the NSSF notifies, for the flow
+  # nnssf_nssaiavailability_notify_receiver. The NSSF must reach it: on another
+  # host, change it here and in the flow that subscribes.
+  - name: notify-listener
+    role: external
+    transport: rest-listen
 
 transports:
   sbi:
@@ -25,3 +31,9 @@ transports:
       base_url: "http://127.0.0.1:8080"     # CHANGE: the NF's address; http is cleartext HTTP/2 (h2c)
       # For https, verify the NF's certificate with a CA file:
       #   tls: { ca_file: ca.pem }
+  rest-listen:
+    protocol: rest
+    rest:
+      listen:
+        addr: "127.0.0.1"
+        port: 39998

@@ -1,0 +1,50 @@
+# OAuth2 and ownership on the NSSF (TS 33.501 clause 13.4.1, TS 29.531): rk
+# registers NFs at a real NRF, gets their tokens there and calls the NSSF with
+# them, or without.
+#
+# What it needs:
+# - an NRF at the peer nrf that signs access tokens, and lets an NF register
+# without one;
+# - an NSSF at the peer nssf that requires tokens (every request without one is
+# a 401), trusts that NRF's key and has the slice 1-000001 in its plan.
+#
+# Every step must pass.
+kind: suite
+name: nssf-security
+description: "OAuth2 on both Nnssf services: 401 without a valid token, 403 for a wrong scope, a wrong NF type, and another AMF's report or subscription (TS 33.501, TS 29.531)."
+steps:
+  - name: no_token
+    flow: nnssf_oauth2_no_token
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: invalid_token
+    flow: nnssf_oauth2_invalid_token
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: registration_ok
+    flow: nnssf_oauth2_registration_ok
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: wrong_scope
+    flow: nnssf_oauth2_wrong_scope
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: foreign_report
+    flow: nnssf_oauth2_foreign_report
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: wrong_nf_type
+    flow: nnssf_oauth2_wrong_nf_type
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: foreign_subscription
+    flow: nnssf_oauth2_foreign_subscription
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false

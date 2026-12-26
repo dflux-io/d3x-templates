@@ -1,0 +1,65 @@
+# Nnssf_NSSAIAvailability notification, the subscriber's half: a REST listener
+# at http://127.0.0.1:39998 that takes the NSSF's POST and checks it (TS 29.531
+# clauses 5.3.2.5 and 6.2.5.2). The body is an NssfEventNotification: the ID of the
+# subscription, and the slices of its tracking area after the change.
+#
+# nnssf_nssaiavailability_notify_trigger causes the notification. Start this flow
+# first.
+#
+# The answer is 404 RESOURCE_CONTEXT_NOT_FOUND, by which a subscriber says that it
+# does not know the subscription any more (table 6.2.5.2.3.1-3): the NSSF deletes
+# it, so nothing is left behind.
+kind: flow
+name: nnssf_nssaiavailability_notify_receiver
+description: "Receive the NSSF's notification of changed slices in a tracking area and check it (TS 29.531)"
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: nnssf_nssaiavailability_notify_trigger
+
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: rest.POST./nssai-availability-notify
+        target: completed
+        actions:
+          - type: check
+            field: rest.body.subscriptionId
+            op: not_empty
+          - type: check
+            field: rest.body.authorizedNssaiAvailabilityData.0.tai.tac
+            op: equals
+            expected: "000069"
+          - type: check
+            field: rest.body.authorizedNssaiAvailabilityData.0.supportedSnssaiList
+            op: length
+            expected: 2
+          - type: check
+            field: rest.body.authorizedNssaiAvailabilityData.0.supportedSnssaiList
+            op: contains
+            expected: "000002"
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {
+                "status": 404,
+                "headers": {"Content-Type": "application/problem+json"},
+                "body": {"status": 404, "cause": "RESOURCE_CONTEXT_NOT_FOUND"}
+              }
+
+final_checks:
+  - name: the notification arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 4

@@ -1,0 +1,149 @@
+# Nnssf_NSSelection during PDU session establishment with the UE's tracking
+# area: an AMF reports that TAC 000061 has the slice 1-000001 only. A session
+# there on 1-000001 is accepted; on 1-000002, which the network offers
+# elsewhere, it is refused with SNSSAI_NOT_SUPPORTED (TS 29.531 clause 5.2.2.2.3
+# and table 6.1.7.3-1). The report is deleted at the end.
+kind: flow
+name: nnssf_pdu_session_rejected_in_ta
+description: "PUT a tracking area's slices -> GET (PDU session): 200 for the slice it has, 403 SNSSAI_NOT_SUPPORTED for the other (TS 29.531 clause 5.2.2.2.3)"
+category: functional
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_put
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a61",
+                "body": {
+                  "supportedNssaiAvailabilityData": [
+                    {
+                      "tai": {
+                        "plmnId": {
+                          "mcc": "001",
+                          "mnc": "01"
+                        },
+                        "tac": "000061"
+                      },
+                      "supportedSnssaiList": [
+                        {
+                          "sst": 1,
+                          "sd": "000001"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+
+  wait_put:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_accepted
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "tai": "{\"plmnId\":{\"mcc\":\"001\",\"mnc\":\"01\"},\"tac\":\"000061\"}",
+                  "slice-info-request-for-pdu-session": "{\"sNssai\":{\"sst\":1,\"sd\":\"000001\"},\"roamingIndication\":\"NON_ROAMING\"}"
+                }
+              }
+
+  wait_accepted:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_refused
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "tai": "{\"plmnId\":{\"mcc\":\"001\",\"mnc\":\"01\"},\"tac\":\"000061\"}",
+                  "slice-info-request-for-pdu-session": "{\"sNssai\":{\"sst\":1,\"sd\":\"000002\"},\"roamingIndication\":\"NON_ROAMING\"}"
+                }
+              }
+
+  wait_refused:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_delete
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 403
+          - type: check
+            field: sbi.body.cause
+            op: equals
+            expected: "SNSSAI_NOT_SUPPORTED"
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a61"
+              }
+
+  wait_delete:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 5

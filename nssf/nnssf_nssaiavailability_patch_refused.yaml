@@ -1,0 +1,191 @@
+# Nnssf_NSSAIAvailability: JSON Patches that must change nothing. One for an AMF
+# without a report is a 404. One whose path is not in the document is refused as
+# a whole, also its first operation, which could be applied alone (RFC 6902
+# section 5). The report is as before after that: the slice of the first
+# operation is not available in the tracking area.
+kind: flow
+name: nnssf_nssaiavailability_patch_refused
+description: "PATCH without a report -> 404; PATCH with one bad operation -> refused and nothing is applied (TS 29.531)"
+category: negative
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_no_report
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a63",
+                "headers": {
+                  "Content-Type": "application/json-patch+json"
+                },
+                "body": [
+                  {
+                    "op": "remove",
+                    "path": "/supportedNssaiAvailabilityData/0"
+                  }
+                ]
+              }
+
+  wait_no_report:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_put
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 404
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a64",
+                "body": {
+                  "supportedNssaiAvailabilityData": [
+                    {
+                      "tai": {
+                        "plmnId": {
+                          "mcc": "001",
+                          "mnc": "01"
+                        },
+                        "tac": "000064"
+                      },
+                      "supportedSnssaiList": [
+                        {
+                          "sst": 1,
+                          "sd": "000001"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+
+  wait_put:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_refused
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a64",
+                "headers": {
+                  "Content-Type": "application/json-patch+json"
+                },
+                "body": [
+                  {
+                    "op": "add",
+                    "path": "/supportedNssaiAvailabilityData/0/supportedSnssaiList/-",
+                    "value": {
+                      "sst": 1,
+                      "sd": "000002"
+                    }
+                  },
+                  {
+                    "op": "remove",
+                    "path": "/supportedNssaiAvailabilityData/7"
+                  }
+                ]
+              }
+
+  wait_refused:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_select
+        actions:
+          - type: check
+            field: sbi.status
+            op: in
+            expected: [400, 403, 409]
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "tai": "{\"plmnId\":{\"mcc\":\"001\",\"mnc\":\"01\"},\"tac\":\"000064\"}",
+                  "slice-info-request-for-registration": "{\"requestedNssai\":[{\"sst\":1,\"sd\":\"000002\"}],\"subscribedNssai\":[{\"subscribedSnssai\":{\"sst\":1,\"sd\":\"000002\"}}]}"
+                }
+              }
+
+  wait_select:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_delete
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.rejectedNssaiInTa.0.sd
+            op: equals
+            expected: "000002"
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/6a3f2c1e-5b4d-4e7f-9a8b-0c1d2e3f4a64"
+              }
+
+  wait_delete:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 6

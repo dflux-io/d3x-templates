@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 621,
-    "suites": 51
+    "flows": 649,
+    "suites": 52
   },
   "matched": {
-    "flows": 621,
-    "suites": 51
+    "flows": 649,
+    "suites": 52
   },
   "counts": {
     "protocol": {
       "diameter": 31,
       "ngap": 226,
       "pfcp": 87,
-      "rest": 87,
-      "sbi": 181,
+      "rest": 88,
+      "sbi": 208,
       "sip": 12
     },
     "nf": {
@@ -24,14 +24,14 @@
       "amf": 14,
       "ausf": 31,
       "bsf": 7,
-      "external": 87,
+      "external": 88,
       "gnb": 217,
       "hss": 5,
       "mme": 17,
       "nef": 3,
       "nrf": 6,
       "nssaaf": 1,
-      "nssf": 7,
+      "nssf": 34,
       "pcf": 20,
       "pcrf": 2,
       "pgw": 5,
@@ -47,14 +47,14 @@
       "upf": 31
     },
     "type": {
-      "client": 556,
-      "server": 65
+      "client": 583,
+      "server": 66
     },
     "category": {
-      "functional": 353,
+      "functional": 366,
       "lifecycle": 3,
       "load": 8,
-      "negative": 168,
+      "negative": 183,
       "robustness": 16,
       "stability": 10
     },
@@ -75,28 +75,28 @@
       "action_protocol": 3,
       "any_state_transitions": 324,
       "binding": 5,
-      "check": 583,
+      "check": 611,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 178,
-      "final_checks": 375,
+      "extract": 184,
+      "final_checks": 403,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 460,
+      "message_body": 488,
       "nfs": 3,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 543,
+      "on_timeout": 571,
       "parallel_send": 2,
       "params": 168,
-      "peer": 288,
-      "peer_flow": 151,
-      "send": 619,
-      "template": 218,
+      "peer": 315,
+      "peer_flow": 153,
+      "send": 647,
+      "template": 224,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -15690,6 +15690,138 @@
       ]
     },
     {
+      "name": "nnssf_home_plmn_not_served",
+      "file": "nssf/nnssf_home_plmn_not_served.yaml",
+      "description": "GET network-slice-information for a UE of another PLMN -> 403 (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_malformed_nf_id",
+      "file": "nssf/nnssf_malformed_nf_id.yaml",
+      "description": "GET network-slice-information with a malformed nf-id -> 400 ProblemDetails (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_malformed_nf_type",
+      "file": "nssf/nnssf_malformed_nf_type.yaml",
+      "description": "GET network-slice-information with a malformed nf-type -> 400 ProblemDetails (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_malformed_tai",
+      "file": "nssf/nnssf_malformed_tai.yaml",
+      "description": "GET network-slice-information with a malformed tai -> 400 ProblemDetails (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
       "name": "nnssf_missing_nftype_400",
       "file": "nssf/nnssf_missing_nftype_400.yaml",
       "description": "GET network-slice-information without nf-type -> 400",
@@ -15754,6 +15886,206 @@
       ]
     },
     {
+      "name": "nnssf_nssaiavailability_malformed_nf_id",
+      "file": "nssf/nnssf_nssaiavailability_malformed_nf_id.yaml",
+      "description": "PUT nssai-availability/{nfId} with an nfId that is not a UUID -> 400 (TS 29.571 clause 5.3.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_notify_receiver",
+      "file": "nssf/nnssf_nssaiavailability_notify_receiver.yaml",
+      "description": "Receive the NSSF's notification of changed slices in a tracking area and check it (TS 29.531)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "nnssf_nssaiavailability_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./nssai-availability-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_notify_trigger",
+      "file": "nssf/nnssf_nssaiavailability_notify_trigger.yaml",
+      "description": "PUT a report -> POST subscriptions 201 -> PUT a changed report, which the NSSF must notify (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "peer_flow": "nnssf_nssaiavailability_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_options",
+      "file": "nssf/nnssf_nssaiavailability_options.yaml",
+      "description": "OPTIONS nssai-availability -> 200 with Accept-Encoding gzip (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_patch_lifecycle",
+      "file": "nssf/nnssf_nssaiavailability_patch_lifecycle.yaml",
+      "description": "PUT -> PATCH add, replace, remove -> GET follows the patched report -> DELETE 204 -> DELETE 404 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_patch_refused",
+      "file": "nssf/nnssf_nssaiavailability_patch_refused.yaml",
+      "description": "PATCH without a report -> 404; PATCH with one bad operation -> refused and nothing is applied (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
       "name": "nnssf_nssaiavailability_put_select_ta",
       "file": "nssf/nnssf_nssaiavailability_put_select_ta.yaml",
       "description": "PUT nssai-availability per TA then GET selection → rejectedNssaiInTa",
@@ -15786,6 +16118,513 @@
       ]
     },
     {
+      "name": "nnssf_nssaiavailability_subscription_lifecycle",
+      "file": "nssf/nnssf_nssaiavailability_subscription_lifecycle.yaml",
+      "description": "POST subscriptions 201 -> PATCH adds a tracking area 200 -> DELETE 204 -> DELETE 404 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_subscription_refused",
+      "file": "nssf/nnssf_nssaiavailability_subscription_refused.yaml",
+      "description": "POST subscriptions without nfNssaiAvailabilityUri, then without event -> 400 (TS 29.531 clause 5.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_tai_range",
+      "file": "nssf/nnssf_nssaiavailability_tai_range.yaml",
+      "description": "PUT a report with a taiRangeList -> GET inside the range is restricted, GET outside is not (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_foreign_report",
+      "file": "nssf/nnssf_oauth2_foreign_report.yaml",
+      "description": "An AMF writes its own report 200, another AMF's PUT and DELETE 403, its own DELETE 204 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_foreign_subscription",
+      "file": "nssf/nnssf_oauth2_foreign_subscription.yaml",
+      "description": "An AMF subscribes 201, another AMF's DELETE 403, the owner's DELETE 204 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_invalid_token",
+      "file": "nssf/nnssf_oauth2_invalid_token.yaml",
+      "description": "GET network-slice-information with an invalid token -> 401 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_no_token",
+      "file": "nssf/nnssf_oauth2_no_token.yaml",
+      "description": "GET network-slice-information and PUT nssai-availability without a token -> 401 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_registration_ok",
+      "file": "nssf/nnssf_oauth2_registration_ok.yaml",
+      "description": "Register at the NRF -> token for nnssf-nsselection -> GET network-slice-information 200 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_wrong_nf_type",
+      "file": "nssf/nnssf_oauth2_wrong_nf_type.yaml",
+      "description": "PUT nssai-availability with an SMF's token -> 403 (TS 29.531 clause 5.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_wrong_scope",
+      "file": "nssf/nnssf_oauth2_wrong_scope.yaml",
+      "description": "PUT nssai-availability with a token for nnssf-nsselection -> 403 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_missing_roaming_indication",
+      "file": "nssf/nnssf_pdu_session_missing_roaming_indication.yaml",
+      "description": "GET network-slice-information (PDU session) without roamingIndication -> 400 (TS 29.531 clause 5.2.2.2.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_ok",
+      "file": "nssf/nnssf_pdu_session_ok.yaml",
+      "description": "GET network-slice-information (PDU session) for an offered slice -> 200 with nsiInformation.nrfId (TS 29.531 clause 5.2.2.2.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_rejected_in_ta",
+      "file": "nssf/nnssf_pdu_session_rejected_in_ta.yaml",
+      "description": "PUT a tracking area's slices -> GET (PDU session): 200 for the slice it has, 403 SNSSAI_NOT_SUPPORTED for the other (TS 29.531 clause 5.2.2.2.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_snssai_not_supported",
+      "file": "nssf/nnssf_pdu_session_snssai_not_supported.yaml",
+      "description": "GET network-slice-information (PDU session) for a slice outside the plan -> 403 SNSSAI_NOT_SUPPORTED (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_registration_default_slices",
+      "file": "nssf/nnssf_registration_default_slices.yaml",
+      "description": "GET network-slice-information (registration) with nothing requested -> 200, only the default subscribed slice is allowed (TS 29.531 clause 5.2.2.2.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
       "name": "nnssf_registration_ok",
       "file": "nssf/nnssf_registration_ok.yaml",
       "description": "GET network-slice-information (registration) -> 200 allowedNssai contains 000001",
@@ -15809,6 +16648,72 @@
       "uses": [
         "send",
         "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_registration_rejected_in_plmn",
+      "file": "nssf/nnssf_registration_rejected_in_plmn.yaml",
+      "description": "GET network-slice-information (registration) with one unknown slice -> 200, one allowed and one in rejectedNssaiInPlmn (TS 29.531 clause 5.2.2.2.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_registration_sd_case_insensitive",
+      "file": "nssf/nnssf_registration_sd_case_insensitive.yaml",
+      "description": "GET network-slice-information (registration) with an SD in upper case -> 200, allowed (TS 29.531 clause 5.2.2.2.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
         "on_timeout",
         "message_body",
         "peer"
@@ -15851,6 +16756,39 @@
         "on_timeout",
         "message_body",
         "peer"
+      ]
+    },
+    {
+      "name": "nnssf_ue_cu_current_access",
+      "file": "nssf/nnssf_ue_cu_current_access.yaml",
+      "description": "GET network-slice-information (ue-cu) with allowedNssaiCurrentAccess -> 200, only the slice still subscribed is allowed (TS 29.531 clause 5.2.2.2.4)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
       ]
     },
     {
@@ -24984,7 +25922,7 @@
     {
       "name": "nssf-compliance",
       "file": "suites/nssf_compliance.yaml",
-      "description": "Nnssf_NSSelection (registration/default/ue-cu) + Nnssf_NSSAIAvailability (TA-aware) conformance for Runik as SBI consumer against standalone NSSF.",
+      "description": "Nnssf_NSSelection (registration, UE configuration update, PDU session) and Nnssf_NSSAIAvailability (reports, ranges, subscriptions, notification) of a standalone NSSF (TS 29.531).",
       "steps": [
         {
           "name": "registration_ok",
@@ -25005,14 +25943,162 @@
         {
           "name": "nssaiavailability_put_select_ta",
           "flow": "nnssf_nssaiavailability_put_select_ta"
+        },
+        {
+          "name": "registration_sd_case_insensitive",
+          "flow": "nnssf_registration_sd_case_insensitive"
+        },
+        {
+          "name": "registration_default_slices",
+          "flow": "nnssf_registration_default_slices"
+        },
+        {
+          "name": "registration_rejected_in_plmn",
+          "flow": "nnssf_registration_rejected_in_plmn"
+        },
+        {
+          "name": "ue_cu_current_access",
+          "flow": "nnssf_ue_cu_current_access"
+        },
+        {
+          "name": "pdu_session_ok",
+          "flow": "nnssf_pdu_session_ok"
+        },
+        {
+          "name": "pdu_session_snssai_not_supported",
+          "flow": "nnssf_pdu_session_snssai_not_supported"
+        },
+        {
+          "name": "pdu_session_rejected_in_ta",
+          "flow": "nnssf_pdu_session_rejected_in_ta"
+        },
+        {
+          "name": "pdu_session_missing_roaming_indication",
+          "flow": "nnssf_pdu_session_missing_roaming_indication"
+        },
+        {
+          "name": "home_plmn_not_served",
+          "flow": "nnssf_home_plmn_not_served"
+        },
+        {
+          "name": "malformed_nf_id",
+          "flow": "nnssf_malformed_nf_id"
+        },
+        {
+          "name": "malformed_nf_type",
+          "flow": "nnssf_malformed_nf_type"
+        },
+        {
+          "name": "malformed_tai",
+          "flow": "nnssf_malformed_tai"
+        },
+        {
+          "name": "availability_patch_lifecycle",
+          "flow": "nnssf_nssaiavailability_patch_lifecycle"
+        },
+        {
+          "name": "availability_patch_refused",
+          "flow": "nnssf_nssaiavailability_patch_refused"
+        },
+        {
+          "name": "availability_malformed_nf_id",
+          "flow": "nnssf_nssaiavailability_malformed_nf_id"
+        },
+        {
+          "name": "availability_options",
+          "flow": "nnssf_nssaiavailability_options"
+        },
+        {
+          "name": "availability_tai_range",
+          "flow": "nnssf_nssaiavailability_tai_range"
+        },
+        {
+          "name": "availability_subscription_lifecycle",
+          "flow": "nnssf_nssaiavailability_subscription_lifecycle"
+        },
+        {
+          "name": "availability_subscription_refused",
+          "flow": "nnssf_nssaiavailability_subscription_refused"
+        },
+        {
+          "name": "availability_notification",
+          "flow": "nnssf_nssaiavailability_notify_trigger",
+          "background_flows": [
+            "nnssf_nssaiavailability_notify_receiver"
+          ]
         }
       ],
       "flows": [
+        "nnssf_home_plmn_not_served",
+        "nnssf_malformed_nf_id",
+        "nnssf_malformed_nf_type",
+        "nnssf_malformed_tai",
         "nnssf_missing_nftype_400",
         "nnssf_no_requested_defaults",
+        "nnssf_nssaiavailability_malformed_nf_id",
+        "nnssf_nssaiavailability_notify_receiver",
+        "nnssf_nssaiavailability_notify_trigger",
+        "nnssf_nssaiavailability_options",
+        "nnssf_nssaiavailability_patch_lifecycle",
+        "nnssf_nssaiavailability_patch_refused",
         "nnssf_nssaiavailability_put_select_ta",
+        "nnssf_nssaiavailability_subscription_lifecycle",
+        "nnssf_nssaiavailability_subscription_refused",
+        "nnssf_nssaiavailability_tai_range",
+        "nnssf_pdu_session_missing_roaming_indication",
+        "nnssf_pdu_session_ok",
+        "nnssf_pdu_session_rejected_in_ta",
+        "nnssf_pdu_session_snssai_not_supported",
+        "nnssf_registration_default_slices",
         "nnssf_registration_ok",
+        "nnssf_registration_rejected_in_plmn",
+        "nnssf_registration_sd_case_insensitive",
+        "nnssf_ue_cu_current_access",
         "nnssf_ue_cu_ok"
+      ]
+    },
+    {
+      "name": "nssf-security",
+      "file": "suites/nssf_security.yaml",
+      "description": "OAuth2 on both Nnssf services: 401 without a valid token, 403 for a wrong scope, a wrong NF type, and another AMF's report or subscription (TS 33.501, TS 29.531).",
+      "steps": [
+        {
+          "name": "no_token",
+          "flow": "nnssf_oauth2_no_token"
+        },
+        {
+          "name": "invalid_token",
+          "flow": "nnssf_oauth2_invalid_token"
+        },
+        {
+          "name": "registration_ok",
+          "flow": "nnssf_oauth2_registration_ok"
+        },
+        {
+          "name": "wrong_scope",
+          "flow": "nnssf_oauth2_wrong_scope"
+        },
+        {
+          "name": "foreign_report",
+          "flow": "nnssf_oauth2_foreign_report"
+        },
+        {
+          "name": "wrong_nf_type",
+          "flow": "nnssf_oauth2_wrong_nf_type"
+        },
+        {
+          "name": "foreign_subscription",
+          "flow": "nnssf_oauth2_foreign_subscription"
+        }
+      ],
+      "flows": [
+        "nnssf_oauth2_foreign_report",
+        "nnssf_oauth2_foreign_subscription",
+        "nnssf_oauth2_invalid_token",
+        "nnssf_oauth2_no_token",
+        "nnssf_oauth2_registration_ok",
+        "nnssf_oauth2_wrong_nf_type",
+        "nnssf_oauth2_wrong_scope"
       ]
     },
     {
