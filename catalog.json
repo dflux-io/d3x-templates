@@ -3,11 +3,11 @@
     "."
   ],
   "total": {
-    "flows": 651,
+    "flows": 663,
     "suites": 52
   },
   "matched": {
-    "flows": 651,
+    "flows": 663,
     "suites": 52
   },
   "counts": {
@@ -16,14 +16,14 @@
       "ngap": 226,
       "pfcp": 87,
       "rest": 90,
-      "sbi": 208,
+      "sbi": 220,
       "sip": 12
     },
     "nf": {
       "af": 1,
       "amf": 14,
       "ausf": 31,
-      "bsf": 7,
+      "bsf": 19,
       "external": 90,
       "gnb": 217,
       "hss": 5,
@@ -47,14 +47,14 @@
       "upf": 31
     },
     "type": {
-      "client": 585,
+      "client": 597,
       "server": 66
     },
     "category": {
-      "functional": 367,
+      "functional": 374,
       "lifecycle": 3,
       "load": 8,
-      "negative": 184,
+      "negative": 189,
       "robustness": 16,
       "stability": 10
     },
@@ -75,28 +75,28 @@
       "action_protocol": 3,
       "any_state_transitions": 324,
       "binding": 5,
-      "check": 613,
+      "check": 625,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 184,
+      "extract": 192,
       "final_checks": 405,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 490,
+      "message_body": 502,
       "nfs": 3,
       "ngap_handover_swap": 4,
       "ngap_realloc": 40,
-      "on_timeout": 573,
+      "on_timeout": 585,
       "parallel_send": 2,
       "params": 168,
-      "peer": 317,
+      "peer": 329,
       "peer_flow": 153,
-      "send": 649,
-      "template": 224,
+      "send": 661,
+      "template": 232,
       "unsupported_states": 3,
       "uplane_start": 13
     }
@@ -1477,6 +1477,40 @@
       ]
     },
     {
+      "name": "nbsf_binding_add_ipv6_prefixes_ok",
+      "file": "bsf/nbsf_binding_add_ipv6_prefixes_ok.yaml",
+      "description": "POST ipv6Prefix and addIpv6Prefixes (201) -> GET by an address of an additional prefix (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
       "name": "nbsf_binding_create_missing_snssai_400",
       "file": "bsf/nbsf_binding_create_missing_snssai_400.yaml",
       "description": "POST /pcfBindings without snssai -> 400",
@@ -1490,6 +1524,168 @@
         "bsf"
       ],
       "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_create_no_pcf_address_400",
+      "file": "bsf/nbsf_binding_create_no_pcf_address_400.yaml",
+      "description": "POST /pcfBindings without any PCF address -> 400",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_create_wrong_media_type_415",
+      "file": "bsf/nbsf_binding_create_wrong_media_type_415.yaml",
+      "description": "POST /pcfBindings as text/plain -> 415",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_delete_unknown_404",
+      "file": "bsf/nbsf_binding_delete_unknown_404.yaml",
+      "description": "DELETE /pcfBindings/{unknown bindingId} -> 404",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_diameter_only_ok",
+      "file": "bsf/nbsf_binding_diameter_only_ok.yaml",
+      "description": "POST pcfDiamHost and pcfDiamRealm only (201) -> GET returns both (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_discover_no_ue_address_400",
+      "file": "bsf/nbsf_binding_discover_no_ue_address_400.yaml",
+      "description": "GET /pcfBindings by supi and dnn, without a UE address -> 400 MANDATORY_QUERY_PARAM_MISSING",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
       "send_messages": [
         "SBI_Request"
       ],
@@ -1541,9 +1737,213 @@
       ]
     },
     {
+      "name": "nbsf_binding_duplicate_403",
+      "file": "bsf/nbsf_binding_duplicate_403.yaml",
+      "description": "POST (201) -> POST the same session with paraCom from another PCF (403 EXISTING_BINDING_INFO_FOUND) -> GET still finds the first (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_gpsi_ok",
+      "file": "bsf/nbsf_binding_gpsi_ok.yaml",
+      "description": "POST ipv4Addr and gpsi (201) -> GET ?ipv4Addr&gpsi (200) -> GET with another gpsi (204) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_ip_domain_ok",
+      "file": "bsf/nbsf_binding_ip_domain_ok.yaml",
+      "description": "2x POST one ipv4Addr in two ipDomains (201) -> GET with each ipDomain finds its own PCF (200) -> 2x DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_ipv6_prefix56_ok",
+      "file": "bsf/nbsf_binding_ipv6_prefix56_ok.yaml",
+      "description": "POST ipv6Prefix /56 (201) -> GET by a /128 and by a /64 inside it (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_ipv6_prefix64_ok",
+      "file": "bsf/nbsf_binding_ipv6_prefix64_ok.yaml",
+      "description": "POST ipv6Prefix /64 (201) -> GET ?ipv6Prefix=<address>/128 (200) -> GET an address of the next /64 (204) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_mac_addr_ok",
+      "file": "bsf/nbsf_binding_mac_addr_ok.yaml",
+      "description": "POST macAddr48 (201) -> GET ?macAddr48 in upper case (200) -> GET an unknown MAC address (204) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
       "name": "nbsf_binding_multi_match_400",
       "file": "bsf/nbsf_binding_multi_match_400.yaml",
-      "description": "2x POST /pcfBindings (201) -> GET ?supi (400 MULTIPLE_BINDING_INFO_FOUND) -> 2x DELETE (204)",
+      "description": "2x POST one ipv4Addr in two DNNs (201) -> GET ?ipv4Addr (400 MULTIPLE_BINDING_INFO_FOUND) -> 2x DELETE (204)",
       "type": "client",
       "protocol": "sbi",
       "protocols": [
@@ -1679,6 +2079,9 @@
         "on_timeout",
         "message_body",
         "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
       ]
     },
     {
@@ -25359,7 +25762,7 @@
     {
       "name": "bsf-compliance",
       "file": "suites/bsf_compliance.yaml",
-      "description": "Nbsf_Management register/discover/deregister conformance for Runik as SBI consumer against the BSF.",
+      "description": "Nbsf_Management conformance for Runik as SBI consumer against the BSF - register, discover by every kind of UE address, update, deregister, and the refusals.",
       "steps": [
         {
           "name": "binding_register_discover_deregister_ok",
@@ -25380,14 +25783,79 @@
         {
           "name": "binding_patch_update_ok",
           "flow": "nbsf_binding_patch_update_ok"
+        },
+        {
+          "name": "binding_ipv6_prefix64_ok",
+          "flow": "nbsf_binding_ipv6_prefix64_ok"
+        },
+        {
+          "name": "binding_ipv6_prefix56_ok",
+          "flow": "nbsf_binding_ipv6_prefix56_ok"
+        },
+        {
+          "name": "binding_add_ipv6_prefixes_ok",
+          "flow": "nbsf_binding_add_ipv6_prefixes_ok"
+        },
+        {
+          "name": "binding_mac_addr_ok",
+          "flow": "nbsf_binding_mac_addr_ok"
+        },
+        {
+          "name": "binding_ip_domain_ok",
+          "flow": "nbsf_binding_ip_domain_ok"
+        },
+        {
+          "name": "binding_gpsi_ok",
+          "flow": "nbsf_binding_gpsi_ok"
+        },
+        {
+          "name": "binding_diameter_only_ok",
+          "flow": "nbsf_binding_diameter_only_ok"
+        },
+        {
+          "name": "binding_duplicate_403",
+          "flow": "nbsf_binding_duplicate_403"
+        },
+        {
+          "name": "binding_discover_no_ue_address_400",
+          "flow": "nbsf_binding_discover_no_ue_address_400"
+        },
+        {
+          "name": "binding_create_no_pcf_address_400",
+          "flow": "nbsf_binding_create_no_pcf_address_400"
+        },
+        {
+          "name": "binding_create_wrong_media_type_415",
+          "flow": "nbsf_binding_create_wrong_media_type_415"
+        },
+        {
+          "name": "binding_delete_unknown_404",
+          "flow": "nbsf_binding_delete_unknown_404"
+        },
+        {
+          "name": "management_lifecycle",
+          "flow": "nbsf_management_lifecycle"
         }
       ],
       "flows": [
+        "nbsf_binding_add_ipv6_prefixes_ok",
         "nbsf_binding_create_missing_snssai_400",
+        "nbsf_binding_create_no_pcf_address_400",
+        "nbsf_binding_create_wrong_media_type_415",
+        "nbsf_binding_delete_unknown_404",
+        "nbsf_binding_diameter_only_ok",
+        "nbsf_binding_discover_no_ue_address_400",
         "nbsf_binding_discover_unknown_204",
+        "nbsf_binding_duplicate_403",
+        "nbsf_binding_gpsi_ok",
+        "nbsf_binding_ip_domain_ok",
+        "nbsf_binding_ipv6_prefix56_ok",
+        "nbsf_binding_ipv6_prefix64_ok",
+        "nbsf_binding_mac_addr_ok",
         "nbsf_binding_multi_match_400",
         "nbsf_binding_patch_update_ok",
-        "nbsf_binding_register_discover_deregister_ok"
+        "nbsf_binding_register_discover_deregister_ok",
+        "nbsf_management_lifecycle"
       ]
     },
     {
