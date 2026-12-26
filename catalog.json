@@ -3,18 +3,18 @@
     "."
   ],
   "total": {
-    "flows": 702,
-    "suites": 58
+    "flows": 708,
+    "suites": 62
   },
   "matched": {
-    "flows": 702,
-    "suites": 58
+    "flows": 708,
+    "suites": 62
   },
   "counts": {
     "protocol": {
       "diameter": 31,
       "ngap": 229,
-      "pfcp": 87,
+      "pfcp": 93,
       "rest": 93,
       "sbi": 254,
       "sip": 12
@@ -26,7 +26,7 @@
       "bsf": 19,
       "chf": 20,
       "external": 93,
-      "gnb": 220,
+      "gnb": 223,
       "hss": 5,
       "mme": 17,
       "nef": 4,
@@ -37,7 +37,7 @@
       "pcrf": 2,
       "pgw": 5,
       "scscf": 5,
-      "smf": 98,
+      "smf": 104,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
@@ -48,22 +48,23 @@
       "upf": 31
     },
     "type": {
-      "client": 633,
+      "client": 639,
       "server": 69
     },
     "category": {
-      "functional": 395,
+      "functional": 400,
       "lifecycle": 3,
       "load": 10,
-      "negative": 205,
+      "negative": 206,
       "robustness": 16,
       "stability": 10
     },
     "uses": {
-      "$b64_ipv4": 34,
-      "$b64_u32": 21,
+      "$b64_ipv4": 37,
+      "$b64_ipv6": 1,
+      "$b64_u32": 24,
       "$jwt_decode": 1,
-      "$n3_teid": 1,
+      "$n3_teid": 4,
       "$now": 1,
       "$now_plus": 1,
       "$padding": 3,
@@ -74,32 +75,32 @@
       "$uuid": 47,
       "action_nf": 1,
       "action_protocol": 4,
-      "any_state_transitions": 340,
+      "any_state_transitions": 346,
       "binding": 5,
-      "check": 664,
+      "check": 670,
       "cmd": 1,
-      "dut": 6,
+      "dut": 10,
       "event_and": 1,
       "event_or": 56,
-      "extract": 216,
-      "final_checks": 442,
+      "extract": 219,
+      "final_checks": 448,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 540,
-      "nfs": 4,
+      "message_body": 546,
+      "nfs": 7,
       "ngap_handover_swap": 6,
       "ngap_realloc": 41,
-      "on_timeout": 624,
+      "on_timeout": 630,
       "parallel_send": 2,
-      "params": 171,
+      "params": 174,
       "peer": 364,
       "peer_flow": 159,
-      "send": 700,
-      "template": 261,
+      "send": 706,
+      "template": 264,
       "unsupported_states": 3,
-      "uplane_start": 14
+      "uplane_start": 17
     }
   },
   "flows": [
@@ -19976,6 +19977,151 @@
       ]
     },
     {
+      "name": "upf_dut_graceful_release",
+      "file": "smf/dut_graceful_release.yaml",
+      "description": "UPF as the only real NF; before maintenance it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPAssociationReleaseRequest",
+        "PFCPAssociationUpdateResponse",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationReleaseResponse",
+        "pfcp.PFCPAssociationUpdateRequest",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "dut",
+        "message_body"
+      ],
+      "suites": [
+        "upf_dut_drain"
+      ]
+    },
+    {
+      "name": "upf_dut_idle_buffering",
+      "file": "smf/dut_idle_buffering.yaml",
+      "description": "UPF as the only real NF; it buffers downlink for an idle UE, reports it to the SMF, and delivers it when the tunnel is back",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest",
+        "PFCPSessionReportResponse"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse",
+        "pfcp.PFCPSessionReportRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ],
+      "suites": [
+        "upf_dut_usage"
+      ]
+    },
+    {
+      "name": "upf_dut_ipv6_echo",
+      "file": "smf/dut_ipv6_echo.yaml",
+      "description": "UPF as the only real NF; an IPv6 session with a prefix from the UPF, a Router Advertisement, and an echo both ways",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "template",
+        "$b64_ipv4",
+        "$b64_ipv6",
+        "$b64_u32",
+        "$n3_teid"
+      ],
+      "suites": [
+        "upf_dut_ipv6"
+      ]
+    },
+    {
       "name": "upf_dut_session_and_traffic",
       "file": "smf/dut_session_and_traffic.yaml",
       "description": "UPF as the only real NF — Runik is the SMF on N4 and the gNB on N3; a PFCP session, then ICMP through the tunnel and back",
@@ -20023,6 +20169,56 @@
       ],
       "suites": [
         "upf_dut"
+      ]
+    },
+    {
+      "name": "upf_dut_usage_report",
+      "file": "smf/dut_usage_report.yaml",
+      "description": "UPF as the only real NF; it reports a session's volume at the threshold and at deletion, for traffic that a data-network server counted",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionReportResponse"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionReportRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ],
+      "suites": [
+        "upf_dut_usage"
       ]
     },
     {
@@ -21620,7 +21816,10 @@
         "peer"
       ],
       "suites": [
-        "upf_dut"
+        "upf_dut",
+        "upf_dut_ipv6",
+        "upf_dut_usage",
+        "upf_n4_pool"
       ]
     },
     {
@@ -21657,7 +21856,11 @@
         "smf-compliance",
         "upf-compliance",
         "upf_dut",
+        "upf_dut_drain",
+        "upf_dut_ipv6",
+        "upf_dut_usage",
         "upf_n4",
+        "upf_n4_pool",
         "upf_smoke"
       ]
     },
@@ -23037,6 +23240,40 @@
       ]
     },
     {
+      "name": "smf_pfcp_session_hold",
+      "file": "smf/pfcp_session_hold.yaml",
+      "description": "SMF establishes a session with a UE address the UPF allocates, and leaves it there (N4)",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body"
+      ],
+      "suites": [
+        "upf_n4_pool"
+      ]
+    },
+    {
       "name": "smf_pfcp_session_modify",
       "file": "smf/pfcp_session_modify.yaml",
       "description": "SMF establishes then modifies a PFCP session against a real UPF (N4)",
@@ -23272,6 +23509,40 @@
       ],
       "suites": [
         "upf_n4_multidnn"
+      ]
+    },
+    {
+      "name": "smf_pfcp_session_pool_exhausted",
+      "file": "smf/pfcp_session_pool_exhausted.yaml",
+      "description": "SMF asks for a UE address of a pool that has none left; the UPF rejects with \"All dynamic addresses are occupied\" (N4 negative)",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body"
+      ],
+      "suites": [
+        "upf_n4_pool"
       ]
     },
     {
@@ -30037,6 +30308,78 @@
       ]
     },
     {
+      "name": "upf_dut_drain",
+      "file": "suites/upf_dut_drain.yaml",
+      "description": "UPF as the only real NF; it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "graceful_release",
+          "flow": "upf_dut_graceful_release"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_setup",
+        "upf_dut_graceful_release"
+      ]
+    },
+    {
+      "name": "upf_dut_ipv6",
+      "file": "suites/upf_dut_ipv6.yaml",
+      "description": "UPF as the only real NF; an IPv6 session with a prefix from the UPF, and an echo both ways.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "ipv6_echo",
+          "flow": "upf_dut_ipv6_echo"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup",
+        "upf_dut_ipv6_echo"
+      ]
+    },
+    {
+      "name": "upf_dut_usage",
+      "file": "suites/upf_dut_usage.yaml",
+      "description": "UPF as the only real NF; usage reports at a volume threshold and at deletion, traffic counted on N6, and buffering for an idle UE.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "usage_report",
+          "flow": "upf_dut_usage_report"
+        },
+        {
+          "name": "idle_buffering",
+          "flow": "upf_dut_idle_buffering"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup",
+        "upf_dut_idle_buffering",
+        "upf_dut_usage_report"
+      ]
+    },
+    {
       "name": "upf_metrics",
       "file": "suites/upf_metrics.yaml",
       "description": "Scrape /metrics before and after one establish; prove upf_sessions_active 0 → 1.",
@@ -30156,6 +30499,51 @@
       ],
       "flows": [
         "smf_pfcp_session_multi_dnn"
+      ]
+    },
+    {
+      "name": "upf_n4_pool",
+      "file": "suites/upf_n4_pool.yaml",
+      "description": "UE address pool of a UPF, filled to the last address, refused beyond it, and given back with the association.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "fill",
+          "flow": "smf_pfcp_session_hold"
+        },
+        {
+          "name": "exhausted",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "release_all",
+          "flow": "smf_pfcp_association_release_only"
+        },
+        {
+          "name": "association_again",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "fill_again",
+          "flow": "smf_pfcp_session_hold"
+        },
+        {
+          "name": "exhausted_again",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup",
+        "smf_pfcp_session_hold",
+        "smf_pfcp_session_pool_exhausted"
       ]
     },
     {

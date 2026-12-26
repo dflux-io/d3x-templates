@@ -1,0 +1,58 @@
+# UE address pool exhaustion on a standalone UPF (N4 only, no user plane).
+#
+# Six sessions take the six addresses of a /29, the seventh is refused with
+# "All dynamic addresses are occupied", and the release of the association gives every
+# address back: six more sessions fit after a new one.
+#
+# NEEDS A UPF WHOSE ONLY POOL HAS SIX ADDRESSES, a /29 on d3x-core:
+#   d3x-core-upf -datapath stub -ue-ip-cidr 10.45.0.0/29 ...
+# For another size, change `repetitions` of the two fill steps.
+#
+# Run:
+#   rk run-suite -suite upf_n4_pool -templates . -c <config>.yaml -gen-subscriber
+
+kind: suite
+name: upf_n4_pool
+description: UE address pool of a UPF, filled to the last address, refused beyond it, and given back with the association.
+steps:
+  - name: association_setup
+    flow: smf_pfcp_association_setup
+    repetitions: 1
+    timeout: 10s
+    stop_on_failure: true
+
+  - name: fill
+    flow: smf_pfcp_session_hold
+    repetitions: 6
+    timeout: 10s
+
+  - name: exhausted
+    flow: smf_pfcp_session_pool_exhausted
+    repetitions: 1
+    timeout: 10s
+
+  - name: release_all
+    flow: smf_pfcp_association_release_only
+    repetitions: 1
+    timeout: 10s
+
+  - name: association_again
+    flow: smf_pfcp_association_setup
+    repetitions: 1
+    timeout: 10s
+
+  - name: fill_again
+    flow: smf_pfcp_session_hold
+    repetitions: 6
+    timeout: 10s
+
+  - name: exhausted_again
+    flow: smf_pfcp_session_pool_exhausted
+    repetitions: 1
+    timeout: 10s
+
+  - name: association_release
+    flow: smf_pfcp_association_release_only
+    repetitions: 1
+    timeout: 10s
+    always_run: true
