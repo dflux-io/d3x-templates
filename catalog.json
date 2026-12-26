@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 686,
-    "suites": 56
+    "flows": 688,
+    "suites": 57
   },
   "matched": {
-    "flows": 686,
-    "suites": 56
+    "flows": 688,
+    "suites": 57
   },
   "counts": {
     "protocol": {
       "diameter": 31,
-      "ngap": 227,
+      "ngap": 229,
       "pfcp": 87,
       "rest": 92,
-      "sbi": 240,
+      "sbi": 241,
       "sip": 12
     },
     "nf": {
@@ -26,10 +26,10 @@
       "bsf": 19,
       "chf": 20,
       "external": 92,
-      "gnb": 218,
+      "gnb": 220,
       "hss": 5,
       "mme": 17,
-      "nef": 3,
+      "nef": 4,
       "nrf": 6,
       "nssaaf": 1,
       "nssf": 34,
@@ -48,13 +48,13 @@
       "upf": 31
     },
     "type": {
-      "client": 618,
+      "client": 620,
       "server": 68
     },
     "category": {
       "functional": 388,
       "lifecycle": 3,
-      "load": 8,
+      "load": 10,
       "negative": 198,
       "robustness": 16,
       "stability": 10
@@ -73,10 +73,10 @@
       "$regex_extract": 5,
       "$uuid": 47,
       "action_nf": 1,
-      "action_protocol": 3,
-      "any_state_transitions": 325,
+      "action_protocol": 4,
+      "any_state_transitions": 327,
       "binding": 5,
-      "check": 648,
+      "check": 650,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
@@ -87,17 +87,17 @@
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 525,
-      "nfs": 3,
-      "ngap_handover_swap": 5,
-      "ngap_realloc": 40,
-      "on_timeout": 608,
+      "message_body": 526,
+      "nfs": 4,
+      "ngap_handover_swap": 6,
+      "ngap_realloc": 41,
+      "on_timeout": 610,
       "parallel_send": 2,
-      "params": 169,
-      "peer": 350,
+      "params": 171,
+      "peer": 351,
       "peer_flow": 157,
-      "send": 684,
-      "template": 252,
+      "send": 686,
+      "template": 253,
       "unsupported_states": 3,
       "uplane_start": 14
     }
@@ -5638,6 +5638,123 @@
         "on_timeout",
         "message_body",
         "template"
+      ]
+    },
+    {
+      "name": "load_amf_churn",
+      "file": "gnb/load_amf_churn.yaml",
+      "description": "Churn on an AMF - registration, PDU session, N2 handover, idle, service request, paging and deregistration per UE",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap",
+        "sbi"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb",
+        "nef"
+      ],
+      "category": "load",
+      "send_messages": [
+        "AuthResponse",
+        "DeregistrationRequest",
+        "HandoverNotify",
+        "HandoverRequestAcknowledge",
+        "HandoverRequired",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SBI_Request",
+        "SecurityModeComplete",
+        "ServiceRequest",
+        "ServiceRequestNasContainer",
+        "UEContextReleaseComplete",
+        "UEContextReleaseRequest"
+      ],
+      "events": [
+        "Error",
+        "HandoverCommand",
+        "HandoverPreparationFailure",
+        "HandoverRequest",
+        "InitialContextSetupRequest",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "InitialContextSetupRequest.ServiceAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.ConfigurationUpdateCommand",
+        "NASDownlinkTransport.DeregistrationAccept",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "NASDownlinkTransport.ServiceAccept",
+        "PDUSessionResourceSetupRequest",
+        "Paging",
+        "Start",
+        "UEContextReleaseCommand",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "ngap_realloc",
+        "ngap_handover_swap",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "message_body",
+        "params",
+        "peer",
+        "action_protocol",
+        "template"
+      ],
+      "suites": [
+        "amf_capacity"
+      ]
+    },
+    {
+      "name": "load_amf_fill",
+      "file": "gnb/load_amf_fill.yaml",
+      "description": "Fill an AMF - registration, one PDU session, then idle; the UE stays registered",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "load",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete",
+        "UEContextReleaseComplete",
+        "UEContextReleaseRequest"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.ConfigurationUpdateCommand",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UEContextReleaseCommand"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "any_state_transitions",
+        "on_timeout",
+        "params"
+      ],
+      "suites": [
+        "amf_capacity"
       ]
     },
     {
@@ -26466,6 +26583,29 @@
         "nrf_sub_create_patch_delete",
         "nrf_sub_delete_unknown",
         "nrf_sub_get"
+      ]
+    },
+    {
+      "name": "amf_capacity",
+      "file": "suites/amf_capacity.yaml",
+      "description": "Stepped load on an AMF that holds 10,000 idle UEs - registration, session, handover, service request, paging - to the rate it cannot keep up with",
+      "steps": [
+        {
+          "name": "one_cycle",
+          "flow": "load_amf_churn"
+        },
+        {
+          "name": "fill",
+          "flow": "load_amf_fill"
+        },
+        {
+          "name": "churn",
+          "flow": "load_amf_churn"
+        }
+      ],
+      "flows": [
+        "load_amf_churn",
+        "load_amf_fill"
       ]
     },
     {

@@ -1,0 +1,93 @@
+# Fills an AMF with registered, idle UEs.
+#
+#   REGISTRATION (5G-AKA)  ->  PDU session 1  ->  UE CONTEXT RELEASE (AN release)
+#
+# Every UE ends registered, in CM-IDLE, with one PDU session, and the flow does
+# not deregister it: afterwards the AMF holds one context per start. Run it
+# before load_amf_churn, so that the churn meets an AMF of the size you plan
+# for.
+#
+#   rk run-flow -flow load_amf_fill -templates . -c amf-n2.yaml \
+#       -subscriber-seed 0x5eed -rate 100 -repetitions 10000 -timeout 5m
+#
+# The core must hold the subscribers this run derives. `rk subscriber generate`
+# with the same -seed and -count writes them in the form your core imports.
+#
+# An AMF forgets an idle UE that sends nothing for its mobile reachable and
+# implicit deregistration timers. To keep the population through a long run,
+# run the flow beside the churn with -reuse-subscribers, at a rate that
+# registers every UE again within that time.
+
+kind: flow
+name: load_amf_fill
+description: Fill an AMF - registration, one PDU session, then idle; the UE stays registered
+category: load
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states: [registered_idle, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          # Follow-on request: the UE has a PDU session to set up, so the AMF
+          # keeps the connection after the registration.
+          - { type: send, message: InitialUEMessage, params: { follow_on_request: true } }
+
+  wait_auth_request:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_context_setup
+        actions:
+          - { type: send, message: SecurityModeComplete }
+
+  wait_context_setup:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_session
+        actions:
+          - { type: check, field: security_key, op: not_empty }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: RegistrationComplete }
+          - { type: send, message: PDUSessionEstablishmentRequest, params: { pdu_session_id: 1 } }
+
+  wait_session:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: wait_release
+        actions:
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - { type: send, message: PDUSessionResourceSetupResponse }
+          - { type: send, message: UEContextReleaseRequest }
+      - event: NASDownlinkTransport.ConfigurationUpdateCommand
+        target: wait_session
+
+  wait_release:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: registered_idle
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+      - event: NASDownlinkTransport.ConfigurationUpdateCommand
+        target: wait_release
+
+any_state_transitions:
+  - event: Error
+    target: failed

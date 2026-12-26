@@ -1,0 +1,277 @@
+# One UE's busy hour in a few seconds, for load on an AMF:
+#
+#   1. REGISTRATION (5G-AKA) and PDU session 1
+#   2. N2 handover to another gNB of the same AMF; the source gNB's context is released
+#   3. AN release to CM-IDLE
+#   4. SERVICE REQUEST with uplink data pending: the session is reactivated
+#   5. AN release to CM-IDLE
+#   6. Namf_MT EnableUEReachability: the AMF pages the UE, the UE answers
+#   7. DEREGISTRATION
+#
+# Each start is one UE and seven procedures, so 10 starts/s is 10 registrations,
+# 10 handovers and 20 service requests a second. The latency in the report is
+# that of the whole cycle, 2 s of idle time included: take the latency of one
+# procedure from the AMF's own metrics.
+#
+# The environment needs two gNBs or more on one AMF, each with
+# auto_reply.handover_request, and an NF of role nef whose transport is the
+# AMF's SBI (with oauth2 when the AMF asks for tokens, scope namf-mt):
+#
+#   nfs:
+#     - { name: GNB01, role: gnb, transport: n2, gnb: { auto_reply: { handover_request: true }, ... } }
+#     - { name: GNB02, role: gnb, transport: n2, gnb: { auto_reply: { handover_request: true }, ... } }
+#     - { name: nef, role: nef, transport: namf }
+#   transports:
+#     n2:   { protocol: ngap, ngap: { local_sctp: ["192.0.2.10", "198.51.100.10"], peers: [{ address: ["192.0.2.1", "198.51.100.1"], port: 38412 }] } }
+#     namf: { protocol: sbi, sbi: { base_url: "http://amf.example:8081", nf_type: AMF } }
+#
+# Lists of addresses, as here, make the associations multi-homed.
+#
+#   rk run-flow -flow load_amf_churn -templates . -c amf-n2.yaml -subscriber-seed 0x5eed \
+#       -steps 5:30s,10:30s,20:30s -stop-when success_below=99.9,p99_above=3x_first
+#
+# The suite amf_capacity fills the AMF first and then raises the rate. A soak
+# runs a fixed set of UEs for as long as it lasts:
+#
+#   rk run-flow -flow load_amf_churn -templates . -c amf-n2.yaml -subscriber-seed 0x5eed \
+#       -subscriber-count 5000 -reuse-subscribers -rate 20 -duration 24h -timeout 24h5m
+
+kind: flow
+name: load_amf_churn
+description: Churn on an AMF - registration, PDU session, N2 handover, idle, service request, paging and deregistration per UE
+category: load
+type: client
+protocol: ngap
+nfs: [gnb, nef]
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          # Follow-on request: the UE has a PDU session to set up, so the AMF
+          # keeps the connection after the registration.
+          - { type: send, message: InitialUEMessage, params: { follow_on_request: true } }
+
+  wait_auth_request:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_context_setup
+        actions:
+          - { type: send, message: SecurityModeComplete }
+
+  wait_context_setup:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_session
+        actions:
+          - { type: check, field: security_key, op: not_empty }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: RegistrationComplete }
+          - { type: send, message: PDUSessionEstablishmentRequest, params: { pdu_session_id: 1 } }
+
+  wait_session:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: wait_handover_request
+        actions:
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - { type: send, message: PDUSessionResourceSetupResponse }
+          - { type: send, message: HandoverRequired }
+      - event: NASDownlinkTransport.ConfigurationUpdateCommand
+        target: wait_session
+
+  # The same UE is the source and the target gNB's.
+  wait_handover_request:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: HandoverRequest
+        target: wait_handover_command
+        actions:
+          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.target_gnb_name}}" }
+          - { type: send, message: HandoverRequestAcknowledge, peer: "{{ue.Params.target_gnb_name}}" }
+      - event: HandoverPreparationFailure
+        target: failed
+
+  wait_handover_command:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: HandoverCommand
+        target: wait_source_release
+        actions:
+          - { type: ngap_handover_swap, params: { keep_source_binding: true } }
+          - { type: send, message: HandoverNotify }
+      - event: HandoverPreparationFailure
+        target: failed
+
+  wait_source_release:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: wait_idle
+        actions:
+          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.ho_source_gnb}}" }
+          - type: send
+            message: UEContextReleaseComplete
+            peer: "{{ue.Params.ho_source_gnb}}"
+            message_body: |
+              {
+                "ran_ue_ngap_id": "{{ue.Params.ho_source_ran_ue_id}}",
+                "amf_ue_ngap_id": "{{ue.Params.ho_source_amf_ue_id}}"
+              }
+          - { type: send, message: UEContextReleaseRequest }
+
+  wait_idle:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: idle_before_service
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+
+  # Service types here are one more than on the wire: 2 is data, and 3 below is
+  # mobile terminated services.
+  idle_before_service:
+    on_timeout:
+      duration: 1s
+      target: wait_service_accept
+      actions:
+        - { type: ngap_realloc }
+        - { type: send, message: ServiceRequestNasContainer, params: { uplink_data_status_psi: "1", service_type: 2 } }
+
+  wait_service_accept:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.ServiceAccept
+        target: wait_idle_again
+        actions:
+          - { type: check, field: pdu_session_resource_setup_list_cxt_req.0.pdu_session_id, op: equals, expected: 1 }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: UEContextReleaseRequest }
+      - event: InitialContextSetupRequest
+        target: wait_idle_again
+        actions:
+          - { type: check, field: pdu_session_resource_setup_list_cxt_req.0.pdu_session_id, op: equals, expected: 1 }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: UEContextReleaseRequest }
+
+  wait_idle_again:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: idle_before_paging
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+
+  idle_before_paging:
+    on_timeout:
+      duration: 1s
+      target: wait_paging
+      actions:
+        - type: send
+          protocol: sbi
+          message: SBI_Request
+          peer: nef
+          message_body: |
+            {
+              "method": "PUT",
+              "path": "/namf-mt/v1/ue-contexts/{{ue.Supi}}/ue-reachind",
+              "body": { "reachability": "REACHABLE" }
+            }
+
+  wait_paging:
+    on_timeout: { duration: 30s, target: failed }
+    transitions:
+      - event: Paging
+        target: wait_paged_accept
+        actions:
+          - { type: check, field: ue_paging_identity.five_g_s_tmsi, op: ie_present }
+          - { type: ngap_realloc }
+          - { type: send, message: ServiceRequest, params: { service_type: 3 } }
+      # An answer before the page is a refusal.
+      - event: sbi.SBI_Request_Answer
+        target: failed
+
+  # The AMF answers the consumer when the UE is reachable, just before or just
+  # after its SERVICE ACCEPT.
+  wait_paged_accept:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.ServiceAccept
+        target: wait_reachable
+        actions:
+          - { type: send, message: InitialContextSetupResponse }
+      - event: InitialContextSetupRequest
+        target: wait_reachable
+        actions:
+          - { type: send, message: InitialContextSetupResponse }
+      - event: NASDownlinkTransport.ServiceAccept
+        target: wait_reachable
+      - event: sbi.SBI_Request_Answer
+        target: wait_paged_accept_only
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+
+  wait_paged_accept_only:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.ServiceAccept
+        target: wait_dereg_accept
+        actions:
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: DeregistrationRequest }
+      - event: InitialContextSetupRequest
+        target: wait_dereg_accept
+        actions:
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: DeregistrationRequest }
+      - event: NASDownlinkTransport.ServiceAccept
+        target: wait_dereg_accept
+        actions:
+          - { type: send, message: DeregistrationRequest }
+
+  wait_reachable:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_dereg_accept
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: send, message: DeregistrationRequest }
+
+  wait_dereg_accept:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.DeregistrationAccept
+        target: wait_last_release
+      - event: UEContextReleaseCommand
+        target: completed
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+
+  wait_last_release:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: completed
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+
+any_state_transitions:
+  - event: Error
+    target: failed
