@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 708,
-    "suites": 62
+    "flows": 722,
+    "suites": 65
   },
   "matched": {
-    "flows": 708,
-    "suites": 62
+    "flows": 722,
+    "suites": 65
   },
   "counts": {
     "protocol": {
       "diameter": 31,
       "ngap": 229,
       "pfcp": 93,
-      "rest": 93,
-      "sbi": 254,
+      "rest": 95,
+      "sbi": 266,
       "sip": 12
     },
     "nf": {
@@ -25,7 +25,7 @@
       "ausf": 31,
       "bsf": 19,
       "chf": 20,
-      "external": 93,
+      "external": 95,
       "gnb": 223,
       "hss": 5,
       "mme": 17,
@@ -33,7 +33,7 @@
       "nrf": 6,
       "nssaaf": 1,
       "nssf": 34,
-      "pcf": 20,
+      "pcf": 32,
       "pcrf": 2,
       "pgw": 5,
       "scscf": 5,
@@ -48,14 +48,14 @@
       "upf": 31
     },
     "type": {
-      "client": 639,
-      "server": 69
+      "client": 651,
+      "server": 71
     },
     "category": {
-      "functional": 400,
+      "functional": 408,
       "lifecycle": 3,
       "load": 10,
-      "negative": 206,
+      "negative": 212,
       "robustness": 16,
       "stability": 10
     },
@@ -77,28 +77,28 @@
       "action_protocol": 4,
       "any_state_transitions": 346,
       "binding": 5,
-      "check": 670,
+      "check": 684,
       "cmd": 1,
       "dut": 10,
       "event_and": 1,
       "event_or": 56,
-      "extract": 219,
-      "final_checks": 450,
+      "extract": 225,
+      "final_checks": 464,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 546,
+      "message_body": 560,
       "nfs": 7,
       "ngap_handover_swap": 6,
       "ngap_realloc": 41,
-      "on_timeout": 630,
+      "on_timeout": 644,
       "parallel_send": 2,
       "params": 174,
-      "peer": 364,
-      "peer_flow": 159,
-      "send": 706,
-      "template": 264,
+      "peer": 376,
+      "peer_flow": 163,
+      "send": 720,
+      "template": 270,
       "unsupported_states": 3,
       "uplane_start": 17
     }
@@ -18560,6 +18560,39 @@
       ]
     },
     {
+      "name": "npcf_ampolicy_create_invalid_400",
+      "file": "pcf/npcf_ampolicy_create_invalid_400.yaml",
+      "description": "Create of an AM policy association without a SUPI, and with a body that is not JSON: 400 each (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
       "name": "npcf_ampolicy_create_ok",
       "file": "pcf/npcf_ampolicy_create_ok.yaml",
       "description": "POST policies for a provisioned subscriber → 201 + PolicyAssociation (ueAmbr/triggers/suppFeat)",
@@ -18591,6 +18624,451 @@
       ],
       "suites": [
         "pcf-compliance"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_notify_receiver",
+      "file": "pcf/npcf_ampolicy_notify_receiver.yaml",
+      "description": "Receive the PCF's AM policy update with the new RFSP index (TS 29.507)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_ampolicy_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./am-policy-notify/update"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_notify_trigger",
+      "file": "pcf/npcf_ampolicy_notify_trigger.yaml",
+      "description": "Create an AM policy, then change the subscriber's RFSP index at the UDR, which the PCF must notify (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_ampolicy_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_unknown_404",
+      "file": "pcf/npcf_ampolicy_unknown_404.yaml",
+      "description": "Read, update and delete of an AM policy association that does not exist: 404 each (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_update_ok",
+      "file": "pcf/npcf_ampolicy_update_ok.yaml",
+      "description": "Create 201 -> Update with LOC_CH 200 -> Read 200 shows the new location -> Delete 204 -> Read 404 (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_update_pra",
+      "file": "pcf/npcf_ampolicy_update_pra.yaml",
+      "description": "Presence reporting areas in the association, and the UE's presence reported in an update (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_bdtpolicy_invalid_400",
+      "file": "pcf/npcf_bdtpolicy_invalid_400.yaml",
+      "description": "Requests without an aspId and with a body that is not JSON: 400 each (TS 29.554)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-bdt"
+      ]
+    },
+    {
+      "name": "npcf_bdtpolicy_lifecycle",
+      "file": "pcf/npcf_bdtpolicy_lifecycle.yaml",
+      "description": "Create 201 with a transfer policy -> Update selects it 200 -> Read 200 shows the selection (TS 29.554)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-bdt"
+      ]
+    },
+    {
+      "name": "npcf_bdtpolicy_unknown_404",
+      "file": "pcf/npcf_bdtpolicy_unknown_404.yaml",
+      "description": "Read and update of a background data transfer policy that does not exist: 404 each (TS 29.554)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-bdt"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_invalid_400",
+      "file": "pcf/npcf_eventexposure_invalid_400.yaml",
+      "description": "Subscriptions without an event, without a notifUri and with a body that is not JSON: 400 each (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_lifecycle",
+      "file": "pcf/npcf_eventexposure_lifecycle.yaml",
+      "description": "Subscribe 201 -> Read 200 -> Replace 200 -> Read 200 -> Unsubscribe 204 -> Read 404 (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_plmn_change_receiver",
+      "file": "pcf/npcf_eventexposure_plmn_change_receiver.yaml",
+      "description": "Receive the PCF's PLMN_CH report with the UE and its new PLMN (TS 29.523)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_eventexposure_plmn_change_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./pcf-event-notify/notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_plmn_change_trigger",
+      "file": "pcf/npcf_eventexposure_plmn_change_trigger.yaml",
+      "description": "Subscribe to PLMN_CH, then report a UE's new serving PLMN, which the PCF must notify (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_eventexposure_plmn_change_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_unknown_404",
+      "file": "pcf/npcf_eventexposure_unknown_404.yaml",
+      "description": "Read, replace and removal of a subscription that does not exist: 404 each (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-eventexposure"
       ]
     },
     {
@@ -28613,6 +29091,68 @@
       ]
     },
     {
+      "name": "pcf-ampolicy",
+      "file": "suites/pcf_ampolicy.yaml",
+      "description": "Npcf_AMPolicyControl update, presence reporting areas, the PCF's own update of the AMF, and refusals (TS 29.507).",
+      "steps": [
+        {
+          "name": "ampolicy_update_ok",
+          "flow": "npcf_ampolicy_update_ok"
+        },
+        {
+          "name": "ampolicy_update_pra",
+          "flow": "npcf_ampolicy_update_pra"
+        },
+        {
+          "name": "ampolicy_notify",
+          "flow": "npcf_ampolicy_notify_trigger",
+          "background_flows": [
+            "npcf_ampolicy_notify_receiver"
+          ]
+        },
+        {
+          "name": "ampolicy_unknown_404",
+          "flow": "npcf_ampolicy_unknown_404"
+        },
+        {
+          "name": "ampolicy_create_invalid_400",
+          "flow": "npcf_ampolicy_create_invalid_400"
+        }
+      ],
+      "flows": [
+        "npcf_ampolicy_create_invalid_400",
+        "npcf_ampolicy_notify_receiver",
+        "npcf_ampolicy_notify_trigger",
+        "npcf_ampolicy_unknown_404",
+        "npcf_ampolicy_update_ok",
+        "npcf_ampolicy_update_pra"
+      ]
+    },
+    {
+      "name": "pcf-bdt",
+      "file": "suites/pcf_bdt.yaml",
+      "description": "Npcf_BDTPolicyControl: a transfer policy asked for, selected and read, and refusals (TS 29.554).",
+      "steps": [
+        {
+          "name": "bdtpolicy_lifecycle",
+          "flow": "npcf_bdtpolicy_lifecycle"
+        },
+        {
+          "name": "bdtpolicy_invalid_400",
+          "flow": "npcf_bdtpolicy_invalid_400"
+        },
+        {
+          "name": "bdtpolicy_unknown_404",
+          "flow": "npcf_bdtpolicy_unknown_404"
+        }
+      ],
+      "flows": [
+        "npcf_bdtpolicy_invalid_400",
+        "npcf_bdtpolicy_lifecycle",
+        "npcf_bdtpolicy_unknown_404"
+      ]
+    },
+    {
       "name": "pcf-compliance",
       "file": "suites/pcf_compliance.yaml",
       "description": "One-execution-per-flow Npcf SBI conformance pass for Runik as SBI consumer against the PCF.",
@@ -28684,6 +29224,39 @@
         "npcf_smpolicy_get_roundtrip_ok",
         "npcf_smpolicy_update_trigger_ok",
         "npcf_smpolicy_usage_report_revoke"
+      ]
+    },
+    {
+      "name": "pcf-eventexposure",
+      "file": "suites/pcf_eventexposure.yaml",
+      "description": "Npcf_EventExposure subscriptions, the report of a PLMN change, and refusals (TS 29.523).",
+      "steps": [
+        {
+          "name": "eventexposure_lifecycle",
+          "flow": "npcf_eventexposure_lifecycle"
+        },
+        {
+          "name": "eventexposure_plmn_change",
+          "flow": "npcf_eventexposure_plmn_change_trigger",
+          "background_flows": [
+            "npcf_eventexposure_plmn_change_receiver"
+          ]
+        },
+        {
+          "name": "eventexposure_invalid_400",
+          "flow": "npcf_eventexposure_invalid_400"
+        },
+        {
+          "name": "eventexposure_unknown_404",
+          "flow": "npcf_eventexposure_unknown_404"
+        }
+      ],
+      "flows": [
+        "npcf_eventexposure_invalid_400",
+        "npcf_eventexposure_lifecycle",
+        "npcf_eventexposure_plmn_change_receiver",
+        "npcf_eventexposure_plmn_change_trigger",
+        "npcf_eventexposure_unknown_404"
       ]
     },
     {
