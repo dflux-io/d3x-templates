@@ -1,0 +1,46 @@
+# Nsmf_EventExposure notification, the consumer's half: a REST listener at
+# http://127.0.0.1:39998 that takes the SMF's POST and checks it (3GPP TS 29.508
+# clauses 4.2.2 and 5.6.2.4).
+#
+# smf_nsmf_event_exposure_notify_trigger causes the notification. Start this flow
+# first.
+kind: flow
+name: smf_nsmf_event_exposure_notify_receiver
+description: "Receive the SMF's notification of a released PDU session and check it (TS 29.508)"
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: smf_nsmf_event_exposure_notify_trigger
+
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: rest.POST./smf-event-notify
+        target: completed
+        actions:
+          - { type: check, field: rest.body.notifId, op: equals, expected: "events-1" }
+          - { type: check, field: rest.body.eventNotifs.0.event, op: equals, expected: "PDU_SES_REL" }
+          - { type: check, field: rest.body.eventNotifs.0.timeStamp, op: not_empty }
+          - { type: check, field: rest.body.eventNotifs.0.supi, op: equals, expected: "imsi-001010000000001" }
+          - { type: check, field: rest.body.eventNotifs.0.pduSeId, op: equals, expected: 21 }
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              { "status": 204 }
+
+final_checks:
+  - name: the notification arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 5

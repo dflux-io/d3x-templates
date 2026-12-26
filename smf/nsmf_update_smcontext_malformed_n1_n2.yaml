@@ -1,0 +1,222 @@
+# Nsmf_PDUSession_UpdateSMContext with N1 and N2 parts that do not decode
+# (3GPP TS 29.502 clauses 5.2.2.3 and 6.1.3.3.4.2; TS 24.501 clause 7).
+#
+# Runik is the AMF. After a create, it sends an N2 part that is no PDU Session Resource
+# Setup Response Transfer, one that n2SmInfo refers to but that is missing, and a
+# multipart body that stops in the middle: each gets a 4xx. The N1 part of the next
+# update is no 5GSM message. TS 24.501 clause 7.2 lets the SMF ignore that, so the
+# flow only checks that the session is still there: a correct N2 part is accepted after
+# all of it.
+kind: flow
+name: smf_nsmf_update_smcontext_malformed_n1_n2
+description: "UpdateSMContext with malformed N2 parts gets a 4xx, a malformed N1 part does no harm, and the session goes on (TS 29.502)"
+category: negative
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [released, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_create
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "pduSessionId": 26,
+                  "dnn": "internet",
+                  "sNssai": {
+                    "sst": 1,
+                    "sd": "000001"
+                  },
+                  "servingNfId": "00000000-0000-0000-0000-000000000001",
+                  "guami": {
+                    "plmnId": {
+                      "mcc": "001",
+                      "mnc": "01"
+                    },
+                    "amfId": "020040"
+                  },
+                  "servingNetwork": {
+                    "mcc": "001",
+                    "mnc": "01"
+                  },
+                  "anType": "3GPP_ACCESS",
+                  "ratType": "NR",
+                  "requestType": "INITIAL_REQUEST",
+                  "smContextStatusUri": "http://127.0.0.1:7777/namf-callback/v1/smContextStatus/1"
+                }
+              }
+
+  wait_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_garbage_n2
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: smCtxRef }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/modify",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsibjJTbUluZm9UeXBlIjoiUERVX1JFU19TRVRVUF9SU1AiLCJuMlNtSW5mbyI6eyJjb250ZW50SWQiOiJuMlNtSW5mbyJ9fQ0KLS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi92bmQuM2dwcC5uZ2FwDQpDb250ZW50LUlkOiBuMlNtSW5mbw0KDQr///8NCi0tYm91bmRhcnktLQ0K"
+              }
+
+  wait_garbage_n2:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_missing_n2
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/modify",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "n2SmInfoType": "PDU_RES_SETUP_RSP",
+                  "n2SmInfo": {
+                    "contentId": "n2SmInfo"
+                  }
+                }
+              }
+
+  wait_missing_n2:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_cut_body
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/modify",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "raw_body": "--boundary\r\nContent-Type: application/json\r\n\r\n{\"n2SmInf"
+              }
+
+  wait_cut_body:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_garbage_n1
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/modify",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsibjFTbU1zZyI6eyJjb250ZW50SWQiOiJuMVNtTXNnIn19DQotLWJvdW5kYXJ5DQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL3ZuZC4zZ3BwLjVnbmFzDQpDb250ZW50LUlkOiBuMVNtTXNnDQoNCv//DQotLWJvdW5kYXJ5LS0NCg=="
+              }
+
+  wait_garbage_n1:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_correct_n2
+        actions:
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/modify",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsibjJTbUluZm9UeXBlIjoiUERVX1JFU19TRVRVUF9SU1AiLCJuMlNtSW5mbyI6eyJjb250ZW50SWQiOiJuMlNtSW5mbyJ9fQ0KLS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi92bmQuM2dwcC5uZ2FwDQpDb250ZW50LUlkOiBuMlNtSW5mbw0KDQoAA+AKAAABAAAAAQAJDQotLWJvdW5kYXJ5LS0NCg=="
+              }
+
+  wait_correct_n2:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_release
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/release",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "cause": "REL_DUE_TO_UE_REQUEST"
+                }
+              }
+
+  wait_release:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: released }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `released`
+    metric: final_state_counts.released
+    op: equals
+    value: 1
+  - name: all 10 checks ran
+    metric: checks_total
+    op: equals
+    value: 10
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

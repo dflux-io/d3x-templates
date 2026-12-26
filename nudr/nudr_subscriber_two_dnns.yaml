@@ -1,0 +1,119 @@
+# Nudr_DataRepository: give a subscriber a second data network
+# (3GPP TS 29.504, TS 29.505 provisioned-data/sm-data, TS 29.519 policy-data sm-data).
+#
+# Runik writes the session management data of imsi-001010000000001, for the SMF, and
+# its policy data, for the PCF: internet and ims in the slice 1-000001. It reads the
+# first back. It prepares a UDR for
+# smf_nsmf_create_smcontext_two_dnns, and deletes nothing.
+kind: flow
+name: nudr_subscriber_two_dnns
+description: "Write a subscriber's session management and policy data with the DNNs internet and ims, and read them back (TS 29.505, TS 29.519)"
+category: functional
+type: client
+protocol: sbi
+nf: udr
+
+initial_state: idle
+final_states: [provisioned, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_put
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000001/00101/provisioned-data/sm-data",
+                "body": [
+                  {
+                    "singleNssai": {"sst": 1, "sd": "000001"},
+                    "dnnConfigurations": {
+                      "internet": {
+                        "pduSessionTypes": {"defaultSessionType": "IPV4", "allowedSessionTypes": ["IPV4"]},
+                        "sscModes": {"defaultSscMode": "SSC_MODE_1"},
+                        "sessionAmbr": {"uplink": "100 Mbps", "downlink": "200 Mbps"}
+                      },
+                      "ims": {
+                        "pduSessionTypes": {"defaultSessionType": "IPV4", "allowedSessionTypes": ["IPV4"]},
+                        "sscModes": {"defaultSscMode": "SSC_MODE_1"},
+                        "sessionAmbr": {"uplink": "1 Mbps", "downlink": "1 Mbps"}
+                      }
+                    }
+                  }
+                ]
+              }
+
+  wait_put:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_put_policy
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 201, 204] }
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nudr-dr/v2/policy-data/ues/imsi-001010000000001/sm-data",
+                "body": {
+                  "smPolicySnssaiData": {
+                    "01000001": {
+                      "snssai": {"sst": 1, "sd": "000001"},
+                      "smPolicyDnnData": {"internet": {"dnn": "internet"}, "ims": {"dnn": "ims"}}
+                    }
+                  }
+                }
+              }
+
+  wait_put_policy:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 201, 204] }
+          - type: send
+            message: SBI_Request
+            peer: udr
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nudr-dr/v2/subscription-data/imsi-001010000000001/00101/provisioned-data/sm-data"
+              }
+
+  wait_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.0.dnnConfigurations.ims.sessionAmbr.uplink, op: equals, expected: "1 Mbps" }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: provisioned }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `provisioned`
+    metric: final_state_counts.provisioned
+    op: equals
+    value: 1
+  - name: all 4 checks ran
+    metric: checks_total
+    op: equals
+    value: 4
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
