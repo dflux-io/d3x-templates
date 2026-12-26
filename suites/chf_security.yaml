@@ -1,0 +1,40 @@
+# OAuth2 and ownership on the CHF (TS 33.501 clause 13.4.1, TS 32.291): rk
+# registers NFs at a real NRF, gets their tokens there and calls the CHF with
+# them, or without.
+#
+# What it needs:
+# - an NRF at the peer nrf that signs access tokens, and lets an NF register
+# without one;
+# - a CHF at the peer chf that requires tokens, trusts that NRF's key and admits
+# SMFs only. No limit on the balance of imsi-001010000000102.
+#
+# Every step must pass.
+kind: suite
+name: chf-security
+description: "OAuth2 on Nchf_ConvergedCharging: 401 without a valid token, 403 for a wrong scope, a wrong NF type and another SMF's session (TS 33.501, TS 32.291)."
+steps:
+  - name: oauth2_no_token
+    flow: nchf_oauth2_no_token
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: oauth2_lifecycle
+    flow: nchf_oauth2_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: oauth2_wrong_scope
+    flow: nchf_oauth2_wrong_scope
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: oauth2_wrong_nf_type
+    flow: nchf_oauth2_wrong_nf_type
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: oauth2_foreign_session
+    flow: nchf_oauth2_foreign_session
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
