@@ -1,0 +1,192 @@
+# Nsmf_EventExposure with subscriptions that the SMF must refuse
+# (3GPP TS 29.508 clause 5.6.2.2; TS 29.500 clause 5.2.7.2).
+#
+# Runik is the event consumer. eventSubs and notifUri are mandatory, eventSubs has at
+# least one entry, and an expiry in the past asks for nothing. The body that is not
+# JSON and the subscription that does not exist are the generic errors.
+kind: flow
+name: smf_nsmf_event_exposure_invalid
+description: "Event subscriptions without events, without an address, expired or malformed get 400, an unknown one 404 (TS 29.508)"
+category: negative
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [rejected, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_no_events
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-event-exposure/v1/subscriptions",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "notifUri": "http://127.0.0.1:7777/smf-events",
+                  "eventSubs": []
+                }
+              }
+
+  wait_no_events:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_no_uri
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 400 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-event-exposure/v1/subscriptions",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "eventSubs": [
+                    {
+                      "event": "PDU_SES_REL"
+                    }
+                  ]
+                }
+              }
+
+  wait_no_uri:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_expired
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 400 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-event-exposure/v1/subscriptions",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "notifUri": "http://127.0.0.1:7777/smf-events",
+                  "eventSubs": [
+                    {
+                      "event": "PDU_SES_REL"
+                    }
+                  ],
+                  "expiry": "2020-01-01T00:00:00Z"
+                }
+              }
+
+  wait_expired:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_malformed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 400 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-event-exposure/v1/subscriptions",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "raw_body": "{\"notifUri\": \"http://127.0.0.1:7777/smf-ev"
+              }
+
+  wait_malformed:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_replace_unknown
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 400 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nsmf-event-exposure/v1/subscriptions/no-such-subscription",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "notifUri": "http://127.0.0.1:7777/smf-events",
+                  "eventSubs": [
+                    {
+                      "event": "PDU_SES_REL"
+                    }
+                  ]
+                }
+              }
+
+  wait_replace_unknown:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_delete_unknown
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 404 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nsmf-event-exposure/v1/subscriptions/no-such-subscription"
+              }
+
+  wait_delete_unknown:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 404 }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: rejected }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `rejected`
+    metric: final_state_counts.rejected
+    op: equals
+    value: 1
+  - name: all 6 checks ran
+    metric: checks_total
+    op: equals
+    value: 6
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

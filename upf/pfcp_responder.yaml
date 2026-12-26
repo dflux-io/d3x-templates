@@ -4,7 +4,7 @@
 # Runik is the UPF. It listens, and answers every request an SMF may send with
 # the default answer: Cause "Request accepted", its own Node ID, and for a
 # Session Establishment a UP F-SEID it allocates. The association answer also
-# advertises UP Function Features 0x11010000 (BUCP, FTUP, EMPU). It never sends
+# advertises UP Function Features flags 273 (BUCP, FTUP, EMPU). It never sends
 # a request of its own.
 #
 # Use it as the far end for an SMF flow that only needs "a UPF that says yes":
@@ -47,7 +47,7 @@ states:
           - type: send
             message: PFCPAssociationSetupResponse
             message_body: |
-              { "up_function_features": {"flags": 285278208} }
+              { "up_function_features": {"flags": 273} }
       - event: pfcp.PFCPAssociationUpdateRequest
         target: serving
         actions:

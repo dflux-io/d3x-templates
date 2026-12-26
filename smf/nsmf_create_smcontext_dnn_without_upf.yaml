@@ -1,0 +1,178 @@
+# An SMF whose UPF for one data network is gone (3GPP TS 23.501 clause 6.3.3; TS 29.502
+# clause 6.1.7.3).
+#
+# Runik is the AMF. The UPF that serves ims does not answer any more. A session on ims is
+# refused, and not put on the UPF of internet, which does not serve ims. A session on
+# internet is set up as before.
+kind: flow
+name: smf_nsmf_create_smcontext_dnn_without_upf
+description: "With the UPF of ims gone, a session on ims is refused and one on internet is set up (TS 23.501 clause 6.3.3)"
+category: negative
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [refused, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_ims
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "pduSessionId": 29,
+                  "dnn": "ims",
+                  "sNssai": {
+                    "sst": 1,
+                    "sd": "000001"
+                  },
+                  "servingNfId": "00000000-0000-0000-0000-000000000001",
+                  "guami": {
+                    "plmnId": {
+                      "mcc": "001",
+                      "mnc": "01"
+                    },
+                    "amfId": "020040"
+                  },
+                  "servingNetwork": {
+                    "mcc": "001",
+                    "mnc": "01"
+                  },
+                  "anType": "3GPP_ACCESS",
+                  "ratType": "NR",
+                  "requestType": "INITIAL_REQUEST",
+                  "smContextStatusUri": "http://127.0.0.1:7777/namf-callback/v1/smContextStatus/1"
+                }
+              }
+
+  wait_ims:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_internet
+        actions:
+          - { type: check, field: sbi.status, op: greater_or_equal, expected: 400 }
+          - { type: check, field: sbi.status, op: less_than, expected: 500 }
+          - { type: check, field: sbi.body.cause, op: equals, expected: "INSUFFICIENT_RESOURCES" }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "pduSessionId": 30,
+                  "dnn": "internet",
+                  "sNssai": {
+                    "sst": 1,
+                    "sd": "000001"
+                  },
+                  "servingNfId": "00000000-0000-0000-0000-000000000001",
+                  "guami": {
+                    "plmnId": {
+                      "mcc": "001",
+                      "mnc": "01"
+                    },
+                    "amfId": "020040"
+                  },
+                  "servingNetwork": {
+                    "mcc": "001",
+                    "mnc": "01"
+                  },
+                  "anType": "3GPP_ACCESS",
+                  "ratType": "NR",
+                  "requestType": "INITIAL_REQUEST",
+                  "smContextStatusUri": "http://127.0.0.1:7777/namf-callback/v1/smContextStatus/1"
+                }
+              }
+
+  wait_internet:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_address
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: extract, field: sbi.headers.Location, store: smCtxRef }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/retrieve",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {}
+              }
+
+  wait_address:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_release
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.smContext.ueIpv4Address, op: contains, expected: "10.45." }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/release",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "cause": "REL_DUE_TO_UE_REQUEST"
+                }
+              }
+
+  wait_release:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: refused }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `refused`
+    metric: final_state_counts.refused
+    op: equals
+    value: 1
+  - name: all 7 checks ran
+    metric: checks_total
+    op: equals
+    value: 7
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
