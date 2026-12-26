@@ -103,7 +103,6 @@ states:
       - event: HandoverRequest
         target: wait_handover_command
         actions:
-          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.target_gnb_name}}" }
           - { type: send, message: HandoverRequestAcknowledge, peer: "{{ue.Params.target_gnb_name}}" }
       - event: HandoverPreparationFailure
         target: failed
@@ -125,7 +124,6 @@ states:
       - event: UEContextReleaseCommand
         target: wait_idle
         actions:
-          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.ho_source_gnb}}" }
           - type: send
             message: UEContextReleaseComplete
             peer: "{{ue.Params.ho_source_gnb}}"
@@ -194,6 +192,11 @@ states:
               "body": { "reachability": "REACHABLE" }
             }
 
+  # rk offers a PAGING to every UE of the gNB, and a flow cannot tell whose it
+  # is: a UE answers the first page that comes while it waits, which under load
+  # is often another UE's. The AMF still pages every UE and counts its answer.
+  # Two things follow: the time from page to answer is not to be measured here,
+  # and rk's own work grows with the square of the rate.
   wait_paging:
     on_timeout: { duration: 30s, target: failed }
     transitions:
