@@ -1,0 +1,55 @@
+# Stepped load on an AMF: fill it with 10,000 registered, idle UEs, then raise
+# the rate of load_amf_churn (registration, PDU session, N2 handover, service
+# request, paging, deregistration) until the AMF stops keeping up.
+#
+# The environment is that of load_amf_churn: two gNBs or more on one AMF and an
+# NF of role nef on its SBI.
+#
+# The core must hold the subscribers the steps derive: seed 0x5eed, the fill's
+# from MSIN 1 and the churn's from MSIN 1000001. The churn uses its own again
+# when it starts more UEs than that.
+#
+#   rk subscriber generate -count 10000 -seed 0x5eed -start-msin 1 -mcc 001 -mnc 01 -format core -output-file fill.csv
+#   rk subscriber generate -count 30000 -seed 0x5eed -start-msin 1000001 -mcc 001 -mnc 01 -format core -output-file churn.csv
+#   rk run-suite -suite amf_capacity -templates . -c amf-n2.yaml -output json -output-file amf_capacity.json
+#
+# The rates are a start. The step that trips stop_when ends the sweep; the last
+# clean step is the knee, and a run that finds one passes.
+
+kind: suite
+name: amf_capacity
+description: Stepped load on an AMF that holds 10,000 idle UEs - registration, session, handover, service request, paging - to the rate it cannot keep up with
+steps:
+  # One UE first. There is nothing to load when this fails.
+  - name: one_cycle
+    flow: load_amf_churn
+    subscriber_seed: { seed: 0x5eed, start_msin: 1000001, count: 1 }
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: true
+
+  - name: fill
+    flow: load_amf_fill
+    subscriber_seed: { seed: 0x5eed, start_msin: 1, count: 10000 }
+    rate: 100
+    repetitions: 10000
+    timeout: 5m
+    stop_on_failure: true
+
+  - name: churn
+    flow: load_amf_churn
+    subscriber_seed: { seed: 0x5eed, start_msin: 1000001, count: 30000 }
+    reuse_subscribers: true
+    timeout: 30m
+    load:
+      steps:
+        - { rate: 10, duration: 60s }
+        - { rate: 20, duration: 60s }
+        - { rate: 40, duration: 60s }
+        - { rate: 80, duration: 60s }
+        - { rate: 120, duration: 60s }
+        - { rate: 180, duration: 60s }
+      drain: 60s
+      stop_when:
+        success_below: 99.9
+        p99_above: 3x_first
