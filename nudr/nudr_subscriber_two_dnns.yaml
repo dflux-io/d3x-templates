@@ -64,7 +64,7 @@ states:
                 "path": "/nudr-dr/v2/policy-data/ues/imsi-001010000000001/sm-data",
                 "body": {
                   "smPolicySnssaiData": {
-                    "01000001": {
+                    "1-000001": {
                       "snssai": {"sst": 1, "sd": "000001"},
                       "smPolicyDnnData": {"internet": {"dnn": "internet"}, "ims": {"dnn": "ims"}}
                     }

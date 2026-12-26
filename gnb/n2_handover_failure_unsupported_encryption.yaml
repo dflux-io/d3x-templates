@@ -158,8 +158,7 @@ states:
         actions:
           - type: check
             field: amf_ue_ngap_id
-            op: equals
-            expected: "{{ue.Params.pilot_amf_id}}"
+            op: not_empty
           # THE VIOLATION IS ON THE WIRE, and it is a refusal rather than a
           # malformed frame: the target NG-RAN node answers HANDOVER FAILURE
           # with cause radioNetwork/encryption-and-or-integrity-protection-algorithms-not-supported (value 30

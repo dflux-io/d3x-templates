@@ -12,7 +12,7 @@
 #      whole-set replace), the same shape nudr_provisioning_crud_ok uses. A
 #      bare object is not a valid body and is answered 400.
 #   2. PUT /nudr-dr/v2/policy-data/ues/{supi}/sm-data
-#      → SmPolicySnssaiData "01000001" + DNN internet.
+#      → SmPolicySnssaiData "1-000001" + DNN internet.
 #
 # Then POST /npcf-smpolicycontrol/v1/sm-policies and assert the bare dynamic
 # SmPolicyDecision (authSessAmbr 200/400, authDefQos/qosDecs 5QI 9), and clean
@@ -78,7 +78,7 @@ states:
                 "path": "/nudr-dr/v2/policy-data/ues/imsi-001010000000042/sm-data",
                 "body": {
                   "smPolicySnssaiData": {
-                    "01000001": {
+                    "1-000001": {
                       "snssai": {"sst": 1, "sd": "000001"},
                       "smPolicyDnnData": {"internet": {"dnn": "internet"}}
                     }
