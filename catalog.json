@@ -3,17 +3,17 @@
     "."
   ],
   "total": {
-    "flows": 685,
-    "suites": 55
+    "flows": 686,
+    "suites": 56
   },
   "matched": {
-    "flows": 685,
-    "suites": 55
+    "flows": 686,
+    "suites": 56
   },
   "counts": {
     "protocol": {
       "diameter": 31,
-      "ngap": 226,
+      "ngap": 227,
       "pfcp": 87,
       "rest": 92,
       "sbi": 240,
@@ -26,7 +26,7 @@
       "bsf": 19,
       "chf": 20,
       "external": 92,
-      "gnb": 217,
+      "gnb": 218,
       "hss": 5,
       "mme": 17,
       "nef": 3,
@@ -48,11 +48,11 @@
       "upf": 31
     },
     "type": {
-      "client": 617,
+      "client": 618,
       "server": 68
     },
     "category": {
-      "functional": 387,
+      "functional": 388,
       "lifecycle": 3,
       "load": 8,
       "negative": 198,
@@ -74,32 +74,32 @@
       "$uuid": 47,
       "action_nf": 1,
       "action_protocol": 3,
-      "any_state_transitions": 324,
+      "any_state_transitions": 325,
       "binding": 5,
-      "check": 647,
+      "check": 648,
       "cmd": 1,
       "dut": 6,
       "event_and": 1,
       "event_or": 53,
-      "extract": 207,
-      "final_checks": 427,
+      "extract": 208,
+      "final_checks": 428,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 524,
+      "message_body": 525,
       "nfs": 3,
-      "ngap_handover_swap": 4,
+      "ngap_handover_swap": 5,
       "ngap_realloc": 40,
-      "on_timeout": 607,
+      "on_timeout": 608,
       "parallel_send": 2,
-      "params": 168,
-      "peer": 349,
+      "params": 169,
+      "peer": 350,
       "peer_flow": 157,
-      "send": 683,
-      "template": 251,
+      "send": 684,
+      "template": 252,
       "unsupported_states": 3,
-      "uplane_start": 13
+      "uplane_start": 14
     }
   },
   "flows": [
@@ -6265,6 +6265,70 @@
         "params",
         "peer",
         "template"
+      ]
+    },
+    {
+      "name": "n2_handover_inter_amf",
+      "file": "gnb/n2_handover_inter_amf.yaml",
+      "description": "N2 handover to a gNB on another AMF; containers and PDCP counts relayed, traffic and session kept, source context released",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "HandoverNotify",
+        "HandoverRequestAcknowledge",
+        "HandoverRequired",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionReleaseComplete",
+        "PDUSessionReleaseRequest",
+        "PDUSessionResourceReleaseResponse",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete",
+        "UEContextReleaseComplete",
+        "UplinkRANStatusTransfer"
+      ],
+      "events": [
+        "DownlinkRANStatusTransfer",
+        "Error",
+        "HandoverCommand",
+        "HandoverPreparationFailure",
+        "HandoverRequest",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UEContextReleaseCommand",
+        "UplaneComplete"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "ngap_handover_swap",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "gnb-inter-amf"
       ]
     },
     {
@@ -27044,6 +27108,32 @@
       ],
       "flows": [
         "emergency_unauth_imei"
+      ]
+    },
+    {
+      "name": "gnb-inter-amf",
+      "file": "suites/gnb_inter_amf.yaml",
+      "description": "N2 handover between two AMFs, with the user plane before and after.",
+      "steps": [
+        {
+          "name": "n2_handover_inter_amf_1",
+          "flow": "n2_handover_inter_amf"
+        },
+        {
+          "name": "n2_handover_inter_amf_2",
+          "flow": "n2_handover_inter_amf"
+        },
+        {
+          "name": "n2_handover_inter_amf_3",
+          "flow": "n2_handover_inter_amf"
+        },
+        {
+          "name": "n2_handover_inter_amf_4",
+          "flow": "n2_handover_inter_amf"
+        }
+      ],
+      "flows": [
+        "n2_handover_inter_amf"
       ]
     },
     {
