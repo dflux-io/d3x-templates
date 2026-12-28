@@ -6,7 +6,7 @@
 #
 #   1. GET /nnrf-nfm/v1/nf-instances     (no auth)  → 401 + ProblemDetails
 #   2. GET /nnrf-bstr/v1/bootstrapping    (no auth)  → 200  (bstr public)
-#   3. POST /nnrf-oauth/v1/oauth2/token   (no auth)  → 200 + access_token
+#   3. POST /oauth2/token                 (no auth)  → 200 + access_token
 #      (token endpoint public; requester is a PRE-REGISTERED consumer,
 #      see below, so issuance succeeds)
 #   4. GET /nnrf-nfm/v1/nf-instances  Bearer <token> → 200  (token accepted)
@@ -87,7 +87,7 @@ states:
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
+                "url": "/oauth2/token",
                 "query": {
                   "grant_type": "client_credentials",
                   "nfInstanceId": "cccc0009-0000-4000-8000-000000000009",

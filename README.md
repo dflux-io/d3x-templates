@@ -78,7 +78,7 @@ rk describe -flow registration -templates ./d3x-templates      # one flow
 | `sbi/` | Generic SBI client/server and load |
 | `pfcp/` | PFCP client/server setup and fuzz |
 | `diameter/` | S6a / Gx / Rx |
-| `rest/` | SCP-admin REST; scrapes of a UPF's Prometheus endpoint (`upf_metrics_*`) |
+| `rest/` | SCP-admin REST; a subscriber provisioning API; scrapes of a UPF's Prometheus endpoint (`upf_metrics_*`) |
 | `scp/` | SCP policy (Diameter lifecycle) |
 | `multinf/` | Multi-protocol (NGAP + Diameter on one UE) |
 | `ims/` | SIP: IMS registration with IMS AKA and digest, Runik as the UE or the S-CSCF; P-CSCF REGISTER fuzzing |
