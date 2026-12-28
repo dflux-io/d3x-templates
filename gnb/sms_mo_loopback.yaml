@@ -36,7 +36,7 @@ states:
             message_body: |
               {
                 "criticality": 1,
-                "rrc_establishment_cause": 0,
+                "rrc_establishment_cause": 3,
                 "ue_context_request": 0
               }
 
