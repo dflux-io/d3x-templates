@@ -1,0 +1,43 @@
+# A stepped load of PFCP sessions on one association. The association belongs to the
+# two nodes (3GPP TS 29.244 §6.2.6) and a flow runs once for each UE, so it has steps
+# of its own: one before the load and one after it.
+#
+# A suite does not read the `load:` block of a flow: the step has its own, in place of
+# `repetitions`, `rate` and `duration`.
+#
+# It needs a UPF. Another rk can stand in for one, in a process of its own. That says
+# what the load side can do on this host, and nothing about a real UPF. Its -timeout
+# must be longer than the suite:
+#
+#   rk run-flow -flow upf_pfcp_responder -templates . -c envs/upf-pfcp.yaml -gen-subscriber -timeout 60s &
+#   rk run-suite -suite pfcp_load_steps -templates . -c envs/smf-pfcp.yaml -gen-subscriber
+#
+# The UPF side has no end of its own: the timeout stops it and it reports a failure.
+# The suite's verdict is the result.
+
+kind: suite
+name: pfcp_load_steps
+description: Sets up one PFCP association, raises the rate of session establishments step by step, and records the last rate that held
+steps:
+  # There is nothing to load when this fails.
+  - name: association_setup
+    flow: smf_pfcp_association_setup
+    timeout: 10s
+    stop_on_failure: true
+
+  - name: rising_rate
+    flow: load_pfcp_session_establish_steps
+    load:
+      steps:
+        - { rate: 100, duration: 3s }
+        - { rate: 200, duration: 3s }
+        - { rate: 400, duration: 3s }
+      drain: 5s
+      stop_when:
+        success_below: 99.9
+        p99_above: 250ms
+
+  - name: association_release
+    flow: smf_pfcp_association_release_only
+    timeout: 10s
+    always_run: true

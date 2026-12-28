@@ -1,0 +1,134 @@
+# Gx PCRF that sends a policy: Runik is the PCRF (3GPP TS 29.212 §4.5.1, §4.5.2, §5.6.3).
+#
+# It stands in for a real PCRF. The answer to a CCR-Initial carries what a PGW
+# needs to set up the default bearer:
+#
+#   Default-EPS-Bearer-QoS  QCI 9 and ARP 8, the authorized QoS of the default
+#                           bearer (§5.3.48)
+#   QoS-Information         the APN-AMBR, 50 Mbit/s up and 100 Mbit/s down. Both
+#                           AVPs are in bit/s (§5.3.39, §5.3.40)
+#   Charging-Rule-Install   one PCC rule, internet-default, that matches all
+#                           traffic of the UE (§5.3.2, §5.3.4)
+#
+# The rule is a dynamic one: a Charging-Rule-Definition says all of it. To activate
+# a rule that is predefined at the PGW, send only its name instead (§4.5.2):
+#
+#   "Charging-Rule-Install": {"Charging-Rule-Name": "internet-default"}
+#
+# A CCR-Update and a CCR-Termination get a plain CCA with Result-Code 2001. A policy
+# that was provisioned stays valid when a later answer does not name it (§5.3.16).
+#
+# The events are CCR.Initial, CCR.Update and CCR.Termination because the answers
+# differ. Runik keeps the Gx sessions and answers a CCR that is out of order with
+# 5002 or 5012, as in diameter_gx_pcrf_ccr_responder; gx_violations counts them.
+#
+# One server UE answers every CCR and completes after 5 s without a message.
+# Start it first, in its own rk process:
+#
+#   rk run-flow -flow diameter_gx_pcrf_policy_responder -templates . \
+#       -c envs/pcrf-diameter.yaml -timeout 60s
+#   rk run-flow -flow diameter_gx_pgw_policy_session -templates . \
+#       -c envs/pgw-diameter.yaml -subscriber-seed 1
+
+kind: flow
+name: diameter_gx_pcrf_policy_responder
+description: PCRF answers the first Gx CCR with QCI 9, ARP 8, the APN-AMBR and a charging rule
+category: functional
+type: server
+protocol: diameter
+nf: pcrf
+peer_flow: diameter_gx_pgw_policy_session
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 5s
+      target: completed
+    transitions:
+      - event: CCR.Initial
+        target: waiting
+        actions:
+          # EUTRAN IP-CAN (5).
+          - type: check
+            field: IP-CAN-Type
+            op: equals
+            expected: 5
+          - type: check
+            field: Subscription-Id
+            op: exists
+          # ARP: Pre-emption-Capability 1 is disabled, Pre-emption-Vulnerability 0 is
+          # enabled, the defaults of §5.3.46 and §5.3.47. Flow-Status 2 is ENABLED, both
+          # directions. Flow-Direction 3 is BIDIRECTIONAL (§5.3.65). A lower Precedence
+          # is applied first (§5.3.11), so 255 leaves room for more specific rules.
+          - type: send
+            message: CCA
+            message_body: |
+              {
+                "Default-EPS-Bearer-QoS": {
+                  "QoS-Class-Identifier": 9,
+                  "Allocation-Retention-Priority": {
+                    "Priority-Level": 8,
+                    "Pre-emption-Capability": 1,
+                    "Pre-emption-Vulnerability": 0
+                  }
+                },
+                "QoS-Information": {
+                  "APN-Aggregate-Max-Bitrate-UL": 50000000,
+                  "APN-Aggregate-Max-Bitrate-DL": 100000000
+                },
+                "Charging-Rule-Install": {
+                  "Charging-Rule-Definition": {
+                    "Charging-Rule-Name": "internet-default",
+                    "Flow-Information": {
+                      "Flow-Description": "permit out ip from any to assigned",
+                      "Flow-Direction": 3
+                    },
+                    "Flow-Status": 2,
+                    "QoS-Information": {
+                      "QoS-Class-Identifier": 9,
+                      "Allocation-Retention-Priority": {
+                        "Priority-Level": 8,
+                        "Pre-emption-Capability": 1,
+                        "Pre-emption-Vulnerability": 0
+                      }
+                    },
+                    "Precedence": 255
+                  }
+                }
+              }
+
+      - event: CCR.Update
+        target: waiting
+        actions:
+          - type: send
+            message: CCA
+
+      - event: CCR.Termination
+        target: waiting
+        actions:
+          - type: send
+            message: CCA
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: at least one CCR-Initial arrived
+    metric: rx_events.CCR.Initial
+    op: greater_or_equal
+    value: 1
+  - name: at least one CCA was sent
+    metric: msg_types.tx.diameter.CCA
+    op: greater_or_equal
+    value: 1
+  - name: every CCR-Initial carried IP-CAN-Type EUTRAN and Subscription-Id
+    metric: checks_failed
+    op: equals
+    value: 0
+  - name: every CCR kept its session's order (no CCR on an unknown or terminated session, no second INITIAL, CC-Request-Number increasing)
+    metric: gx_violations
+    op: equals
+    value: 0
