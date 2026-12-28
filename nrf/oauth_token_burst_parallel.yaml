@@ -4,8 +4,9 @@
 # Instead of 5 sequential POSTs, a single `parallel_send` action fires 100
 # token requests with 20 in flight at once — a self-contained request storm
 # from ONE flow, no CLI -rate orchestration required. Each response status is
-# tallied into the run metrics (rx: {rest: {status_200: N, status_429: M}})
+# tallied into the run metrics (rx: {sbi: {status_200: N, status_429: M}})
 # and into ue.Params (burst_total / burst_2xx / burst_429 / burst_errors).
+# The request is a form body, sent to `peer: nrf` (see oauth_token.yaml).
 #
 # What this exercises:
 #   - issuer throughput / state-leak under a simultaneous burst
@@ -69,21 +70,16 @@ states:
           # across the burst. Response statuses are tallied into metrics +
           # ue.Params; no per-response FSM event is generated.
           - type: parallel_send
-            message: GetTokenBurst
-            peer: nrf-peer
+            message: SBI_Request
+            peer: nrf
             count: 100
             concurrency: 20
             message_body: |
               {
                 "method": "POST",
-                "url": "/oauth2/token",
-                "query": {
-                  "grant_type": "client_credentials",
-                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
-                  "nfType": "SMF",
-                  "scope": "nnrf-disc",
-                  "targetNfType": "NRF"
-                }
+                "path": "/oauth2/token",
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "raw_body": "grant_type=client_credentials&nfInstanceId={{ue.Params.nfInstanceId}}&nfType=SMF&scope=nnrf-disc&targetNfType=NRF"
               }
 
   done: {}

@@ -66,8 +66,9 @@ NRF's address in it. Its keys are in
 `nrf-peer`, `role: external` on a REST transport for the REST flows, and
 `nrf`, `role: nrf` on an SBI transport for the typed-SBI flows
 `nrf_nfm_register_then_deregister`, `nrf_nfm_register_201_location` and
-`nrf_disc_empty_result`, which send to `peer: nrf`. The TLS flows use the
-peers `nrf-tls`, `nrf-mtls` and `nrf-foreignca` (a TLS port such as
+`nrf_disc_empty_result`, and for the token requests of the OAuth2 flows, which
+are form bodies (TS 29.510 §6.3.4.2.2). These go to `peer: nrf`. The TLS
+flows use the peers `nrf-tls`, `nrf-mtls` and `nrf-foreignca` (a TLS port such as
 `:8443`), and the notification flow uses the `notify-listener`
 rest-listen binding on `:39999`. Those are not in the file: add them for these
 flows.
@@ -412,4 +413,5 @@ hex dumps and per-FSM-transition logs in real time.
 | OAuth: 500 on the token request | NRF has no signing key configured | Configure an OAuth2 signing key on the NRF |
 | OAuth: 400 `invalid_client` | Token requested for an unregistered nfInstanceId | Register an NF first (the OAuth flows do this) |
 | `nrfInstanceId` missing in bootstrapping body | NRF has no instance id configured | Configure an NRF instance id |
-| `404 page not found` body in response when expecting JSON | Query params embedded in `url:` instead of `query:` | Move grant params to the `query:` field of `message_body` |
+| `send "SBI_Request" goes out on sbi but env declares no sbi transport` | The token requests go to `peer: nrf`, and the environment has only `nrf-peer` | Add the NF `nrf` on an sbi transport, as in `envs/nrf-rest.yaml` |
+| OAuth: 400 or 415 on every token request you wrote yourself | The parameters are in the URL or in a JSON body | Send them in `raw_body`, with the Content-Type `application/x-www-form-urlencoded`, as `oauth_token.yaml` does |
