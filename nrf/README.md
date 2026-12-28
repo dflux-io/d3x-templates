@@ -14,6 +14,7 @@ Suites are organised **by Nnrf service** (matching TS 29.510):
 - **`nrf_disc`**: Nnrf_NFDiscovery filters + negatives (10 flows).
 - **`nrf_sub`**: NFM Subscriptions CRUD and subscription conditions (7 flows).
 - **`nrf_problem`**: RFC 7807 ProblemDetails shape (1 flow).
+- **`nrf_instance_steps`**: one NF instance over three steps that share its id (3 flows).
 
 **Run with their own setup (not `run-suite`; see "Flows that need their own setup" below):**
 
@@ -44,6 +45,7 @@ summarizes what's runnable.
 | `nrf_disc` | 10 | NFDiscovery filters + negatives (incl. routing-indicator, nsi-list, data-set, gpsi, target-nf-service-set-id, target-snpn, allowedNssais and allowedSnpns visibility) |
 | `nrf_sub` | 7 | NFM Subscriptions CRUD + negatives, and the NetworkSliceCond, UpfCond and plmnId conditions (receiver `nrf_sub_cond_notify_receiver` on `notify-listener`, :39999) |
 | `nrf_problem` | 1 | RFC 7807 ProblemDetails shape across negative paths |
+| `nrf_instance_steps` | 3 | register, heart-beat and deregister as three steps; `carry_params` hands the instance id on |
 
 **Classes with their own setup** (each needs the NRF configured or restarted in a specific way):
 
@@ -167,6 +169,25 @@ above), each gating pass/fail via `final_checks`
 (`flows_succeeded`/`flows_failed`/`checks_failed`). They run against an
 NRF with OAuth2 not required. `nrf_bstr` is mode-agnostic: the bootstrap
 body is identical whether or not the NRF requires OAuth2.
+
+### One instance over three steps, with or without an NRF
+
+`nrf_instance_steps` registers an NF in its first step and uses the same
+instance id in the next two: `carry_params: true` on a step hands its UE params
+to the step after it. Its flows are typed SBI, so its environment is
+`envs/nrf-sbi.yaml`:
+
+```bash
+rk run-suite -suite nrf_instance_steps -templates . -c envs/nrf-sbi.yaml -gen-subscriber
+```
+
+With no NRF at hand, start `nrf_nfm_instance_server` first. It is one run that
+answers all three steps, and it fails when they do not name the same instance:
+
+```bash
+rk run-flow -flow nrf_nfm_instance_server -templates . \
+    -c envs/nrf-sbi-server.yaml -gen-subscriber -timeout 60s &
+```
 
 ---
 
@@ -302,8 +323,7 @@ To drive the round-trip:
 The listener receives it, asserts the body (`event == NF_REGISTERED`,
 `nfInstanceUri` present), and replies `204`.
 
-Server-flow mechanics worth knowing (no other flow in this dir is a
-server): an inbound request raises the event **`rest.<METHOD>.<URL>`**
+Server-flow mechanics worth knowing for a REST server flow: an inbound request raises the event **`rest.<METHOD>.<URL>`**
 (here `rest.POST./notify`), the inbound body resolves via `rest.body.*`,
 and the flow replies by sending a message whose name ends in **`_Answer`**
 with `{"status": 204}`; Runik writes that back as the HTTP response to

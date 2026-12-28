@@ -1,0 +1,48 @@
+# One NF instance over three steps: registered in the first, kept alive and read
+# in the second, deregistered in the third.
+#
+# Each step is a flow of its own with a UE of its own. `carry_params: true` hands
+# the UE params a step ends with to the next step, so all three use the
+# `nfInstanceId` that the first one made. The second step says it too: params are
+# handed on from one step to the next, not kept for the suite. A step that carries
+# params runs once.
+#
+# Against an NRF, with its address in envs/nrf-sbi.yaml:
+#
+#   rk run-suite -suite nrf_instance_steps -templates . -c envs/nrf-sbi.yaml -gen-subscriber
+#
+# With no NRF, start the stand-in first. It is one run for all three steps, and it
+# claims that they name the same instance:
+#
+#   rk run-flow -flow nrf_nfm_instance_server -templates . \
+#       -c envs/nrf-sbi-server.yaml -gen-subscriber -timeout 60s &
+
+kind: suite
+name: nrf_instance_steps
+description: Registers, heart-beats and deregisters one NF instance in three steps that share its id
+
+steps:
+  - name: register
+    flow: nrf_nfm_instance_register
+    carry_params: true
+
+  - name: heartbeat
+    flow: nrf_nfm_instance_heartbeat
+    carry_params: true
+
+  - name: deregister
+    flow: nrf_nfm_instance_deregister
+
+final_checks:
+  - name: all three steps succeeded
+    metric: flows_succeeded
+    op: equals
+    value: 3
+  - name: all 10 checks ran
+    metric: checks_total
+    op: equals
+    value: 10
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0
