@@ -67,7 +67,7 @@ states:
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
+                "url": "/oauth2/token",
                 "query": {
                   "grant_type": "client_credentials",
                   "nfInstanceId": "{{ue.Params.nfInstanceId}}",
@@ -98,7 +98,7 @@ states:
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
+                "url": "/oauth2/token",
                 "query": {
                   "grant_type": "client_credentials",
                   "nfInstanceId": "{{ue.Params.nfInstanceId}}",
@@ -130,7 +130,7 @@ states:
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
+                "url": "/oauth2/token",
                 "query": {
                   "grant_type": "client_credentials",
                   "nfInstanceId": "{{ue.Params.nfInstanceId}}",
@@ -158,7 +158,7 @@ states:
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
+                "url": "/oauth2/token",
                 "query": {
                   "grant_type": "client_credentials",
                   "nfInstanceId": "{{ue.Params.nfInstanceId}}",
@@ -186,7 +186,7 @@ states:
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
+                "url": "/oauth2/token",
                 "query": {
                   "grant_type": "client_credentials",
                   "nfInstanceId": "{{ue.Params.nfInstanceId}}",

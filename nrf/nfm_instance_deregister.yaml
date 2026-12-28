@@ -1,0 +1,58 @@
+# An NF that an earlier step registered leaves the NRF.
+#
+# 3GPP TS 29.510 clause 5.2.2.4.2, DELETE /nnrf-nfm/v1/nf-instances/{nfInstanceId}.
+#
+# The last step of the suite nrf_instance_steps. It needs `nfInstanceId` from the
+# step before it, which has to say `carry_params: true`. Without it the flow fails
+# at its first check, before it sends anything.
+
+kind: flow
+name: nrf_nfm_instance_deregister
+description: Deregisters an NF instance a previous step registered, and expects 204
+category: functional
+type: client
+protocol: sbi
+nf: nrf
+peer_flow: nrf_nfm_instance_server
+initial_state: idle
+final_states: [deregistered, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: deregistering
+        actions:
+          - { type: check, field: ue.Params.nfInstanceId, op: not_empty }
+          - type: send
+            message: Nnrf_NFManagement_DeregisterNFInstance
+            peer: nrf
+
+  deregistering:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nnrf_NFManagement_DeregisterNFInstance_Answer
+        target: deregistered
+        actions:
+          # An id the NRF does not hold is 404.
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the UE ended in `deregistered`
+    metric: final_state_counts.deregistered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: both checks ran
+    metric: checks_total
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

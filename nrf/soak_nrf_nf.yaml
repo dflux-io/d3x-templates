@@ -110,7 +110,7 @@ states:
             message: Token
             peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
             message_body: &tok |
-              {"method": "POST", "url": "/nnrf-oauth/v1/oauth2/token",
+              {"method": "POST", "url": "/oauth2/token",
                "query": {"grant_type": "client_credentials",
                          "nfInstanceId": "5e000000-0000-4000-8000-{{ue.Params.m12}}",
                          "nfType": "UDM", "targetNfType": "UDR", "scope": "nudr-dr"}}

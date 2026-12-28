@@ -34,10 +34,12 @@ These are what `rk init env` writes, which has more of them.
 | `ue-sip.yaml` | IMS UEs | the `ue_*` flows of `ims/`, SIP fuzzing | `scscf-sip.yaml` |
 | `scscf-sip.yaml` | an S-CSCF | the `scscf_*` flows of `ims/` | `ue-sip.yaml` |
 | `ausf-sbi.yaml`, `bsf-sbi.yaml`, `chf-sbi.yaml`, `nrf-sbi.yaml`, `nssf-sbi.yaml`, `pcf-sbi.yaml`, `smf-sbi.yaml`, `udm-sbi.yaml`, `udr-sbi.yaml` | a consumer of that NF | the flows with that `nf:` and `protocol: sbi` | |
-| `ausf-sbi-server.yaml`, `udm-sbi-server.yaml` | an AUSF, a UDM | the `*_server` flows of `sbi/` | `two-amfs-ngap.yaml` | two gNBs, each on its own AMF | the suite `gnb-inter-amf` |
-| `peers-sbi.yaml` |
+| `ausf-sbi-server.yaml`, `udm-sbi-server.yaml` | an AUSF, a UDM | the `*_server` flows of `sbi/` | `peers-sbi.yaml` |
+| `udm-sbi-server.yaml` | a UDM | `udm_amf_registration_ue_ambr_server` | `udm-sbi.yaml` |
+| `nrf-sbi-server.yaml` | an NRF | `nrf_nfm_instance_server` | `nrf-sbi.yaml`, with the suite `nrf_instance_steps` |
 | `external-rest.yaml` | an HTTP client | `rest/scp_admin_client.yaml` | `external-rest-server.yaml` |
-| `external-rest-server.yaml` | an HTTP server | the `*_receiver` flows of `namf/`, `nrf/` and `pcf/` | `external-rest.yaml` |
+| `external-rest-http1.yaml` | an HTTP/1.1 client with a bearer token | `rest_subscriber_provisioning`: an API that does not speak HTTP/2 | `external-rest-server.yaml` |
+| `external-rest-server.yaml` | an HTTP server | the `*_receiver` flows of `namf/`, `nrf/` and `pcf/`, the `*_server` flows of `rest/` | `external-rest.yaml` |
 
 ## For the flows of this repository
 
@@ -48,6 +50,7 @@ These are what `rk init env` writes, which has more of them.
 | `nrf-rest.yaml` | a client of an NRF | `nrf/` and its suites |
 | `metrics-rest.yaml` | a Prometheus client, and an SMF on N4 | the `upf_metrics_*` flows of `rest/`, the suite `upf_metrics` |
 | `two-gnbs-ngap.yaml` | two gNBs on one AMF | the handover flows |
+| `two-amfs-ngap.yaml` | two gNBs, each on its own AMF | the suite `gnb-inter-amf` |
 | `peers-sbi.yaml` | the consumer of the pairs of `sbi/` | `rk` against `rk` |
 | `udm-loopback-sbi.yaml` | a UDM and its consumer, both | the suite `sbi_load_baseline` |
 | `smf-dials-pfcp.yaml` | an SMF and a UPF, both | the suite `pfcp_loopback_smf_dials` |

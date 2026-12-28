@@ -1,0 +1,78 @@
+# An NF registers its profile at the NRF and stays registered.
+#
+# 3GPP TS 29.510 clause 5.2.2.2.2, PUT /nnrf-nfm/v1/nf-instances/{nfInstanceId}.
+#
+# The first step of the suite nrf_instance_steps. The NF chooses its instance id,
+# a new UUID here, and keeps it as `nfInstanceId`: the messages of later steps
+# take the id from there when the suite hands it on with `carry_params`.
+#
+# On its own the flow leaves the instance registered: nothing deregisters it.
+
+kind: flow
+name: nrf_nfm_instance_register
+description: Registers an SMF under a new instance id and leaves it registered for the next step of a suite
+category: functional
+type: client
+protocol: sbi
+nf: nrf
+peer_flow: nrf_nfm_instance_server
+initial_state: idle
+final_states: [registered, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: registering
+        actions:
+          - type: extract
+            value: "{{$uuid}}"
+            store: nfInstanceId
+          # The path is filled with ue.Params.nfInstanceId, the same id.
+          - type: send
+            message: Nnrf_NFManagement_RegisterNFInstance
+            peer: nrf
+            message_body: |
+              {
+                "body": {
+                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
+                  "nfType": "SMF",
+                  "nfStatus": "REGISTERED",
+                  "heartBeatTimer": 30,
+                  "fqdn": "smf-steps.example.com",
+                  "ipv4Addresses": ["10.0.0.10"],
+                  "plmnList": [{"mcc": "001", "mnc": "01"}],
+                  "sNssais": [{"sst": 1, "sd": "010203"}]
+                }
+              }
+
+  registering:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: sbi.Nnrf_NFManagement_RegisterNFInstance_Answer
+        target: registered
+        actions:
+          # A new id is created, not replaced.
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: contains, expected: "{{ue.Params.nfInstanceId}}" }
+          - { type: check, field: sbi.body.nfInstanceId, op: equals, expected: "{{ue.Params.nfInstanceId}}" }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the UE ended in `registered`
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: all 3 checks ran
+    metric: checks_total
+    op: equals
+    value: 3
+    value_metric: flows_started
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

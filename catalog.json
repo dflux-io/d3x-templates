@@ -3,20 +3,20 @@
     "."
   ],
   "total": {
-    "flows": 723,
-    "suites": 65
+    "flows": 731,
+    "suites": 66
   },
   "matched": {
-    "flows": 723,
-    "suites": 65
+    "flows": 731,
+    "suites": 66
   },
   "counts": {
     "protocol": {
       "diameter": 31,
       "ngap": 230,
       "pfcp": 93,
-      "rest": 95,
-      "sbi": 266,
+      "rest": 97,
+      "sbi": 272,
       "sip": 12
     },
     "nf": {
@@ -25,12 +25,12 @@
       "ausf": 31,
       "bsf": 19,
       "chf": 20,
-      "external": 95,
+      "external": 97,
       "gnb": 224,
       "hss": 5,
       "mme": 17,
       "nef": 4,
-      "nrf": 6,
+      "nrf": 10,
       "nssaaf": 1,
       "nssf": 34,
       "pcf": 32,
@@ -41,18 +41,18 @@
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
-      "udm": 62,
+      "udm": 64,
       "udr": 7,
       "udsf": 1,
       "ue": 7,
       "upf": 31
     },
     "type": {
-      "client": 652,
-      "server": 71
+      "client": 657,
+      "server": 74
     },
     "category": {
-      "functional": 409,
+      "functional": 417,
       "lifecycle": 3,
       "load": 10,
       "negative": 212,
@@ -72,33 +72,33 @@
       "$random_hex": 1,
       "$random_string": 1,
       "$regex_extract": 5,
-      "$uuid": 47,
+      "$uuid": 48,
       "action_nf": 1,
       "action_protocol": 4,
-      "any_state_transitions": 347,
+      "any_state_transitions": 355,
       "binding": 5,
-      "check": 685,
+      "check": 693,
       "cmd": 1,
       "dut": 10,
       "event_and": 1,
       "event_or": 57,
-      "extract": 226,
-      "final_checks": 465,
+      "extract": 230,
+      "final_checks": 473,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
       "load": 4,
-      "message_body": 561,
+      "message_body": 568,
       "nfs": 7,
       "ngap_handover_swap": 6,
       "ngap_realloc": 42,
-      "on_timeout": 645,
+      "on_timeout": 653,
       "parallel_send": 2,
       "params": 175,
-      "peer": 376,
-      "peer_flow": 163,
-      "send": 721,
-      "template": 271,
+      "peer": 381,
+      "peer_flow": 171,
+      "send": 729,
+      "template": 277,
       "unsupported_states": 3,
       "uplane_start": 18
     }
@@ -15360,6 +15360,162 @@
       ]
     },
     {
+      "name": "nrf_nfm_instance_deregister",
+      "file": "nrf/nfm_instance_deregister.yaml",
+      "description": "Deregisters an NF instance a previous step registered, and expects 204",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_server",
+      "send_messages": [
+        "Nnrf_NFManagement_DeregisterNFInstance"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnrf_NFManagement_DeregisterNFInstance_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "peer"
+      ],
+      "suites": [
+        "nrf_instance_steps"
+      ]
+    },
+    {
+      "name": "nrf_nfm_instance_heartbeat",
+      "file": "nrf/nfm_instance_heartbeat.yaml",
+      "description": "Sends the heart-beat of an NF instance a previous step registered, and reads its profile back",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_server",
+      "send_messages": [
+        "Nnrf_NFManagement_GetNFInstance",
+        "Nnrf_NFManagement_UpdateNFInstance"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnrf_NFManagement_GetNFInstance_Answer",
+        "sbi.Nnrf_NFManagement_UpdateNFInstance_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nrf_instance_steps"
+      ]
+    },
+    {
+      "name": "nrf_nfm_instance_register",
+      "file": "nrf/nfm_instance_register.yaml",
+      "description": "Registers an SMF under a new instance id and leaves it registered for the next step of a suite",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_server",
+      "send_messages": [
+        "Nnrf_NFManagement_RegisterNFInstance"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnrf_NFManagement_RegisterNFInstance_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "nrf_instance_steps"
+      ]
+    },
+    {
+      "name": "nrf_nfm_instance_server",
+      "file": "nrf/nfm_instance_server.yaml",
+      "description": "An NRF stand-in that holds one NF instance and claims that every later request names it",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_register",
+      "send_messages": [
+        "Nnrf_NFManagement_DeregisterNFInstance_Answer",
+        "Nnrf_NFManagement_GetNFInstance_Answer",
+        "Nnrf_NFManagement_RegisterNFInstance_Answer",
+        "Nnrf_NFManagement_UpdateNFInstance_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.Nnrf_NFManagement_DeregisterNFInstance",
+        "sbi.Nnrf_NFManagement_GetNFInstance",
+        "sbi.Nnrf_NFManagement_RegisterNFInstance",
+        "sbi.Nnrf_NFManagement_UpdateNFInstance"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
+      ]
+    },
+    {
       "name": "nrf_nfm_list_filtered",
       "file": "nrf/nfm_list_filtered.yaml",
       "description": "List collection with nf-type filter + limit boundaries.",
@@ -19929,6 +20085,84 @@
         "final_checks",
         "peer_flow",
         "message_body"
+      ]
+    },
+    {
+      "name": "rest_subscriber_provisioning",
+      "file": "rest/subscriber_provisioning_client.yaml",
+      "description": "Creates a subscriber at an HTTP API with a bearer token, reads it back and deletes it",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "rest_subscriber_provisioning_server",
+      "send_messages": [
+        "CreateSubscriber",
+        "DeleteSubscriber",
+        "GetSubscriber"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "rest.CreateSubscriber_Answer",
+        "rest.DeleteSubscriber_Answer",
+        "rest.GetSubscriber_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
+      "name": "rest_subscriber_provisioning_server",
+      "file": "rest/subscriber_provisioning_server.yaml",
+      "description": "A provisioning API stand-in that creates, returns and deletes one subscriber and wants a bearer token",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "rest_subscriber_provisioning",
+      "send_messages": [
+        "CreateSubscriber_Answer",
+        "DeleteSubscriber_Answer",
+        "GetSubscriber_Answer"
+      ],
+      "events": [
+        "Error",
+        "rest.DELETE./api/v1/subscribers/sub-1001",
+        "rest.GET./api/v1/subscribers/sub-1001",
+        "rest.POST./api/v1/subscribers"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
       ]
     },
     {
@@ -24572,6 +24806,77 @@
       ]
     },
     {
+      "name": "udm_amf_registration_ue_ambr",
+      "file": "udm/amf_registration_ue_ambr.yaml",
+      "description": "An AMF registers for a UE at the UDM, then reads am-data and checks the subscribed UE-AMBR",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "udm_amf_registration_ue_ambr_server",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData",
+        "Nudm_UECM_3GppRegistration"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nudm_SDM_GetSubscriptionData_Answer",
+        "sbi.Nudm_UECM_3GppRegistration_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "udm_amf_registration_ue_ambr_server",
+      "file": "udm/amf_registration_ue_ambr_server.yaml",
+      "description": "A UDM stand-in that accepts an AMF's registration for any SUPI and answers am-data with a UE-AMBR",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "udm_amf_registration_ue_ambr",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData_Answer",
+        "Nudm_UECM_3GppRegistration_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.Nudm_SDM_GetSubscriptionData",
+        "sbi.Nudm_UECM_3GppRegistration"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
+      ]
+    },
+    {
       "name": "udm_ee_create_delete_subscription_ok",
       "file": "udm/ee_create_delete_subscription_ok.yaml",
       "description": "POST ee-subscriptions (201) then DELETE the created subscription (204)",
@@ -27666,6 +27971,30 @@
         "nrf_disc_missing_target_nf_type",
         "nrf_disc_requester_visibility",
         "nrf_disc_routing_indicator"
+      ]
+    },
+    {
+      "name": "nrf_instance_steps",
+      "file": "nrf/nrf_instance_steps.yaml",
+      "description": "Registers, heart-beats and deregisters one NF instance in three steps that share its id",
+      "steps": [
+        {
+          "name": "register",
+          "flow": "nrf_nfm_instance_register"
+        },
+        {
+          "name": "heartbeat",
+          "flow": "nrf_nfm_instance_heartbeat"
+        },
+        {
+          "name": "deregister",
+          "flow": "nrf_nfm_instance_deregister"
+        }
+      ],
+      "flows": [
+        "nrf_nfm_instance_deregister",
+        "nrf_nfm_instance_heartbeat",
+        "nrf_nfm_instance_register"
       ]
     },
     {
