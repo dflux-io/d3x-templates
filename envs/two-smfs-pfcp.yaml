@@ -1,8 +1,8 @@
 # rk as TWO SMF/CP peers in front of one UPF, and as that UPF, in one process.
-# The flow smf_pfcp_session_hijack_duplicate_pdr runs on it as it is, with the
-# UPF played by upf_pfcp_responder (Runik on both ends of N4):
+# The flow smf_pfcp_session_modify_cross_session_pdr runs on it as it is, with
+# the UPF played by a responder (Runik on both ends of N4):
 #
-#   rk run-flow -flow smf_pfcp_session_hijack_duplicate_pdr \
+#   rk run-flow -flow smf_pfcp_session_modify_cross_session_pdr \
 #       -templates . -c envs/two-smfs-pfcp.yaml -gen-subscriber -trace
 #
 # The two CP peers have DISTINCT Node IDs (127.0.0.1 and 127.0.0.2): a PFCP

@@ -3,18 +3,18 @@
     "."
   ],
   "total": {
-    "flows": 740,
-    "suites": 68
+    "flows": 742,
+    "suites": 69
   },
   "matched": {
-    "flows": 740,
-    "suites": 68
+    "flows": 742,
+    "suites": 69
   },
   "counts": {
     "protocol": {
       "diameter": 33,
       "ngap": 231,
-      "pfcp": 99,
+      "pfcp": 101,
       "rest": 97,
       "sbi": 284,
       "sip": 12
@@ -26,7 +26,7 @@
       "bsf": 19,
       "chf": 20,
       "external": 97,
-      "gnb": 226,
+      "gnb": 227,
       "hss": 5,
       "mme": 17,
       "nef": 4,
@@ -37,7 +37,7 @@
       "pcrf": 3,
       "pgw": 6,
       "scscf": 5,
-      "smf": 109,
+      "smf": 110,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
@@ -45,17 +45,17 @@
       "udr": 7,
       "udsf": 1,
       "ue": 7,
-      "upf": 32
+      "upf": 33
     },
     "type": {
-      "client": 664,
-      "server": 76
+      "client": 665,
+      "server": 77
     },
     "category": {
-      "functional": 423,
+      "functional": 424,
       "lifecycle": 3,
       "load": 11,
-      "negative": 214,
+      "negative": 215,
       "robustness": 16,
       "stability": 10
     },
@@ -65,7 +65,7 @@
       "$b64_u32": 28,
       "$hex": 1,
       "$jwt_decode": 1,
-      "$n3_teid": 5,
+      "$n3_teid": 6,
       "$now": 1,
       "$now_plus": 1,
       "$padding": 3,
@@ -74,34 +74,34 @@
       "$random_string": 1,
       "$regex_extract": 5,
       "$uuid": 48,
-      "action_nf": 2,
+      "action_nf": 3,
       "action_protocol": 4,
-      "any_state_transitions": 364,
+      "any_state_transitions": 365,
       "binding": 5,
-      "check": 702,
+      "check": 703,
       "cmd": 1,
-      "dut": 11,
+      "dut": 12,
       "event_and": 1,
       "event_or": 57,
-      "extract": 232,
-      "final_checks": 499,
+      "extract": 234,
+      "final_checks": 503,
       "finding": 10,
       "fuzz": 13,
       "hold_state": 1,
       "load": 5,
-      "message_body": 577,
-      "nfs": 8,
+      "message_body": 579,
+      "nfs": 9,
       "ngap_handover_swap": 6,
       "ngap_realloc": 42,
-      "on_timeout": 663,
+      "on_timeout": 664,
       "parallel_send": 2,
-      "params": 177,
+      "params": 179,
       "peer": 383,
-      "peer_flow": 178,
-      "send": 738,
+      "peer_flow": 179,
+      "send": 740,
       "template": 284,
       "unsupported_states": 3,
-      "uplane_start": 20
+      "uplane_start": 21
     }
   },
   "flows": [
@@ -22766,7 +22766,8 @@
         "smf-compliance",
         "upf-compliance",
         "upf-security",
-        "upf_itrue"
+        "upf_itrue",
+        "upf_itrue_resource"
       ]
     },
     {
@@ -23189,6 +23190,60 @@
       "suites": [
         "pentest-n4",
         "upf-security"
+      ]
+    },
+    {
+      "name": "smf_pfcp_hijack_traffic_dut",
+      "file": "smf/pfcp_hijack_traffic_dut.yaml",
+      "description": "Duplicate-PDR hijack judged by traffic; the owner's uplink must still reach N6 after a second peer's attempt",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "negative",
+      "finding_class": "session-hijack",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPHeartbeatRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPHeartbeatResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "finding",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "action_nf",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
       ]
     },
     {
@@ -24035,49 +24090,6 @@
       ]
     },
     {
-      "name": "smf_pfcp_session_establish_fteid_zero",
-      "file": "smf/pfcp_session_establish_fteid_zero.yaml",
-      "description": "Session Establishment pinning an uplink F-TEID of 0; UPF must refuse the invalid value",
-      "type": "client",
-      "protocol": "pfcp",
-      "protocols": [
-        "pfcp"
-      ],
-      "nf": "smf",
-      "nfs": [
-        "smf"
-      ],
-      "category": "negative",
-      "peer_flow": "upf_pfcp_responder",
-      "finding_class": "malformed",
-      "send_messages": [
-        "PFCPAssociationSetupRequest",
-        "PFCPSessionEstablishmentRequest"
-      ],
-      "events": [
-        "Error",
-        "Start",
-        "pfcp.PFCPAssociationSetupResponse",
-        "pfcp.PFCPSessionEstablishmentResponse"
-      ],
-      "uses": [
-        "send",
-        "check",
-        "finding",
-        "any_state_transitions",
-        "on_timeout",
-        "peer_flow",
-        "message_body",
-        "peer",
-        "template",
-        "$b64_ipv4",
-        "$b64_u32"
-      ],
-      "suites": [
-        "upf_itrue"
-      ]
-    },
-    {
       "name": "smf_pfcp_session_establish_invalid_pdr",
       "file": "smf/pfcp_session_establish_invalid_pdr.yaml",
       "description": "Session Establishment with a dangling FAR reference; UPF must reject",
@@ -24319,44 +24331,6 @@
       ]
     },
     {
-      "name": "smf_pfcp_session_hijack_duplicate_pdr",
-      "file": "smf/pfcp_session_hijack_duplicate_pdr.yaml",
-      "description": "A second N4 peer installs a higher-precedence PDR on another peer's UE address; UPF must not let it hijack",
-      "type": "client",
-      "protocol": "pfcp",
-      "protocols": [
-        "pfcp"
-      ],
-      "nf": "smf",
-      "nfs": [
-        "smf"
-      ],
-      "category": "negative",
-      "finding_class": "session-hijack",
-      "send_messages": [
-        "PFCPAssociationSetupRequest",
-        "PFCPSessionEstablishmentRequest"
-      ],
-      "events": [
-        "Error",
-        "Start",
-        "pfcp.PFCPAssociationSetupResponse",
-        "pfcp.PFCPSessionEstablishmentResponse"
-      ],
-      "uses": [
-        "send",
-        "check",
-        "finding",
-        "any_state_transitions",
-        "on_timeout",
-        "message_body",
-        "action_nf",
-        "template",
-        "$b64_ipv4",
-        "$b64_u32"
-      ]
-    },
-    {
       "name": "smf_pfcp_session_hold",
       "file": "smf/pfcp_session_hold.yaml",
       "description": "SMF establishes a session with a UE address the UPF allocates, and leaves it there (N4)",
@@ -24430,6 +24404,94 @@
         "upf-compliance",
         "upf_n4",
         "upf_smoke"
+      ]
+    },
+    {
+      "name": "smf_pfcp_session_modify_cross_session_pdr",
+      "file": "smf/pfcp_session_modify_cross_session_pdr.yaml",
+      "description": "A second N4 peer modifies another peer's session by SEID, reusing its PDR ID; UPF must refuse",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "finding_class": "session-hijack",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "finding",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params",
+        "action_nf",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
+      ]
+    },
+    {
+      "name": "smf_pfcp_session_modify_duplicate_pdr_id",
+      "file": "smf/pfcp_session_modify_duplicate_pdr_id.yaml",
+      "description": "Session Modification reusing an existing PDR ID; UPF must reject with Rule creation/modification Failure",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "peer_flow": "upf_pfcp_reject_modify_rule_failure_responder",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPHeartbeatRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPHeartbeatResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "upf_itrue"
       ]
     },
     {
@@ -24661,7 +24723,7 @@
         "message_body"
       ],
       "suites": [
-        "upf_itrue",
+        "upf_itrue_resource",
         "upf_n4_pool"
       ]
     },
@@ -27572,6 +27634,44 @@
       ],
       "suites": [
         "pfcp_loopback_smf_dials"
+      ]
+    },
+    {
+      "name": "upf_pfcp_reject_modify_rule_failure_responder",
+      "file": "upf/pfcp_reject_modify_rule_failure_responder.yaml",
+      "description": "UPF accepts a session but answers a Session Modification with Rule creation/modification Failure",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_session_modify_duplicate_pdr_id",
+      "send_messages": [
+        "PFCPAssociationReleaseResponse",
+        "PFCPAssociationSetupResponse",
+        "PFCPHeartbeatResponse",
+        "PFCPSessionDeletionResponse",
+        "PFCPSessionEstablishmentResponse",
+        "PFCPSessionModificationResponse"
+      ],
+      "events": [
+        "pfcp.PFCPAssociationReleaseRequest",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPHeartbeatRequest",
+        "pfcp.PFCPSessionDeletionRequest",
+        "pfcp.PFCPSessionEstablishmentRequest",
+        "pfcp.PFCPSessionModificationRequest"
+      ],
+      "uses": [
+        "send",
+        "final_checks",
+        "peer_flow",
+        "message_body"
       ]
     },
     {
@@ -31777,7 +31877,7 @@
     {
       "name": "upf_itrue",
       "file": "suites/upf_itrue.yaml",
-      "description": "One implicit-trust (iTrue) probe per class on N4; assert a refusal and a UPF that still serves a good session.",
+      "description": "One implicit-trust (iTrue) probe per class on N4; assert the mandated refusal Cause and a UPF that still serves a good session.",
       "steps": [
         {
           "name": "neg_state_no_association",
@@ -31788,10 +31888,6 @@
           "flow": "smf_pfcp_session_establish_missing_fseid"
         },
         {
-          "name": "neg_value_fteid_zero",
-          "flow": "smf_pfcp_session_establish_fteid_zero"
-        },
-        {
           "name": "neg_value_unknown_seid",
           "flow": "smf_pfcp_session_modify_unknown_fseid"
         },
@@ -31800,8 +31896,8 @@
           "flow": "smf_pfcp_session_modify_foreign_seid"
         },
         {
-          "name": "neg_resource_pool",
-          "flow": "smf_pfcp_session_pool_exhausted"
+          "name": "neg_duplicate_pdr_id",
+          "flow": "smf_pfcp_session_modify_duplicate_pdr_id"
         },
         {
           "name": "good_session_after",
@@ -31815,11 +31911,29 @@
       "flows": [
         "smf_pfcp_association_release",
         "smf_pfcp_session_establish",
-        "smf_pfcp_session_establish_fteid_zero",
         "smf_pfcp_session_establish_missing_fseid",
         "smf_pfcp_session_establish_no_association",
+        "smf_pfcp_session_modify_duplicate_pdr_id",
         "smf_pfcp_session_modify_foreign_seid",
-        "smf_pfcp_session_modify_unknown_fseid",
+        "smf_pfcp_session_modify_unknown_fseid"
+      ]
+    },
+    {
+      "name": "upf_itrue_resource",
+      "file": "suites/upf_itrue_resource.yaml",
+      "description": "iTrue resource-limit probe (bounded UE-IP pool exhaustion); needs a UPF with a small pool.",
+      "steps": [
+        {
+          "name": "neg_resource_pool",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "cleanup",
+          "flow": "smf_pfcp_association_release"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release",
         "smf_pfcp_session_pool_exhausted"
       ]
     },
