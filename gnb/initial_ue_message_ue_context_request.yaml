@@ -16,7 +16,7 @@
 # RAN UE NGAP ID sent in the InitialUEMessage"):
 #
 #   1. The UE Context Request IE is explicitly set in the INITIAL UE MESSAGE (ue_context_request
-#      = 1) so the "shall trigger an Initial Context Setup procedure" obligation is armed. It is
+#      = 0) so the "shall trigger an Initial Context Setup procedure" obligation is armed. It is
 #      spelled out here rather than left to Runik's default so the flow cannot silently stop
 #      testing §8.6.1.2 if that default ever changes.
 #   2. `sent_ran_ue_ngap_id` is snapshotted from the UE context in the SAME transition that sends
@@ -71,7 +71,7 @@ states:
               {
                 "criticality": 1,
                 "rrc_establishment_cause": 0,
-                "ue_context_request": 1
+                "ue_context_request": 0
               }
 
   wait_auth_request:

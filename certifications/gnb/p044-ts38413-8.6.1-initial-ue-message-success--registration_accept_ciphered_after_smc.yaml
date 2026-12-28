@@ -70,7 +70,7 @@ states:
               {
                 "criticality": 1,
                 "rrc_establishment_cause": 0,
-                "ue_context_request": 1
+                "ue_context_request": 0
               }
 
   wait_auth_request:
