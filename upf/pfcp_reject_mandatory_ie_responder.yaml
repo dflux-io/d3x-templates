@@ -45,3 +45,11 @@ states:
             message: PFCPSessionEstablishmentResponse
             message_body: |
               { "cause": {"value": 66}, "offending_ie": {"ie_type": 57} }
+
+# It has no final state to claim, so its final check is on the answer it is here for:
+# at least one went out. A floor, because it answers whoever asks, as often as asked.
+final_checks:
+  - name: a Session Establishment was refused
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1
