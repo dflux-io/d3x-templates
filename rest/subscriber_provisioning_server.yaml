@@ -78,6 +78,18 @@ final_checks:
     metric: final_state_counts.completed
     op: equals
     value: 1
+  - name: the create was answered once
+    metric: msg_types.tx.rest.CreateSubscriber_Answer
+    op: equals
+    value: 1
+  - name: the read was answered once
+    metric: msg_types.tx.rest.GetSubscriber_Answer
+    op: equals
+    value: 1
+  - name: the delete was answered once
+    metric: msg_types.tx.rest.DeleteSubscriber_Answer
+    op: equals
+    value: 1
   - name: all 4 checks ran
     metric: checks_total
     op: equals

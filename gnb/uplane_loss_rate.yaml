@@ -187,6 +187,7 @@ final_checks:
   - name: every UE completed
     metric: final_state_counts.completed
     op: equals
+    value: 1
     value_metric: flows_started
   - name: a PDU SESSION RESOURCE SETUP REQUEST arrived for every UE
     metric: rx_events.PDUSessionResourceSetupRequest
