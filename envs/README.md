@@ -28,7 +28,7 @@ These are what `rk init env` writes, which has more of them.
 | `pgw-diameter.yaml` | a PGW on Gx | `diameter/gx/` | `pcrf-diameter.yaml` |
 | `pcrf-diameter.yaml` | a PCRF, on Gx and Rx | the `pcrf_*` flows of `diameter/gx/` | `pgw-diameter.yaml` |
 | `af-diameter.yaml` | an AF on Rx | `diameter/rx/` | `pcrf-diameter.yaml` |
-| `smf-pfcp.yaml` | an SMF on N4 that dials | `smf/pfcp_*`, `pfcp/`, the suites `upf_n4*`, `upf_smoke`, `upf-*` and `pentest-n4` | `upf-pfcp.yaml` |
+| `smf-pfcp.yaml` | an SMF on N4 that dials | `smf/pfcp_*`, `pfcp/`, the suites `upf_n4*`, `upf_smoke`, `upf-*`, `pfcp_load_steps` and `pentest-n4` | `upf-pfcp.yaml` |
 | `upf-pfcp.yaml` | a UPF on N4 that listens | `upf/pfcp_*` | `smf-pfcp.yaml` |
 | `gnb-gtpu.yaml` | an SMF on N4 and a gNB on N3 | the suite `upf_dut`: a UPF with traffic | a real UPF |
 | `ue-sip.yaml` | IMS UEs | the `ue_*` flows of `ims/`, SIP fuzzing | `scscf-sip.yaml` |
@@ -48,6 +48,7 @@ These are what `rk init env` writes, which has more of them.
 | `nrf-rest.yaml` | a client of an NRF | `nrf/` and its suites |
 | `metrics-rest.yaml` | a Prometheus client, and an SMF on N4 | the `upf_metrics_*` flows of `rest/`, the suite `upf_metrics` |
 | `two-gnbs-ngap.yaml` | two gNBs on one AMF | the handover flows |
+| `amf-reflector-ngap.yaml` | an AMF, and a UPF that sends all traffic back | the `gnb/` flows with user-plane traffic, against the `rk` of `gnb-ngap.yaml` |
 | `peers-sbi.yaml` | the consumer of the pairs of `sbi/` | `rk` against `rk` |
 | `udm-loopback-sbi.yaml` | a UDM and its consumer, both | the suite `sbi_load_baseline` |
 | `smf-dials-pfcp.yaml` | an SMF and a UPF, both | the suite `pfcp_loopback_smf_dials` |

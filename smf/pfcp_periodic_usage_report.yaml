@@ -1,0 +1,209 @@
+# N4/PFCP: a session with a rate limit and a periodic usage report. Runik is the SMF.
+# 3GPP TS 29.244 §5.2.2.3, §5.4.4, §7.5.2, §7.5.8, §7.5.9.
+#
+# The session has
+#
+#   a QER with a maximum bit rate of 10 Mbit/s in each direction. A PFCP MBR is in
+#     kbit/s (§8.2.8), so that is 10000;
+#   a URR that measures duration and volume, with the reporting trigger PERIO and a
+#     Measurement Period of 2 seconds (§8.2.19, §8.2.42).
+#
+# The UPF then sends a Session Report Request every 2 seconds. The flow waits for two
+# of them, answers each, and deletes the session. In each report it checks
+#
+#   the report type is a usage report, for URR 1, with the trigger PERIO;
+#   UR-SEQN is 0 in the first report and 1 in the second (§5.2.2.3.1), so no report
+#     was lost or sent twice;
+#   the Start Time and the End Time are there, as §7.5.8.3 asks;
+#   the measured duration is the period, give or take one second, and there is a
+#     total volume. The volume may be 0: nothing sends traffic here.
+#
+# Another period: change measurement_period, the durations of the two states that wait
+# for a report (the period and some time to spare) and the bounds of the duration.
+# With a period of 10 s two reports take 20 s, so give the run a -timeout above 30 s.
+#
+# One UE is one session on one association. To run more, take the association out into
+# a suite step of its own, as pfcp_load_steps does: a flow has no step that runs once
+# for all its UEs. The UE address is a fixed one, because a flow cannot give each UE
+# its own; for many UEs ask the UPF to allocate it ("chv4": true).
+#
+# upf_pfcp_periodic_report_responder is a UPF for it:
+#
+#   rk run-flow -flow upf_pfcp_periodic_report_responder -templates . \
+#       -c envs/upf-pfcp.yaml -gen-subscriber -timeout 60s
+#   rk run-flow -flow smf_pfcp_periodic_usage_report -templates . \
+#       -c envs/smf-pfcp.yaml -gen-subscriber
+
+kind: flow
+name: smf_pfcp_periodic_usage_report
+description: SMF installs a 10 Mbit/s QER and a periodic URR, then checks and answers the usage reports the UPF sends
+category: functional
+type: client
+protocol: pfcp
+nf: smf
+peer_flow: upf_pfcp_periodic_report_responder
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_assoc
+        actions:
+          - type: send
+            message: PFCPAssociationSetupRequest
+
+  wait_assoc:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: pfcp.PFCPAssociationSetupResponse
+        target: wait_session
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          # Interfaces: 1 is ACCESS and 2 is CORE. Gates: 1 is open. Outer Header
+          # Removal 1 is GTP-U/UDP/IPv4. Apply Action: 2 is forward, 4 is buffer (the
+          # downlink waits for the tunnel of the gNB). Measurement Method: 3 is
+          # duration (1) and volume (2). Reporting Triggers: 1 is PERIO.
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  { "pdr_id": {"value": 1}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 1, "local_f_teid": {"ch": true, "v4": true},
+                             "network_instance": {"value": "internet"} },
+                    "outer_header_removal": {"description": 1},
+                    "far_id": {"value": 1}, "qer_id": [{"value": 1}], "urr_id": [{"value": 1}] },
+                  { "pdr_id": {"value": 2}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 2, "network_instance": {"value": "internet"},
+                             "ue_ip_address": {"v4": true, "sd": true, "ipv4_address": "{{$b64_ipv4 \"10.45.0.2\"}}"} },
+                    "far_id": {"value": 2}, "qer_id": [{"value": 1}], "urr_id": [{"value": 1}] }
+                ],
+                "create_far": [
+                  { "far_id": {"value": 1}, "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2,
+                                               "network_instance": {"value": "internet"} } },
+                  { "far_id": {"value": 2}, "apply_action": {"flags": 4} }
+                ],
+                "create_qer": [
+                  { "qer_id": {"value": 1}, "gate_status": {"ul_gate": 1, "dl_gate": 1},
+                    "maximum_bitrate": {"ul_mbr": 10000, "dl_mbr": 10000}, "qfi": {"value": 1} }
+                ],
+                "create_urr": [
+                  { "urr_id": {"value": 1}, "measurement_method": {"flags": 3},
+                    "reporting_triggers": {"flags": 1},
+                    "measurement_period": {"value": 2} }
+                ],
+                "pdn_type": {"value": 1}
+              }
+
+  wait_session:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: wait_first_report
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: pfcp.up_f_seid.seid
+            op: greater_than
+            expected: 0
+
+  # A report that does not come within twice the period is a failure.
+  wait_first_report:
+    on_timeout: { duration: 4s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionReportRequest
+        target: wait_second_report
+        actions:
+          - { type: check, field: pfcp.report_type.flags, op: equals, expected: 2 }                          # USAR
+          - { type: check, field: "pfcp.usage_report[0].urr_id.value", op: equals, expected: 1 }
+          - { type: check, field: "pfcp.usage_report[0].usage_report_trigger.flags", op: equals, expected: 1 }  # PERIO
+          - { type: check, field: "pfcp.usage_report[0].ur_seqn.value", op: equals, expected: 0 }
+          - { type: check, field: "pfcp.usage_report[0].start_time.value", op: greater_than, expected: 0 }
+          - { type: check, field: "pfcp.usage_report[0].end_time.value", op: greater_than, expected: 0 }
+          - { type: check, field: "pfcp.usage_report[0].duration_measurement.value", op: greater_or_equal, expected: 1 }
+          - { type: check, field: "pfcp.usage_report[0].duration_measurement.value", op: less_or_equal, expected: 3 }
+          - { type: check, field: "pfcp.usage_report[0].volume_measurement.tovol", op: equals, expected: true }
+          - type: send
+            message: PFCPSessionReportResponse
+
+  wait_second_report:
+    on_timeout: { duration: 4s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionReportRequest
+        target: wait_delete
+        actions:
+          - { type: check, field: pfcp.report_type.flags, op: equals, expected: 2 }                          # USAR
+          - { type: check, field: "pfcp.usage_report[0].urr_id.value", op: equals, expected: 1 }
+          - { type: check, field: "pfcp.usage_report[0].usage_report_trigger.flags", op: equals, expected: 1 }  # PERIO
+          - { type: check, field: "pfcp.usage_report[0].ur_seqn.value", op: equals, expected: 1 }
+          - { type: check, field: "pfcp.usage_report[0].start_time.value", op: greater_than, expected: 0 }
+          - { type: check, field: "pfcp.usage_report[0].end_time.value", op: greater_than, expected: 0 }
+          - { type: check, field: "pfcp.usage_report[0].duration_measurement.value", op: greater_or_equal, expected: 1 }
+          - { type: check, field: "pfcp.usage_report[0].duration_measurement.value", op: less_or_equal, expected: 3 }
+          - { type: check, field: "pfcp.usage_report[0].volume_measurement.tovol", op: equals, expected: true }
+          - type: send
+            message: PFCPSessionReportResponse
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: settle
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  # Every check sits at least one transition before the terminal, so a UE that failed
+  # one is not counted as completed.
+  settle:
+    on_timeout: { duration: 100ms, target: completed }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: PFCPSessionEstablishmentRequest sent 1x
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+  - name: two periodic reports arrived
+    metric: rx_events.pfcp.PFCPSessionReportRequest
+    op: greater_or_equal
+    value: 2
+  - name: two PFCPSessionReportResponse sent
+    metric: msg_types.tx.pfcp.PFCPSessionReportResponse
+    op: equals
+    value: 2
+  - name: PFCPSessionDeletionRequest sent 1x
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionRequest
+    op: equals
+    value: 1
+  - name: all 22 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 22
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,127 @@
+# Stepped load of PFCP session establishments on a UPF. Runik is the SMF.
+# 3GPP TS 29.244 §6.3.2, §6.3.4, §7.5.2, §7.5.6.
+#
+# Each UE establishes one session, with an uplink PDR and a downlink PDR, a FAR for
+# each and a QER of 10 Mbit/s, and deletes it at once, so that a long run does not
+# use up the sessions or the addresses of the UPF. The latency of a UE covers both
+# exchanges. The rate rises step by step until `stop_when` trips; the last clean step
+# is the knee.
+#
+# The association comes first, and only once: it belongs to the two nodes, and this
+# flow runs once for each UE. The suite pfcp_load_steps sets it up, runs the load and
+# releases it. To run the flow on its own, set the association up before it:
+#
+#   rk run-flow -flow smf_pfcp_association_setup -templates . -c envs/smf-pfcp.yaml -gen-subscriber
+#   rk run-flow -flow load_pfcp_session_establish_steps -templates . -c envs/smf-pfcp.yaml -gen-subscriber
+#
+# The second command is a new process, and says so in no message: the UPF knows the
+# SMF by its Node ID. A UPF that has no association answers every request with the
+# cause "No established PFCP Association", and the first step fails.
+#
+# The UPF allocates the address of each UE ("chv4": true), because a flow has no pool
+# of addresses to take one from. For a UPF that does not allocate, name one with "v4"
+# and "ipv4_address"; every session then has the same one.
+#
+# Flags replace the keys of the `load:` block: -steps 100:30s,200:30s. The rates are a
+# start, not a claim about any UPF. Raise them until the run ends with a knee. A run
+# that finds one passes: the result is the knee.
+
+kind: flow
+name: load_pfcp_session_establish_steps
+description: Stepped load of PFCP session establishments that looks for the rate a UPF cannot keep up with
+category: load
+type: client
+protocol: pfcp
+nf: smf
+peer_flow: upf_pfcp_responder
+initial_state: idle
+final_states: [completed, failed]
+
+load:
+  steps:
+    - { rate: 50, duration: 5s }
+    - { rate: 100, duration: 5s }
+    - { rate: 200, duration: 5s }
+  drain: 5s                  # how long the last UEs of a step may take to finish
+  stop_when:
+    success_below: 99.9      # percent of the step's UEs
+    p99_above: 250ms         # or a multiple of the first step: 3x_first
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_session
+        actions:
+          # Interfaces: 1 is ACCESS and 2 is CORE. Gates: 1 is open. Outer Header
+          # Removal 1 is GTP-U/UDP/IPv4. Apply Action: 2 is forward, 4 is buffer.
+          # The MBR is in kbit/s (§8.2.8).
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  { "pdr_id": {"value": 1}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 1, "local_f_teid": {"ch": true, "v4": true} },
+                    "outer_header_removal": {"description": 1},
+                    "far_id": {"value": 1}, "qer_id": [{"value": 1}] },
+                  { "pdr_id": {"value": 2}, "precedence": {"value": 255},
+                    "pdi": { "source_interface": 2, "ue_ip_address": {"chv4": true} },
+                    "far_id": {"value": 2}, "qer_id": [{"value": 1}] }
+                ],
+                "create_far": [
+                  { "far_id": {"value": 1}, "apply_action": {"flags": 2},
+                    "forwarding_parameters": {"destination_interface": 2} },
+                  { "far_id": {"value": 2}, "apply_action": {"flags": 4} }
+                ],
+                "create_qer": [
+                  { "qer_id": {"value": 1}, "gate_status": {"ul_gate": 1, "dl_gate": 1},
+                    "maximum_bitrate": {"ul_mbr": 10000, "dl_mbr": 10000}, "qfi": {"value": 1} }
+                ],
+                "pdn_type": {"value": 1}
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 2s
+      target: failed
+    transitions:
+      # A refusal is an answer too, and a fast one. Without this check a UPF that
+      # refuses every session would look like the fastest.
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: wait_delete
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 2s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: completed
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# No check on failed UEs: how many may fail is what stop_when says.
+final_checks:
+  - name: the causes were checked
+    metric: checks_total
+    op: greater_or_equal
+    value: 2
+  - name: at least one UE completed
+    metric: final_state_counts.completed
+    op: greater_or_equal
+    value: 1

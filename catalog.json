@@ -3,18 +3,18 @@
     "."
   ],
   "total": {
-    "flows": 723,
-    "suites": 65
+    "flows": 729,
+    "suites": 66
   },
   "matched": {
-    "flows": 723,
-    "suites": 65
+    "flows": 729,
+    "suites": 66
   },
   "counts": {
     "protocol": {
-      "diameter": 31,
-      "ngap": 230,
-      "pfcp": 93,
+      "diameter": 33,
+      "ngap": 231,
+      "pfcp": 96,
       "rest": 95,
       "sbi": 266,
       "sip": 12
@@ -26,7 +26,7 @@
       "bsf": 19,
       "chf": 20,
       "external": 95,
-      "gnb": 224,
+      "gnb": 225,
       "hss": 5,
       "mme": 17,
       "nef": 4,
@@ -34,10 +34,10 @@
       "nssaaf": 1,
       "nssf": 34,
       "pcf": 32,
-      "pcrf": 2,
-      "pgw": 5,
+      "pcrf": 3,
+      "pgw": 6,
       "scscf": 5,
-      "smf": 104,
+      "smf": 106,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
@@ -45,24 +45,25 @@
       "udr": 7,
       "udsf": 1,
       "ue": 7,
-      "upf": 31
+      "upf": 32
     },
     "type": {
-      "client": 652,
-      "server": 71
+      "client": 656,
+      "server": 73
     },
     "category": {
-      "functional": 409,
+      "functional": 414,
       "lifecycle": 3,
-      "load": 10,
+      "load": 11,
       "negative": 212,
       "robustness": 16,
       "stability": 10
     },
     "uses": {
-      "$b64_ipv4": 37,
+      "$b64_ipv4": 39,
       "$b64_ipv6": 1,
-      "$b64_u32": 24,
+      "$b64_u32": 25,
+      "$hex": 1,
       "$jwt_decode": 1,
       "$n3_teid": 4,
       "$now": 1,
@@ -75,32 +76,32 @@
       "$uuid": 47,
       "action_nf": 1,
       "action_protocol": 4,
-      "any_state_transitions": 347,
+      "any_state_transitions": 353,
       "binding": 5,
-      "check": 685,
+      "check": 691,
       "cmd": 1,
       "dut": 10,
       "event_and": 1,
       "event_or": 57,
-      "extract": 226,
-      "final_checks": 465,
+      "extract": 227,
+      "final_checks": 471,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
-      "load": 4,
-      "message_body": 561,
+      "load": 5,
+      "message_body": 567,
       "nfs": 7,
       "ngap_handover_swap": 6,
       "ngap_realloc": 42,
-      "on_timeout": 645,
+      "on_timeout": 651,
       "parallel_send": 2,
-      "params": 175,
+      "params": 176,
       "peer": 376,
-      "peer_flow": 163,
-      "send": 721,
-      "template": 271,
+      "peer_flow": 169,
+      "send": 727,
+      "template": 275,
       "unsupported_states": 3,
-      "uplane_start": 18
+      "uplane_start": 19
     }
   },
   "flows": [
@@ -3021,6 +3022,40 @@
       ]
     },
     {
+      "name": "diameter_gx_pcrf_policy_responder",
+      "file": "diameter/gx/pcrf_policy_responder.yaml",
+      "description": "PCRF answers the first Gx CCR with QCI 9, ARP 8, the APN-AMBR and a charging rule",
+      "type": "server",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "pcrf",
+      "nfs": [
+        "pcrf"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_gx_pgw_policy_session",
+      "send_messages": [
+        "CCA"
+      ],
+      "events": [
+        "CCR.Initial",
+        "CCR.Termination",
+        "CCR.Update",
+        "Error"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ]
+    },
+    {
       "name": "diameter_gx_pgw_ccr_rar_session",
       "file": "diameter/gx/pgw_ccr_rar_session.yaml",
       "description": "PGW runs a Gx session (CCR-I, RAR/RAA, CCR-U, CCR-T) and expects CCA 2001 for each CCR and a RAR on the session",
@@ -3088,6 +3123,42 @@
         "any_state_transitions",
         "on_timeout",
         "peer_flow"
+      ]
+    },
+    {
+      "name": "diameter_gx_pgw_policy_session",
+      "file": "diameter/gx/pgw_policy_session.yaml",
+      "description": "PGW opens a Gx session, checks the QCI, ARP, APN-AMBR and charging rule in the answer, then terminates",
+      "type": "client",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "pgw",
+      "nfs": [
+        "pgw"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_gx_pcrf_policy_responder",
+      "send_messages": [
+        "CCRInit",
+        "CCRTerminate"
+      ],
+      "events": [
+        "CCA",
+        "Error",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$hex"
       ]
     },
     {
@@ -12789,6 +12860,53 @@
       ]
     },
     {
+      "name": "uplane_loss_rate",
+      "file": "gnb/uplane_loss_rate.yaml",
+      "description": "Registration and a PDU session, then 1000 pings through the tunnel; fails when more than 1% of the packets are lost",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "peer_flow": "e2e_cycle_amf",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UplaneComplete"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "params",
+        "template"
+      ]
+    },
+    {
       "name": "uplane_mtu_sized_df_probe",
       "file": "gnb/uplane_mtu_sized_df_probe.yaml",
       "description": "Registration, one PDU session, a small control window, then a 1358-octet inner packet with DF set; assert it traverses the tunnel and is answered without fragmentation (TS 23.501 §5.6.10.4)",
@@ -20787,6 +20905,45 @@
       ]
     },
     {
+      "name": "load_pfcp_session_establish_steps",
+      "file": "smf/load_pfcp_session_establish_steps.yaml",
+      "description": "Stepped load of PFCP session establishments that looks for the rate a UPF cannot keep up with",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "load",
+      "peer_flow": "upf_pfcp_responder",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "load",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "pfcp_load_steps"
+      ]
+    },
+    {
       "name": "smf_nsmf_create_smcontext_bad_snssai",
       "file": "smf/nsmf_create_smcontext_bad_snssai.yaml",
       "description": "AMF CreateSMContext with unsupported S-NSSAI — expect 4xx rejection",
@@ -22351,6 +22508,7 @@
         "peer"
       ],
       "suites": [
+        "pfcp_load_steps",
         "upf_dut",
         "upf_dut_ipv6",
         "upf_dut_usage",
@@ -22388,6 +22546,7 @@
         "peer"
       ],
       "suites": [
+        "pfcp_load_steps",
         "smf-compliance",
         "upf-compliance",
         "upf_dut",
@@ -22901,6 +23060,50 @@
         "on_timeout",
         "peer_flow",
         "template"
+      ],
+      "suites": [
+        "pfcp_loopback_smf_dials"
+      ]
+    },
+    {
+      "name": "smf_pfcp_periodic_usage_report",
+      "file": "smf/pfcp_periodic_usage_report.yaml",
+      "description": "SMF installs a 10 Mbit/s QER and a periodic URR, then checks and answers the usage reports the UPF sends",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "peer_flow": "upf_pfcp_periodic_report_responder",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionReportResponse"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionReportRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$b64_ipv4"
       ],
       "suites": [
         "pfcp_loopback_smf_dials"
@@ -26810,6 +27013,50 @@
       ]
     },
     {
+      "name": "upf_pfcp_periodic_report_responder",
+      "file": "upf/pfcp_periodic_report_responder.yaml",
+      "description": "UPF accepts a 10 Mbit/s QER and a periodic URR, and sends a usage report every period",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_periodic_usage_report",
+      "send_messages": [
+        "PFCPAssociationSetupResponse",
+        "PFCPSessionDeletionResponse",
+        "PFCPSessionEstablishmentResponse",
+        "PFCPSessionReportRequest"
+      ],
+      "events": [
+        "Error",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPSessionDeletionRequest",
+        "pfcp.PFCPSessionEstablishmentRequest",
+        "pfcp.PFCPSessionReportResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
+      ],
+      "suites": [
+        "pfcp_loopback_smf_dials"
+      ]
+    },
+    {
       "name": "upf_pfcp_reject_mandatory_ie_responder",
       "file": "upf/pfcp_reject_mandatory_ie_responder.yaml",
       "description": "UPF answers a Session Establishment with Mandatory IE missing and names the IE",
@@ -29812,6 +30059,30 @@
       ]
     },
     {
+      "name": "pfcp_load_steps",
+      "file": "suites/pfcp_load_steps.yaml",
+      "description": "Sets up one PFCP association, raises the rate of session establishments step by step, and records the last rate that held",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "rising_rate",
+          "flow": "load_pfcp_session_establish_steps"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "load_pfcp_session_establish_steps",
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup"
+      ]
+    },
+    {
       "name": "pfcp_loopback_smf_dials",
       "file": "suites/pfcp_loopback_smf_dials.yaml",
       "description": "Runik on both ends of N4, SMF dials — every SMF/UPF flow pair that runs with the SMF as the PFCP client.",
@@ -29978,6 +30249,13 @@
           ]
         },
         {
+          "name": "report_usage_every_period",
+          "flow": "smf_pfcp_periodic_usage_report",
+          "background_flows": [
+            "upf_pfcp_periodic_report_responder"
+          ]
+        },
+        {
           "name": "report_error_indication",
           "flow": "smf_pfcp_session_report_responder",
           "background_flows": [
@@ -30058,6 +30336,7 @@
         "smf_pfcp_path_switch",
         "smf_pfcp_pdu_session_establish",
         "smf_pfcp_peer_restart_detected",
+        "smf_pfcp_periodic_usage_report",
         "smf_pfcp_pfd_provision",
         "smf_pfcp_predefined_rules",
         "smf_pfcp_qer_update",
@@ -30081,6 +30360,7 @@
         "smf_pfcp_version_not_supported",
         "upf_pfcp_graceful_release",
         "upf_pfcp_overload_responder",
+        "upf_pfcp_periodic_report_responder",
         "upf_pfcp_reject_mandatory_ie_responder",
         "upf_pfcp_reject_missing_node_id_responder",
         "upf_pfcp_reject_no_association_responder",

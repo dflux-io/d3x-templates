@@ -19,6 +19,7 @@ in a second process:
 | MME | `diameter_s6a_mme_air_user_unknown` | HSS `diameter_s6a_hss_user_unknown_responder` | S6a AIR → AIA 5001 |
 | MME | `diameter_s6a_mme_pur` | HSS `diameter_s6a_hss_pur_responder` | S6a PUR → PUA 2001 |
 | PGW | `diameter_gx_pgw_ccr_session` | PCRF `diameter_gx_pcrf_ccr_responder` | Gx CCR-I / CCR-U / CCR-T → CCA 2001, CC-Request-Type mirrored |
+| PGW | `diameter_gx_pgw_policy_session` | PCRF `diameter_gx_pcrf_policy_responder` | Gx CCR-I → CCA with QCI 9, ARP 8, the APN-AMBR and a charging rule, which the PGW checks, CCR-T → CCA 2001 |
 | PGW | `diameter_gx_pgw_session_hold` | PCRF `diameter_gx_pcrf_ccr_responder` | Gx CCR-I → CCA 2001, the session held open, CCR-T → CCA 2001 |
 | PGW | `diameter_gx_pgw_ccr_rar_session` | PCRF `diameter_gx_pcrf_ccr_rar_responder` | Gx CCR-I → CCA, PCRF RAR → RAA 2001, CCR-U, CCR-T |
 
@@ -29,7 +30,7 @@ DIAMETER_UNKNOWN_SESSION_ID, a second CCR-INITIAL on a live one 5012, a
 CC-Request-Number that does not increase is counted, a RAR goes only to a live
 session and its RAA must answer one. Every outcome is a `gx_*` metric of the
 PCRF's report (`gx_violations` is the sum of the order violations,
-`gx_sessions_open` what is still open); both PCRF flows assert
+`gx_sessions_open` what is still open); every PCRF flow asserts
 `gx_violations equals 0`. A PCRF flow that must act on one CC-Request-Type
 names the typed event `CCR.Initial` / `CCR.Update` / `CCR.Termination` /
 `CCR.Event`; a flow that names none gets every CCR as `CCR`.
