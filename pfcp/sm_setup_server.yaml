@@ -34,3 +34,11 @@ states:
         actions:
           - type: send
             message: PFCPSessionEstablishmentResponse
+
+# It stays in `associated` to serve further sessions and has no final state to claim. An
+# establishment is answered only on an association, so one answer covers both.
+final_checks:
+  - name: a Session Establishment was accepted on an association
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1

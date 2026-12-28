@@ -84,7 +84,7 @@
       "event_and": 1,
       "event_or": 57,
       "extract": 231,
-      "final_checks": 480,
+      "final_checks": 498,
       "finding": 8,
       "fuzz": 13,
       "hold_state": 1,
@@ -380,6 +380,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "any_state_transitions",
         "event_or",
         "peer_flow"
@@ -416,6 +417,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "any_state_transitions",
         "on_timeout",
         "event_or",
@@ -14298,6 +14300,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -14324,6 +14327,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -16127,6 +16131,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "message_body"
       ]
     },
@@ -17038,6 +17043,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "binding",
         "message_body",
@@ -19827,6 +19833,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -19883,6 +19890,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -20144,6 +20152,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow"
       ]
     },
@@ -23584,6 +23593,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -27307,6 +27317,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body",
         "template",
@@ -27386,6 +27397,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -27416,6 +27428,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -27446,6 +27459,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -27478,6 +27492,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -27510,6 +27525,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -27544,6 +27560,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -28134,6 +28151,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow"
       ],
       "suites": [

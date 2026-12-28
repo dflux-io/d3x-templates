@@ -38,3 +38,11 @@ states:
             message: PFCPAssociationSetupResponse
             message_body: |
               { "cause": {"value": 66} }
+
+# It has no final state to claim, so its final check is on the answer it is here for:
+# at least one went out. A floor, because it answers whoever asks, as often as asked.
+final_checks:
+  - name: an Association Setup was refused
+    metric: msg_types.tx.pfcp.PFCPAssociationSetupResponse
+    op: greater_or_equal
+    value: 1

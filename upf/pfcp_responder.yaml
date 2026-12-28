@@ -17,6 +17,8 @@
 #
 # It never leaves `serving` (`stopped` is never reached; a flow must name a
 # final state) and runs until the suite step that started it ends.
+# It has no final_checks: it answers whatever the SMF asks, so only the SMF flow can say
+# what should have happened, and the verdict is that flow's.
 #
 # Env: the SMF dials, the UPF listens (set in `<config>.yaml`).
 #

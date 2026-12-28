@@ -53,3 +53,15 @@ states:
 any_state_transitions:
   - event: Error
     target: failed
+
+# The UE CONTEXT RELEASE COMPLETE is not counted: this side has ended when it comes.
+# registration_simple claims it.
+final_checks:
+  - name: every UE reached `released`
+    metric: final_state_counts.released
+    op: equals
+    value_metric: flows_started
+  - name: a UE CONTEXT RELEASE COMMAND for every UE
+    metric: msg_types.tx.ngap.NGAP_UE_CONTEXT_RELEASE_COMMAND
+    op: greater_or_equal
+    value_metric: flows_started

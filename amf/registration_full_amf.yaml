@@ -120,3 +120,50 @@ states:
 any_state_transitions:
   - event: Error
     target: failed
+
+# What the AMF side claims about the procedure gnb/registration.yaml claims from the gNB
+# side. Every count is per UE: a value_metric of flows_started holds for one UE and for a
+# fleet alike. What this flow sends is exact; what the UE and the gNB send is a floor,
+# because a retransmission is permitted.
+final_checks:
+  - name: every UE reached `registered`
+    metric: final_state_counts.registered
+    op: equals
+    value_metric: flows_started
+  - name: two NAS downlinks per UE (AUTHENTICATION REQUEST, SECURITY MODE COMMAND)
+    metric: msg_types.tx.ngap.NGAP_NAS_DOWNLINK_TRANSPORT
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: one INITIAL CONTEXT SETUP REQUEST per UE (the REGISTRATION ACCEPT)
+    metric: msg_types.tx.ngap.NGAP_INITIAL_CONTEXT_SETUP_REQUEST
+    op: equals
+    value_metric: flows_started
+  - name: a REGISTRATION REQUEST arrived from every UE
+    metric: rx_events.InitialUEMessage.RegistrationRequest
+    op: greater_or_equal
+    value_metric: flows_started
+  - name: an AUTHENTICATION RESPONSE arrived from every UE
+    metric: rx_events.NASUplinkTransport.AuthenticationResponse
+    op: greater_or_equal
+    value_metric: flows_started
+  - name: a SECURITY MODE COMPLETE arrived from every UE
+    metric: rx_events.NASUplinkTransport.SecurityModeComplete
+    op: greater_or_equal
+    value_metric: flows_started
+  - name: an INITIAL CONTEXT SETUP RESPONSE arrived from every UE
+    metric: rx_events.InitialContextSetupResponse
+    op: greater_or_equal
+    value_metric: flows_started
+  - name: a REGISTRATION COMPLETE arrived from every UE
+    metric: rx_events.NASUplinkTransport.RegistrationComplete
+    op: greater_or_equal
+    value_metric: flows_started
+  - name: the RES* of every UE was checked
+    metric: checks_total
+    op: equals
+    value_metric: flows_started
+  - name: and every one matched
+    metric: checks_failed
+    op: equals
+    value: 0
