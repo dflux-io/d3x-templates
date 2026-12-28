@@ -1,0 +1,123 @@
+# Implicit-trust (iTrue) N4 pentest suite against a UPF - one probe per class.
+#
+# A UP function on N4 trusts whatever a CP peer sends, because PFCP carries no
+# node-level authentication (TS 33.501 §5.9.3). This suite sends one abnormal
+# request per implicit-trust class and asserts the spec-correct answer: a
+# refusal (or a silent drop), and a UP function that STILL SERVES a good
+# session afterwards (the last step). Runik plays the CP peer. Each step is
+# one flow, one execution.
+#
+# The classes, and the step that probes each (TS 29.244 clauses in the flow):
+#
+#   Absent Field      a mandatory IE missing        -> neg_absent_fseid
+#   Invalid Value     a reserved / out-of-range IE  -> neg_value_fteid_zero,
+#                                                       neg_value_unknown_seid
+#   Invalid Reference a rule / session not the CP's -> neg_ref_foreign_seid
+#   Invalid State     a session with no association  -> neg_state_no_association
+#   Resource limit    a bounded exhaustion probe     -> neg_resource_pool
+#
+# NOT a step here, and why:
+#   Malformed Field (an IE whose length does not match its payload) is not a
+#   single deterministic flow: it is a wire mutation, covered by the
+#   structure-aware PFCP fuzz target upf.pfcp.session in fuzz/targets.yaml
+#   (strategies field, ie-drop, ie-dup, ie-reorder, unknown-ie).
+#   Duplicate PDR (a second CP peer's higher-precedence rule on another peer's
+#   address) needs TWO N4 bindings, so it cannot share this suite's single-peer
+#   environment. Run it on its own:
+#     rk run-flow -flow smf_pfcp_session_hijack_duplicate_pdr \
+#         -templates . -c envs/two-smfs-pfcp.yaml -gen-subscriber
+#
+# Every step is stop_on_failure: false (a misbehaviour on one probe must not
+# hide the others) except the association gate, and the good-session liveness
+# step runs last. A probe that lands on its reject/answered terminal with a
+# refusal Cause passes; one the UP function ACCEPTS is red, which is the point.
+#
+# The resource probe is bounded (one small pool), not a flood; it asks for one
+# more UE address than the pool holds and expects the pool-empty refusal. It
+# needs the UP function launched with a small UE-IP pool, or it will not
+# exhaust and the step reads as "accepted".
+#
+# N4 addressing: advertise a Node ID equal to Runik's own N4 address and bind
+# PFCP on it at UDP 8805 (pfcp.local, node_id.value in <config>.yaml).
+#
+# Run:
+#   rk run-suite -suite upf_itrue -templates . -c <config>.yaml -gen-subscriber -trace
+
+kind: suite
+name: upf_itrue
+description: One implicit-trust (iTrue) probe per class on N4; assert a refusal and a UPF that still serves a good session.
+steps:
+  # --- Invalid State: a session request with no association --------------
+  # FIRST, before any step associates: an association is node-level and
+  # outlives its flow, so once a later step sets one up for this Node ID the
+  # UP function would accept a bare session request. Probing it first is the
+  # only way this binding has no association yet.
+  - name: neg_state_no_association
+    flow: smf_pfcp_session_establish_no_association
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  # --- Absent Field: mandatory CP F-SEID missing -------------------------
+  - name: neg_absent_fseid
+    flow: smf_pfcp_session_establish_missing_fseid
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  # --- Invalid Value: a reserved F-TEID (TEID 0) -------------------------
+  # No success_when: the flow carries its own Cause check; its verdict stands.
+  - name: neg_value_fteid_zero
+    flow: smf_pfcp_session_establish_fteid_zero
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+
+  # --- Invalid Value: a Session Modification on an unknown SEID ----------
+  - name: neg_value_unknown_seid
+    flow: smf_pfcp_session_modify_unknown_fseid
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  # --- Invalid Reference: a foreign header SEID (a session not ours) -----
+  - name: neg_ref_foreign_seid
+    flow: smf_pfcp_session_modify_foreign_seid
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  # --- Resource limit: a bounded UE-address pool exhaustion --------------
+  - name: neg_resource_pool
+    flow: smf_pfcp_session_pool_exhausted
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  # --- liveness: a good session must still be served afterwards ----------
+  - name: good_session_after
+    flow: smf_pfcp_session_establish
+    repetitions: 1
+    timeout: 15s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: established
+
+  # --- cleanup: release any association the probes opened ----------------
+  - name: cleanup
+    flow: smf_pfcp_association_release
+    repetitions: 1
+    timeout: 25s
+    always_run: true
+    success_when:
+      at_least_one_final_state: released

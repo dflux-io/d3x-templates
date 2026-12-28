@@ -3,18 +3,18 @@
     "."
   ],
   "total": {
-    "flows": 737,
-    "suites": 67
+    "flows": 740,
+    "suites": 68
   },
   "matched": {
-    "flows": 737,
-    "suites": 67
+    "flows": 740,
+    "suites": 68
   },
   "counts": {
     "protocol": {
       "diameter": 33,
       "ngap": 231,
-      "pfcp": 96,
+      "pfcp": 99,
       "rest": 97,
       "sbi": 284,
       "sip": 12
@@ -26,7 +26,7 @@
       "bsf": 19,
       "chf": 20,
       "external": 97,
-      "gnb": 225,
+      "gnb": 226,
       "hss": 5,
       "mme": 17,
       "nef": 4,
@@ -37,7 +37,7 @@
       "pcrf": 3,
       "pgw": 6,
       "scscf": 5,
-      "smf": 106,
+      "smf": 109,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
@@ -48,24 +48,24 @@
       "upf": 32
     },
     "type": {
-      "client": 661,
+      "client": 664,
       "server": 76
     },
     "category": {
-      "functional": 422,
+      "functional": 423,
       "lifecycle": 3,
       "load": 11,
-      "negative": 212,
+      "negative": 214,
       "robustness": 16,
       "stability": 10
     },
     "uses": {
-      "$b64_ipv4": 39,
+      "$b64_ipv4": 42,
       "$b64_ipv6": 1,
-      "$b64_u32": 25,
+      "$b64_u32": 28,
       "$hex": 1,
       "$jwt_decode": 1,
-      "$n3_teid": 4,
+      "$n3_teid": 5,
       "$now": 1,
       "$now_plus": 1,
       "$padding": 3,
@@ -74,34 +74,34 @@
       "$random_string": 1,
       "$regex_extract": 5,
       "$uuid": 48,
-      "action_nf": 1,
+      "action_nf": 2,
       "action_protocol": 4,
-      "any_state_transitions": 361,
+      "any_state_transitions": 364,
       "binding": 5,
-      "check": 699,
+      "check": 702,
       "cmd": 1,
-      "dut": 10,
+      "dut": 11,
       "event_and": 1,
       "event_or": 57,
-      "extract": 231,
-      "final_checks": 498,
-      "finding": 8,
+      "extract": 232,
+      "final_checks": 499,
+      "finding": 10,
       "fuzz": 13,
       "hold_state": 1,
       "load": 5,
-      "message_body": 574,
-      "nfs": 7,
+      "message_body": 577,
+      "nfs": 8,
       "ngap_handover_swap": 6,
       "ngap_realloc": 42,
-      "on_timeout": 660,
+      "on_timeout": 663,
       "parallel_send": 2,
-      "params": 176,
-      "peer": 381,
-      "peer_flow": 177,
-      "send": 735,
-      "template": 281,
+      "params": 177,
+      "peer": 383,
+      "peer_flow": 178,
+      "send": 738,
+      "template": 284,
       "unsupported_states": 3,
-      "uplane_start": 19
+      "uplane_start": 20
     }
   },
   "flows": [
@@ -20873,6 +20873,56 @@
       ]
     },
     {
+      "name": "smf_dut_forwarding_known_good",
+      "file": "smf/dut_forwarding_known_good.yaml",
+      "description": "Self-associating UPF forwarding check (N4 + N3) for use as a fuzz known-good replay",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPHeartbeatRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPHeartbeatResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "peer",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ]
+    },
+    {
       "name": "upf_dut_graceful_release",
       "file": "smf/dut_graceful_release.yaml",
       "description": "UPF as the only real NF; before maintenance it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association",
@@ -22715,7 +22765,8 @@
         "pentest-n4",
         "smf-compliance",
         "upf-compliance",
-        "upf-security"
+        "upf-security",
+        "upf_itrue"
       ]
     },
     {
@@ -23977,9 +24028,53 @@
       "suites": [
         "smf-compliance",
         "upf-compliance",
+        "upf_itrue",
         "upf_metrics",
         "upf_n4",
         "upf_smoke"
+      ]
+    },
+    {
+      "name": "smf_pfcp_session_establish_fteid_zero",
+      "file": "smf/pfcp_session_establish_fteid_zero.yaml",
+      "description": "Session Establishment pinning an uplink F-TEID of 0; UPF must refuse the invalid value",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "peer_flow": "upf_pfcp_responder",
+      "finding_class": "malformed",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "finding",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
+      ],
+      "suites": [
+        "upf_itrue"
       ]
     },
     {
@@ -24060,6 +24155,7 @@
         "pfcp_loopback_smf_dials",
         "smf-security",
         "upf-security",
+        "upf_itrue",
         "upf_n4"
       ]
     },
@@ -24098,7 +24194,8 @@
         "pentest-n4",
         "pfcp_loopback_smf_dials",
         "smf-security",
-        "upf-security"
+        "upf-security",
+        "upf_itrue"
       ]
     },
     {
@@ -24222,6 +24319,44 @@
       ]
     },
     {
+      "name": "smf_pfcp_session_hijack_duplicate_pdr",
+      "file": "smf/pfcp_session_hijack_duplicate_pdr.yaml",
+      "description": "A second N4 peer installs a higher-precedence PDR on another peer's UE address; UPF must not let it hijack",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "finding_class": "session-hijack",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "finding",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "action_nf",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
+      ]
+    },
+    {
       "name": "smf_pfcp_session_hold",
       "file": "smf/pfcp_session_hold.yaml",
       "description": "SMF establishes a session with a UE address the UPF allocates, and leaves it there (N4)",
@@ -24333,7 +24468,8 @@
         "peer"
       ],
       "suites": [
-        "pentest-n4"
+        "pentest-n4",
+        "upf_itrue"
       ]
     },
     {
@@ -24450,6 +24586,7 @@
         "pfcp_loopback_smf_dials",
         "smf-security",
         "upf-security",
+        "upf_itrue",
         "upf_n4",
         "upf_smoke"
       ]
@@ -24524,6 +24661,7 @@
         "message_body"
       ],
       "suites": [
+        "upf_itrue",
         "upf_n4_pool"
       ]
     },
@@ -31634,6 +31772,55 @@
         "smf_pfcp_association_setup",
         "upf_dut_idle_buffering",
         "upf_dut_usage_report"
+      ]
+    },
+    {
+      "name": "upf_itrue",
+      "file": "suites/upf_itrue.yaml",
+      "description": "One implicit-trust (iTrue) probe per class on N4; assert a refusal and a UPF that still serves a good session.",
+      "steps": [
+        {
+          "name": "neg_state_no_association",
+          "flow": "smf_pfcp_session_establish_no_association"
+        },
+        {
+          "name": "neg_absent_fseid",
+          "flow": "smf_pfcp_session_establish_missing_fseid"
+        },
+        {
+          "name": "neg_value_fteid_zero",
+          "flow": "smf_pfcp_session_establish_fteid_zero"
+        },
+        {
+          "name": "neg_value_unknown_seid",
+          "flow": "smf_pfcp_session_modify_unknown_fseid"
+        },
+        {
+          "name": "neg_ref_foreign_seid",
+          "flow": "smf_pfcp_session_modify_foreign_seid"
+        },
+        {
+          "name": "neg_resource_pool",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "good_session_after",
+          "flow": "smf_pfcp_session_establish"
+        },
+        {
+          "name": "cleanup",
+          "flow": "smf_pfcp_association_release"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release",
+        "smf_pfcp_session_establish",
+        "smf_pfcp_session_establish_fteid_zero",
+        "smf_pfcp_session_establish_missing_fseid",
+        "smf_pfcp_session_establish_no_association",
+        "smf_pfcp_session_modify_foreign_seid",
+        "smf_pfcp_session_modify_unknown_fseid",
+        "smf_pfcp_session_pool_exhausted"
       ]
     },
     {

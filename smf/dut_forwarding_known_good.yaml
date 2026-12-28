@@ -1,0 +1,214 @@
+# Self-contained "uplink still reaches N6" known-good replay for a fuzz oracle.
+#
+# Same claim as upf_dut_session_and_traffic (a session the UP function accepted
+# FORWARDS, both directions, gated on ue.UplaneReport.pkt_rx > 0), but this
+# flow sets up its OWN node-level association first, so it runs standalone as a
+# fuzz known-good replay: after a fuzz campaign against the UPF, replaying it
+# must still forward. If it no longer does, the campaign corrupted the UP
+# function's state. See fuzz/targets.yaml (upf.pfcp.session.forwarding) and
+# rk docs guides/fuzzing (known-good replay oracle).
+#
+# 3GPP TS 29.244 §6.2.6 (association), §7.5.2 / §7.5.3 (session), §8.2.56
+# (Outer Header Creation); TS 29.281 §5.1 (G-PDU). Read the header of
+# smf/dut_session_and_traffic.yaml for how the tunnel is wired and what the env
+# must provide (a gNB on a gtpu transport, gnb.uplane.target_addr, protocol 1).
+#
+# Licence: proto.pfcp and proto.gtpu. Needs a Runik with the gtpu transport and
+# uplane_start's remote_teid / remote_addr / local_teid / ue_ip, paths into the
+# received PFCP message, vars. and $b64_u32 / $b64_ipv4.
+#
+# category: functional.
+
+kind: flow
+name: smf_dut_forwarding_known_good
+description: Self-associating UPF forwarding check (N4 + N3) for use as a fuzz known-good replay
+category: functional
+type: client
+protocol: pfcp
+nfs: [smf, gnb]
+dut: upf
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_assoc
+        actions:
+          - type: send
+            message: PFCPAssociationSetupRequest
+            peer: upf
+
+  wait_assoc:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationSetupResponse
+        target: wait_session
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: extract
+            extracts:
+              - { value: "{{$n3_teid}}", store: gnb_teid }
+              - { value: "{{gnb.n3_addr}}", store: gnb_addr }
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  },
+                  {
+                    "pdr_id": {"value": 2},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 2,
+                      "ue_ip_address": {"chv4": true}
+                    },
+                    "far_id": {"value": 2}
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 2
+                    }
+                  },
+                  {
+                    "far_id": {"value": 2},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 1,
+                      "outer_header_creation": {
+                        "description": 256,
+                        "teid": "{{$b64_u32 vars.gnb_teid}}",
+                        "ipv4_address": "{{$b64_ipv4 vars.gnb_addr}}"
+                      }
+                    }
+                  }
+                ]
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: traffic
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: pfcp.created_pdr[0].pdr_id.value
+            op: equals
+            expected: 1
+          - type: check
+            field: pfcp.created_pdr[1].pdr_id.value
+            op: equals
+            expected: 2
+          - type: check
+            field: pfcp.created_pdr[0].local_f_teid.teid
+            op: greater_than
+            expected: 0
+          - type: check
+            field: pfcp.created_pdr[0].local_f_teid.ipv4_address
+            op: not_empty
+          - type: check
+            field: pfcp.created_pdr[1].ue_ip_address.ipv4_address
+            op: not_empty
+          - type: extract
+            extracts:
+              - { field: "pfcp.created_pdr[0].local_f_teid.teid", store: upf_teid }
+              - { field: "pfcp.created_pdr[0].local_f_teid.ipv4_address", store: upf_addr }
+              - { field: "pfcp.created_pdr[1].ue_ip_address.ipv4_address", store: ue_ip }
+          - type: uplane_start
+            params:
+              remote_teid: "{{vars.upf_teid}}"
+              remote_addr: "{{vars.upf_addr}}"
+              local_teid: "{{vars.gnb_teid}}"
+              ue_ip: "{{vars.ue_ip}}"
+              duration: 3s
+
+  traffic:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: UplaneComplete
+        target: wait_delete
+        actions:
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: wait_heartbeat
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: ue.UplaneReport.pkt_tx
+            op: greater_than
+            expected: 0
+          # The gate: a packet came back decapsulated on N6.
+          - type: check
+            field: ue.UplaneReport.pkt_rx
+            op: greater_than
+            expected: 0
+          - type: send
+            message: PFCPHeartbeatRequest
+
+  wait_heartbeat:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPHeartbeatResponse
+        target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the UE reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: the forwarding checks ran (two N4 causes, five on the Created PDRs, pkt_tx, pkt_rx, plus the association cause)
+    metric: checks_total
+    op: equals
+    value: 10
+    value_metric: flows_started
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -76,6 +76,27 @@ targets:
       known_good: smf_pfcp_session_establish
       known_good_every_seconds: 30
 
+  # Same fuzz as upf.pfcp.session, but the known-good replay asserts that
+  # uplink still reaches N6 after the campaign, not only that a session
+  # establishes. It needs a UP function that forwards (a user plane on N6) and
+  # a gNB on an N3 gtpu transport, so its config is gnb-gtpu.yaml, not
+  # smf-pfcp.yaml. Against a UP function that only answers N4 the replay fails
+  # on pkt_rx, as the forwarding flow does; use upf.pfcp.session there instead.
+  - name: upf.pfcp.session.forwarding
+    nf: upf
+    protocol: pfcp
+    pre_auth: true
+    reachability: PFCP authenticates no peer, so a UPF decodes a request from any address that reaches N4.
+    reachability_ref: "TS 29.244 §6.2.6: the association setup carries no credentials. CHANGE if your UPF accepts known peers only"
+    base_flow: fuzz_pfcp_session_structural
+    templates: .
+    config: envs/gnb-gtpu.yaml
+    schedule_class: serial-per-upf
+    strategies: [field, ie-drop, ie-dup, ie-reorder, unknown-ie]
+    oracle:
+      known_good: smf_dut_forwarding_known_good
+      known_good_every_seconds: 30
+
   - name: pcscf.sip.register
     nf: pcscf
     protocol: sip
