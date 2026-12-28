@@ -8,7 +8,7 @@
 # consumer profile to advertise allowedNfTypes; this flow does not
 # cover it.
 #
-# Token parameters travel in the URL query: see comment in oauth_token.yaml.
+# The token request is a form body, sent to `peer: nrf`: see oauth_token.yaml.
 
 kind: flow
 name: nrf_oauth_invalid_scope
@@ -56,32 +56,27 @@ states:
             field: rest.body.nfInstanceId
             store: nfInstanceId
           - type: send
-            message: GetTokenBogusScope
-            peer: nrf-peer
+            message: SBI_Request
+            peer: nrf
             message_body: |
               {
                 "method": "POST",
-                "url": "/oauth2/token",
-                "query": {
-                  "grant_type": "client_credentials",
-                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
-                  "nfType": "SMF",
-                  "scope": "BOGUS",
-                  "targetNfType": "NRF"
-                }
+                "path": "/oauth2/token",
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "raw_body": "grant_type=client_credentials&nfInstanceId={{ue.Params.nfInstanceId}}&nfType=SMF&scope=BOGUS&targetNfType=NRF"
               }
 
   probing_bogus_scope:
     transitions:
-      - event: rest.GetTokenBogusScope_Answer
+      - event: sbi.SBI_Request_Answer
         target: cleaning_up
         actions:
           - type: check
-            field: rest.status
+            field: sbi.status
             op: equals
             expected: 400
           - type: check
-            field: rest.body.error
+            field: sbi.body.error
             op: equals
             expected: invalid_scope
           - type: send

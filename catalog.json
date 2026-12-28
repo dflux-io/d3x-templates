@@ -16,7 +16,7 @@
       "ngap": 230,
       "pfcp": 93,
       "rest": 97,
-      "sbi": 272,
+      "sbi": 284,
       "sip": 12
     },
     "nf": {
@@ -16019,7 +16019,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16027,16 +16028,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenEmptyGrant",
-        "GetTokenPasswordGrant",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenEmptyGrant_Answer",
-        "rest.GetTokenPasswordGrant_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16058,7 +16057,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16066,14 +16066,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenBogusScope",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenBogusScope_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16095,7 +16095,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16103,14 +16104,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetToken",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetToken_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16132,7 +16133,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16140,16 +16142,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenNoInstanceId",
-        "GetTokenNoNfType",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenNoInstanceId_Answer",
-        "rest.GetTokenNoNfType_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16171,7 +16171,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16179,16 +16180,16 @@
       ],
       "send_messages": [
         "BstrNoAuth",
-        "GetToken",
         "NfmNoAuth",
-        "NfmWithBearer"
+        "NfmWithBearer",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.BstrNoAuth_Answer",
-        "rest.GetToken_Answer",
         "rest.NfmNoAuth_Answer",
-        "rest.NfmWithBearer_Answer"
+        "rest.NfmWithBearer_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16206,7 +16207,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16214,14 +16216,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetToken",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetToken_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16244,15 +16246,16 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
         "external"
       ],
       "send_messages": [
-        "GetTokenBurst",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
@@ -16276,7 +16279,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16284,13 +16288,13 @@
       ],
       "category": "functional",
       "send_messages": [
-        "GetToken",
-        "RegisterConsumer"
+        "RegisterConsumer",
+        "SBI_Request"
       ],
       "events": [
         "Start",
-        "rest.GetToken_Answer",
-        "rest.RegisterConsumer_Answer"
+        "rest.RegisterConsumer_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16311,7 +16315,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16319,16 +16324,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenBad",
-        "GetTokenGood",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenBad_Answer",
-        "rest.GetTokenGood_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16351,7 +16354,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16359,22 +16363,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetToken1",
-        "GetToken2",
-        "GetToken3",
-        "GetToken4",
-        "GetToken5",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetToken1_Answer",
-        "rest.GetToken2_Answer",
-        "rest.GetToken3_Answer",
-        "rest.GetToken4_Answer",
-        "rest.GetToken5_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16549,18 +16545,19 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
         "external"
       ],
       "send_messages": [
-        "GetToken"
+        "SBI_Request"
       ],
       "events": [
         "Start",
-        "rest.GetToken_Answer"
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -16744,7 +16741,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -16755,7 +16753,7 @@
         "Discover",
         "Heartbeat",
         "Register",
-        "Token"
+        "SBI_Request"
       ],
       "events": [
         "Error",
@@ -16763,7 +16761,7 @@
         "rest.Discover_Answer",
         "rest.Heartbeat_Answer",
         "rest.Register_Answer",
-        "rest.Token_Answer"
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
