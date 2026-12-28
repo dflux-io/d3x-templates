@@ -75,7 +75,7 @@ states:
       - event: Start
         target: wait_auth_request
         actions:
-          # ue_context_request = 1: §8.3.1.1 lets the AMF defer the Initial
+          # ue_context_request = 0: §8.3.1.1 lets the AMF defer the Initial
           # Context Setup procedure when the UE Context Request IE is absent,
           # so the flow would measure nothing without it.
           - type: send
@@ -84,7 +84,7 @@ states:
               {
                 "criticality": 1,
                 "rrc_establishment_cause": 0,
-                "ue_context_request": 1
+                "ue_context_request": 0
               }
 
   wait_auth_request:

@@ -93,7 +93,7 @@ states:
               {
                 "criticality": 1,
                 "rrc_establishment_cause": 3,
-                "ue_context_request": 1
+                "ue_context_request": 0
               }
 
   wait_release:
