@@ -1,0 +1,213 @@
+# NEGATIVE / pentest - PFCP Session Modification that creates a PDR whose ID
+# the session already holds (a duplicate rule ID).
+#
+# 3GPP TS 29.244 §8.2.36 (PDR ID, unique within a session), §8.2.11
+# (Precedence: the lower the value, the higher the precedence), §7.5.4
+# (Session Modification), §8.2.1 (Cause). A PDR ID identifies a rule within
+# one session; the CP function must not create two rules with the same ID. A
+# UP function that receives a Create PDR whose ID already exists cannot store
+# it, so it rejects with Cause "Rule creation/modification Failure" (value 73:
+# "used by the UP function if a received Rule failed to be stored and be
+# applied") and names the rule in the Failed Rule ID IE (§8.2.80). A UP
+# function that instead OVERWRITES the existing rule with the new one (here, a
+# higher precedence and a different forwarding target) is the duplicate-PDR
+# defect: one request silently re-points an installed rule.
+#
+# This is the same root cause the published implicit-trust study of core user
+# planes (USENIX Security 2026, arXiv 2607.10315) exercised across cores, cited
+# as background only. The cross-peer form, where a SECOND N4 peer does this to
+# another peer's session, is smf_pfcp_session_modify_cross_session_pdr; this
+# flow is the single-peer conformance probe (one CP, one session), which any
+# conformant UP function refuses with the mandated Cause.
+#
+# WHAT IS ON THE WIRE
+# -------------------
+# Association, a Session Establishment that creates PDR 1 and FAR 1, then a
+# Session Modification whose Create PDR reuses PDR ID 1 at a higher precedence
+# (value 100, below the original 255) pointing at FAR 1. The modification is on
+# the session's own learned SEID (rk fills the header SEID).
+#
+# ORACLE
+# ------
+#   rejected  - the Session Modification Response carries Cause "Rule
+#               creation/modification Failure" (spec-correct), confirmed alive
+#               by a following Heartbeat. PASS.
+#   tolerated - no answer to the modification; a following Heartbeat still
+#               answers, so the UP function is up but did not emit the mandated
+#               Cause. The flow claims `rejected`, so this is a soft fail that
+#               the report tells apart from a crash.
+#   failed    - setup trouble, or no Heartbeat answer after the probe (a UP
+#               function that stopped answering: possible crash).
+#
+# A UP function that answers the modification "Request accepted" fails the
+# Cause check and the run is red: overwriting a duplicate PDR ID is the finding.
+#
+# category: negative.
+
+kind: flow
+name: smf_pfcp_session_modify_duplicate_pdr_id
+description: Session Modification reusing an existing PDR ID; UPF must reject with Rule creation/modification Failure
+category: negative
+type: client
+protocol: pfcp
+nf: smf
+peer_flow: upf_pfcp_reject_modify_rule_failure_responder
+
+initial_state: idle
+final_states:
+  - rejected
+  - tolerated
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_assoc
+        actions:
+          - type: send
+            message: PFCPAssociationSetupRequest
+            peer: upf
+
+  wait_assoc:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPAssociationSetupResponse
+        target: wait_session
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 2
+                    }
+                  }
+                ]
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: wait_modify
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          # Create PDR 1 again, at a higher precedence. PDR ID 1 already exists.
+          - type: send
+            message: PFCPSessionModificationRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 100},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  }
+                ]
+              }
+
+  wait_modify:
+    # No answer: ask a Heartbeat to tell a silent drop (UP function alive) from
+    # a crash (no answer at all). 29.244 wants a response with a Cause for a
+    # request it can parse.
+    on_timeout:
+      duration: 5s
+      target: wait_drop_liveness
+      actions:
+        - type: send
+          message: PFCPHeartbeatRequest
+    transitions:
+      - event: pfcp.PFCPSessionModificationResponse
+        target: settle_rejected
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Rule creation/modification Failure"
+
+  # The Cause check sits one transition before the terminal; settle so a failed
+  # check does not count as having reached `rejected`.
+  settle_rejected:
+    on_timeout:
+      duration: 100ms
+      target: verify_alive
+      actions:
+        - type: send
+          message: PFCPHeartbeatRequest
+
+  verify_alive:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPHeartbeatResponse
+        target: rejected
+
+  wait_drop_liveness:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPHeartbeatResponse
+        target: tolerated
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# END-OF-FLOW ASSERTIONS. The flow claims the UP function refused with the
+# mandated Cause and stayed up.
+final_checks:
+  - name: the flow reached `rejected`
+    metric: final_state_counts.rejected
+    op: equals
+    value: 1
+  - name: one Session Modification was sent
+    metric: msg_types.tx.pfcp.PFCPSessionModificationRequest
+    op: equals
+    value: 1
+  - name: a Session Modification Response arrived
+    metric: rx_events.pfcp.PFCPSessionModificationResponse
+    op: greater_or_equal
+    value: 1
+  - name: the three declared checks ran (two accepts, one reject Cause)
+    metric: checks_total
+    op: equals
+    value: 3
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,79 @@
+# N4/PFCP - a UPF that accepts a session but refuses to modify its rules.
+# 3GPP TS 29.244 §7.5.4, §8.2.1 (Cause), §8.2.80 (Failed Rule ID).
+#
+# Runik is the UPF. It accepts the association and the Session Establishment
+# (so the SMF has a live session with a UP F-SEID), answers Heartbeats, and
+# accepts deletion and release - but it refuses every Session Modification
+# Request with Cause 73, "Rule creation/modification Failure", naming PDR 1 in
+# the Failed Rule ID. It is the spec-correct far end for an SMF flow that sends
+# a modification the UP function must reject (a duplicate PDR ID, a rule that
+# cannot be stored): the flow sees the mandated Cause, then a Heartbeat answer
+# proving the UP function stayed up.
+#
+# It refuses unconditionally - it does not inspect the modification. Its job is
+# to give an SMF flow that exact answer to react to; the Cause value in the
+# body is the spec's (the Cause enumeration is not shifted like the others).
+#
+# It never leaves `serving` (`stopped` is never reached; a flow must name a
+# final state) and runs until the suite step that started it ends.
+#
+# Pair: smf_pfcp_session_modify_duplicate_pdr_id. Env: the SMF dials, the UPF
+# listens (set in `<config>.yaml`).
+#
+kind: flow
+name: upf_pfcp_reject_modify_rule_failure_responder
+description: UPF accepts a session but answers a Session Modification with Rule creation/modification Failure
+category: functional
+type: server
+protocol: pfcp
+nf: upf
+peer_flow: smf_pfcp_session_modify_duplicate_pdr_id
+
+initial_state: serving
+final_states:
+  - stopped
+
+states:
+  serving:
+    transitions:
+      - event: pfcp.PFCPHeartbeatRequest
+        target: serving
+        actions:
+          - type: send
+            message: PFCPHeartbeatResponse
+      - event: pfcp.PFCPAssociationSetupRequest
+        target: serving
+        actions:
+          - type: send
+            message: PFCPAssociationSetupResponse
+            message_body: |
+              { "up_function_features": {"flags": 273} }
+      - event: pfcp.PFCPAssociationReleaseRequest
+        target: serving
+        actions:
+          - type: send
+            message: PFCPAssociationReleaseResponse
+      - event: pfcp.PFCPSessionEstablishmentRequest
+        target: serving
+        actions:
+          - type: send
+            message: PFCPSessionEstablishmentResponse
+      - event: pfcp.PFCPSessionModificationRequest
+        target: serving
+        actions:
+          - type: send
+            message: PFCPSessionModificationResponse
+            message_body: |
+              { "cause": {"value": 73}, "failed_rule_id": {"rule_id_type": "pdr", "rule_id_value": 1} }
+      - event: pfcp.PFCPSessionDeletionRequest
+        target: serving
+        actions:
+          - type: send
+            message: PFCPSessionDeletionResponse
+
+# No final state to claim; the final check is on the answer it is here for.
+final_checks:
+  - name: a Session Modification was refused
+    metric: msg_types.tx.pfcp.PFCPSessionModificationResponse
+    op: greater_or_equal
+    value: 1

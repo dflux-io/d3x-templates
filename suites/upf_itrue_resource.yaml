@@ -1,0 +1,36 @@
+# Implicit-trust (iTrue) N4 resource-exhaustion probe - separate suite.
+#
+# The resource-limit class of the iTrue set is kept apart from upf_itrue
+# because it needs the UP function launched with a SMALL UE-IP pool. Against a
+# normally provisioned UP function the pool never empties, the request is
+# accepted, and the step would read as a failure for the wrong reason. So this
+# is its own suite, run only when the UP function has a small pool (for
+# example a /30), so upf_itrue passes on a correct UPF with no special setup.
+#
+# The probe is bounded, not a flood: smf_pfcp_session_pool_exhausted asks for a
+# UE address of a pool that has none left and expects the pool-empty refusal
+# ("All dynamic addresses are occupied", TS 29.244 §8.2.1). Runik plays the CP
+# peer.
+#
+# Run (against a UP function started with a small UE-IP pool):
+#   rk run-suite -suite upf_itrue_resource -templates . -c <config>.yaml -gen-subscriber -trace
+
+kind: suite
+name: upf_itrue_resource
+description: iTrue resource-limit probe (bounded UE-IP pool exhaustion); needs a UPF with a small pool.
+steps:
+  - name: neg_resource_pool
+    flow: smf_pfcp_session_pool_exhausted
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: rejected
+
+  - name: cleanup
+    flow: smf_pfcp_association_release
+    repetitions: 1
+    timeout: 25s
+    always_run: true
+    success_when:
+      at_least_one_final_state: released

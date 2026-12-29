@@ -1,0 +1,42 @@
+# rk as TWO SMF/CP peers in front of one UPF, and as that UPF, in one process.
+# The flow smf_pfcp_session_modify_cross_session_pdr runs on it as it is, with
+# the UPF played by a responder (Runik on both ends of N4):
+#
+#   rk run-flow -flow smf_pfcp_session_modify_cross_session_pdr \
+#       -templates . -c envs/two-smfs-pfcp.yaml -gen-subscriber -trace
+#
+# The two CP peers have DISTINCT Node IDs (127.0.0.1 and 127.0.0.2): a PFCP
+# association is per CP node (TS 29.244 §6.2.6), so two Node IDs are two
+# associations against the one UPF.
+#
+# To probe your own UPF, remove the upf-dut network function and its transport
+# and change the lines marked CHANGE: point both CP peers' `peer.addr` at the
+# UPF's N4 address and give each CP peer a `local`/`node_id` your UPF can route
+# back to.
+
+nfs:
+  - { name: smf-owner,    role: smf, transport: n4-owner }
+  - { name: smf-attacker, role: smf, transport: n4-attacker }
+  - { name: upf-dut,      role: upf, transport: upf-n4 }
+
+transports:
+  n4-owner:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.1:0"                             # CHANGE: the owner CP peer's N4 address
+      peer: { addr: "127.0.0.1", port: 8805 }          # CHANGE: the UPF's N4 address
+      node_id: { type: ipv4, value: "127.0.0.1" }      # CHANGE: the same as local
+  n4-attacker:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.2:0"                             # CHANGE: the attacker CP peer's N4 address
+      peer: { addr: "127.0.0.1", port: 8805 }          # CHANGE: the UPF's N4 address
+      node_id: { type: ipv4, value: "127.0.0.2" }      # CHANGE: the same as local
+  upf-n4:
+    protocol: pfcp
+    pfcp:
+      mode: server
+      local: "127.0.0.1:8805"
+      node_id: { type: ipv4, value: "127.0.0.1" }
