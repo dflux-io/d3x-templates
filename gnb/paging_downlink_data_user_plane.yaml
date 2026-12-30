@@ -1,0 +1,231 @@
+# Downlink data for an idle device: the core pages it, and its session carries
+# traffic again.
+#
+# Something on the data network has to send to the UE's address while it is idle:
+# a ping from the data network host, for example. The flow waits 30 s for the page.
+#
+#   TS 23.502 §4.2.3.3 - downlink data for a session without a user plane: the UPF
+#   reports it, the SMF asks the AMF with an N1N2 message transfer, and the AMF
+#   pages the UE.
+#   TS 24.501 §5.6.1 - the UE answers with a SERVICE REQUEST, "mobile terminated
+#   services".
+#   TS 38.413 §8.5.1 - PAGING.
+#
+# Needs a UPF that forwards and gnb.uplane.target_addr set to a host that answers.
+
+kind: flow
+name: paging_downlink_data_user_plane
+description: Downlink data for an idle UE; assert the page, the service accept and traffic on the re-established tunnel (TS 23.502 §4.2.3.3)
+detail: |
+  Registration, one PDU session, and a user-plane window that must succeed. A
+  gNB-initiated UE context release takes the UE to CM-IDLE.
+
+  Then the flow waits for PAGING. Send a packet from the data network to the UE's
+  address to cause it. The UE answers with a SERVICE REQUEST for mobile terminated
+  services, takes the session's new setup in either NGAP message, and drives a
+  second user-plane window through it.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states:
+  - user_plane_reactivated
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          - { type: send, message: InitialUEMessage, params: { follow_on_request: true } }
+
+  wait_auth_request:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_context_setup
+        actions:
+          - { type: check, field: ue.SecCtx, op: not_empty }
+          - { type: send, message: SecurityModeComplete }
+
+  wait_context_setup:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_first_session
+        actions:
+          - { type: check, field: security_key, op: not_empty }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: RegistrationComplete }
+          - { type: send, message: PDUSessionEstablishmentRequest, params: { pdu_session_id: 1 } }
+
+  wait_first_session:
+    on_timeout: { duration: 15s, target: failed }
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: uplane_before_idle
+        actions:
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - { type: check, field: ue.PduAddress, op: not_empty }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+            message_body: |
+              { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
+          - type: uplane_start
+
+  uplane_before_idle:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: UplaneComplete
+        target: wait_release_command
+        actions:
+          - { type: check, field: ue.UplaneReport, op: not_empty }
+          - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
+          - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
+          - { type: send, message: UEContextReleaseRequest }
+
+  wait_release_command:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: UEContextReleaseCommand
+        target: wait_paging
+        actions:
+          - { type: send, message: UEContextReleaseComplete }
+      - event: NASDownlinkTransport.ConfigurationUpdateCommand
+        target: wait_release_command
+
+  # The UE is idle and sends nothing. A downlink packet for which the UPF has no
+  # tunnel makes the core page it.
+  wait_paging:
+    on_timeout: { duration: 30s, target: failed }
+    transitions:
+      - event: Paging
+        target: wait_service_answer
+        actions:
+          - { type: check, field: ue_paging_identity.five_g_s_tmsi, op: ie_present }
+          - { type: check, field: tai_list_for_paging, op: ie_present }
+          - { type: ngap_realloc }
+          # 3 is "mobile terminated services". No Uplink data status: only the
+          # network has data to send.
+          - { type: send, message: ServiceRequest, params: { service_type: 3 } }
+
+  # The AMF may have given the UE another AMF UE NGAP ID for this connection.
+  # The session comes back in the INITIAL CONTEXT SETUP REQUEST of the accept, or
+  # in a PDU SESSION RESOURCE SETUP REQUEST of its own, before or after it.
+  wait_service_answer:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.ServiceAccept
+        target: wait_own_setup
+        actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: send, message: InitialContextSetupResponse }
+      - event: NASDownlinkTransport.ServiceAccept
+        target: wait_session_setup
+      - event: PDUSessionResourceSetupRequest
+        target: wait_service_accept
+        actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+            message_body: |
+              { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
+      - event:
+          or:
+            - NASDownlinkTransport.ServiceReject
+            - InitialContextSetupRequest.ServiceReject
+        target: failed
+
+  # A second without a setup request: the accept brought the session. Whether it
+  # did, the packets below say.
+  wait_own_setup:
+    on_timeout:
+      duration: 1s
+      target: uplane_after_paging
+      actions:
+        - type: uplane_start
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: uplane_after_paging
+        actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+            message_body: |
+              { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
+          - type: uplane_start
+
+  wait_session_setup:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: uplane_after_paging
+        actions:
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: check, field: pdu_session_resource_setup_request_items.0.pdu_session_id, op: equals, expected: 1 }
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+            message_body: |
+              { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
+          - type: uplane_start
+
+  wait_service_accept:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.ServiceAccept
+        target: uplane_after_paging
+        actions:
+          - type: uplane_start
+
+  uplane_after_paging:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: UplaneComplete
+        target: user_plane_reactivated
+        actions:
+          - { type: check, field: ue.UplaneReport, op: not_empty }
+          - { type: check, field: ue.UplaneReport.pkt_tx, op: greater_than, expected: 0 }
+          - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE was paged and carried traffic again
+    metric: final_state_counts.user_plane_reactivated
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PAGING arrived for each UE
+    metric: rx_events.Paging
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: at least fourteen declared checks ran for each UE
+    metric: checks_total
+    op: greater_or_equal
+    value: 14
+    value_metric: flows_started
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0

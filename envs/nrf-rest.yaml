@@ -2,8 +2,9 @@
 #
 # Most of those flows write each HTTP request themselves and send it to
 # `peer: nrf-peer`, an NF on a rest transport. Three use the typed messages of
-# the sbi protocol and send to `peer: nrf`. Both entries are the same NRF: give
-# them the same address.
+# the sbi protocol and send to `peer: nrf`, and so do the token requests of the
+# oauth flows, which are form bodies. Both entries are the same NRF: give them
+# the same address.
 #
 #   rk run-suite -suite nrf_smoke -templates . -c envs/nrf-rest.yaml -gen-subscriber
 #

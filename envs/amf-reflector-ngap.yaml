@@ -1,0 +1,43 @@
+# rk as an AMF with a UPF that answers user-plane traffic: a GTP-U reflector.
+#
+# The AMF is that of amf-ngap.yaml. The reflector sends every uplink packet back to
+# the gNB as downlink, on the tunnel that the AMF set up, so a gNB can measure traffic
+# with no core. The two ends of N3 both use UDP port 2152: on one host they need two
+# addresses, 127.0.0.2 here and 127.0.0.1 in gnb-ngap.yaml. Start this side first:
+#
+#   rk run-flow -flow e2e_cycle_amf -templates . -c envs/amf-reflector-ngap.yaml -s envs/subscribers.yaml -timeout 60s
+#   rk run-flow -flow e2e_cycle -templates . -c envs/gnb-ngap.yaml -s envs/subscribers.yaml
+#
+# Both ends derive the keys from the same subscribers: give both the same file.
+# SCTP needs the kernel's sctp module.
+
+nfs:
+  - name: AMF1                              # flows and logs name the NF by this
+    role: amf                               # an amf NF makes rk listen instead of connect
+    plmn: { mcc: "901", mnc: "70" }         # CHANGE: your network's PLMN, here and below
+    transport: n2
+    amf:
+      served_guami:                         # the AMF's identity, sent in the NG Setup Response
+        plmn: { mcc: "901", mnc: "70" }     # must be a PLMN the gNB serves
+        amf_region_id: 1
+        amf_set_id: 1
+        amf_pointer: 0
+      relative_capacity: 255
+      # allowed_gnbs lists the gNBs that may set up, by RAN node name.
+      # Without it any gNB is accepted.
+
+  - name: UPF1                              # the AMF gives every PDU session this UPF
+    role: upf
+    transport: n3
+
+transports:
+  n2:
+    protocol: ngap
+    ngap:
+      local_sctp: "127.0.0.1:38412"         # CHANGE: where gNBs connect; an AMF needs the port
+
+  n3:
+    protocol: gtpu
+    gtpu:
+      local: "127.0.0.2"                    # CHANGE: the N3 address gNBs send to; the port is always 2152
+      reflector: {}                         # answers every packet of a session the AMF set up

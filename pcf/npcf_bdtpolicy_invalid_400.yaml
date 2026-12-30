@@ -1,0 +1,86 @@
+# A BdtReqData the PCF cannot use (TS 29.554 clause 5.6.2.3, TS 29.500 clause
+# 5.2.7.2): without the mandatory aspId, and with a body that is not JSON.
+# Both are 400.
+kind: flow
+name: npcf_bdtpolicy_invalid_400
+description: "Requests without an aspId and with a body that is not JSON: 400 each (TS 29.554)"
+category: negative
+type: client
+protocol: sbi
+nf: pcf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_no_asp
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: pcf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/npcf-bdtpolicycontrol/v1/bdtpolicies",
+                "body": {
+                  "desTimeInt": {
+                    "startTime": "2030-01-01T01:00:00Z",
+                    "stopTime": "2030-01-01T05:00:00Z"
+                  },
+                  "numOfUes": 100,
+                  "volPerUe": {
+                    "totalVolume": 10000000
+                  }
+                }
+              }
+
+  wait_no_asp:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_not_json
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 400
+          - type: send
+            message: SBI_Request
+            peer: pcf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/npcf-bdtpolicycontrol/v1/bdtpolicies",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "raw_body": "{\"aspId\": "
+              }
+
+  wait_not_json:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 400
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

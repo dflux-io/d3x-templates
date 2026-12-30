@@ -1,0 +1,49 @@
+# ChargingNotify with REAUTHORIZATION, the SMF's half: a REST listener at
+# http://127.0.0.1:39998/chf-notify that takes the CHF's POST, checks it and
+# answers 204 (TS 32.291 clause 5.2.2.5).
+#
+# nchf_notify_reauthorization_trigger causes the notification. Start this flow
+# first.
+kind: flow
+name: nchf_notify_reauthorization_receiver
+description: "Receive REAUTHORIZATION for the rating group that is on its last units (TS 32.291)"
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: nchf_notify_reauthorization_trigger
+
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  waiting:
+    on_timeout:
+      duration: 30s
+      target: failed
+    transitions:
+      - event: rest.POST./chf-notify
+        target: completed
+        actions:
+          - type: check
+            field: rest.body.notificationType
+            op: equals
+            expected: "REAUTHORIZATION"
+          - type: check
+            field: rest.body.reauthorizationDetails.0.ratingGroup
+            op: equals
+            expected: 10
+          - type: send
+            message: Notify_Answer
+            message_body: |
+              {"status": 204}
+
+final_checks:
+  - name: the notification arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

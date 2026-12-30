@@ -190,6 +190,13 @@ steps:
     background_flows:
       - upf_pfcp_report_usage_periodic
 
+  - name: report_usage_every_period
+    flow: smf_pfcp_periodic_usage_report
+    timeout: 15s
+    gen_subscriber: true
+    background_flows:
+      - upf_pfcp_periodic_report_responder
+
   - name: report_error_indication
     flow: smf_pfcp_session_report_responder
     timeout: 15s

@@ -1,0 +1,41 @@
+# rk as an SBI consumer: it calls the CHF under test over HTTP/2.
+#
+# An SBI environment names the NF that is called, not the one that calls: the
+# role is the NF's, and base_url is where it is. For your own NF, change the
+# lines marked CHANGE. The role chf needs an rk newer than v0.6.1.
+#
+#   rk validate -flow <flow> -templates ./d3x-templates -c chf-sbi.yaml
+#   rk run-flow -flow <flow> -templates ./d3x-templates -c chf-sbi.yaml -gen-subscriber
+
+nfs:
+  # A send reaches this NF by its name: `peer: chf` in the flow.
+  - name: chf
+    role: chf
+    transport: sbi
+  # The NRF that issues the tokens, for the suites chf-security and chf-notify.
+  - name: nrf
+    role: nrf
+    transport: sbi-nrf
+  # The address the CHF notifies, for the suite chf-notify. The CHF must reach it:
+  # on another host, change it here and in the two flows named *_trigger.
+  - name: notify-listener
+    role: external
+    transport: rest-listen
+
+transports:
+  sbi:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8080"     # CHANGE: the NF's address; http is cleartext HTTP/2 (h2c)
+      # For https, verify the NF's certificate with a CA file:
+      #   tls: { ca_file: ca.pem }
+  sbi-nrf:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8000"     # CHANGE: the NRF's address
+  rest-listen:
+    protocol: rest
+    rest:
+      listen:
+        addr: "127.0.0.1"
+        port: 39998

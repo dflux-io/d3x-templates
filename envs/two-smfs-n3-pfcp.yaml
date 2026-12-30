@@ -1,0 +1,51 @@
+# rk as TWO SMF/CP peers on N4 and the owner's gNB on N3, in front of one UPF.
+# The flow smf_pfcp_hijack_traffic_dut runs on it against a forwarding UP
+# function (the device under test):
+#
+#   rk run-flow -flow smf_pfcp_hijack_traffic_dut \
+#       -templates . -c envs/two-smfs-n3-pfcp.yaml -gen-subscriber -trace
+#
+# It needs a UP function that FORWARDS (a user plane on N6), like gnb-gtpu.yaml.
+# A UP function that only answers N4 accepts the session and forwards nothing,
+# so the flow fails on pkt_rx: that is the answer, not a template fault.
+#
+# The two CP peers have DISTINCT Node IDs (127.0.0.1 and 127.0.0.2): an
+# association is per CP node (TS 29.244 §6.2.6). Change the lines marked CHANGE
+# to point both CP peers and the gNB at your UP function's N4 and N3 addresses.
+
+nfs:
+  - name: smf-owner
+    role: smf
+    transport: n4-owner
+  - name: smf-attacker
+    role: smf
+    transport: n4-attacker
+  - name: gnb
+    role: gnb
+    transport: n3
+    gnb:
+      uplane:
+        type: USPACE
+        protocol: 1                         # 1 ICMP echo
+        duration: "3s"
+        target_addr: "192.0.2.53"           # CHANGE: a host behind the UPF's N6 that answers a ping; not a UE-pool address
+
+transports:
+  n4-owner:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.1:0"                  # CHANGE: the owner CP peer's N4 address
+      peer: { addr: "127.0.0.1", port: 8805 }   # CHANGE: the UP function's N4 address
+      node_id: { type: ipv4, value: "127.0.0.1" }   # CHANGE: the same as local
+  n4-attacker:
+    protocol: pfcp
+    pfcp:
+      mode: client
+      local: "127.0.0.2:0"                  # CHANGE: the attacker CP peer's N4 address
+      peer: { addr: "127.0.0.1", port: 8805 }   # CHANGE: the UP function's N4 address
+      node_id: { type: ipv4, value: "127.0.0.2" }   # CHANGE: the same as local
+  n3:
+    protocol: gtpu
+    gtpu:
+      local: "127.0.0.1"                    # CHANGE: the gNB's N3 address, where the UPF sends downlink; port is always 2152

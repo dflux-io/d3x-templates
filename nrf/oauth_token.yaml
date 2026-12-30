@@ -5,12 +5,11 @@
 # an SMF profile first, requests the token against that nfInstanceId,
 # then deregisters as cleanup.
 #
-# Token parameters in the URL query: Runik sends a REST `body` as JSON,
-# so a raw application/x-www-form-urlencoded payload cannot be authored.
-# The POST therefore carries the grant_type / nfInstanceId / scope /
-# targetNfType parameters in the URL query string with no request body.
-# This relies on an NRF that reads the token request parameters from the
-# URL query as well as from a form body.
+# The token request carries its parameters in the body, in the format
+# application/x-www-form-urlencoded (TS 29.510 §6.3.4.2.2): an SBI_Request
+# with a `raw_body`. It goes to `peer: nrf`, an NF on an sbi transport, and the
+# other requests to `peer: nrf-peer`, on a rest transport. Both are the same
+# NRF, as in envs/nrf-rest.yaml.
 
 kind: flow
 name: nrf_oauth_token
@@ -59,39 +58,34 @@ states:
             field: rest.body.nfInstanceId
             store: nfInstanceId
           - type: send
-            message: GetToken
-            peer: nrf-peer
+            message: SBI_Request
+            peer: nrf
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
-                "query": {
-                  "grant_type": "client_credentials",
-                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
-                  "nfType": "SMF",
-                  "scope": "nnrf-disc",
-                  "targetNfType": "NRF"
-                }
+                "path": "/oauth2/token",
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "raw_body": "grant_type=client_credentials&nfInstanceId={{ue.Params.nfInstanceId}}&nfType=SMF&scope=nnrf-disc&targetNfType=NRF"
               }
 
   requesting_token:
     transitions:
-      - event: rest.GetToken_Answer
+      - event: sbi.SBI_Request_Answer
         target: cleaning_up
         actions:
           - type: check
-            field: rest.status
+            field: sbi.status
             op: equals
             expected: 200
           - type: check
-            field: rest.body.token_type
+            field: sbi.body.token_type
             op: equals
             expected: Bearer
           - type: check
-            field: rest.body.access_token
+            field: sbi.body.access_token
             op: not_empty
           - type: check
-            field: rest.body.expires_in
+            field: sbi.body.expires_in
             op: not_empty
           - type: send
             message: DeregisterNF

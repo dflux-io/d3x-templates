@@ -7,10 +7,12 @@
 # under ten peers, <via>-0 to <via>-9 (the step param via), and a UE picks
 # them by the digits of its IMSI: the register goes to the peer of the last
 # digit, and each request of a cycle to the peer of another digit, so every
-# replica serves every kind of request and one NF is answered by more than
-# one replica. Run with -subscriber-seed (or a step's subscriber_seed) so the
-# IMSIs, and with them the instance ids and NF sets, are the same in every
-# run:
+# replica serves every kind of request and one NF is answered by more than one
+# replica. The token request is a form body (TS 29.510 §6.3.4.2.2), sent as an
+# SBI_Request. It goes to ten more peers, <via>-sbi-0 to <via>-sbi-9: the
+# same replicas by the same digits, on sbi transports. Run
+# with -subscriber-seed (or a step's subscriber_seed) so the IMSIs, and with
+# them the instance ids and NF sets, are the same in every run:
 #
 #   - the instance id is 5e000000-0000-4000-8000-<the IMSI's last 12 digits>,
 #     so a later step (soak_nrf_deregister) can delete it;
@@ -107,20 +109,19 @@ states:
         actions:
           - { type: check, field: rest.status, op: equals, expected: 200 }
           - type: send
-            message: Token
-            peer: "{{ue.Params.via}}-{{ue.Params.d1}}"
+            message: SBI_Request
+            peer: "{{ue.Params.via}}-sbi-{{ue.Params.d1}}"
             message_body: &tok |
-              {"method": "POST", "url": "/nnrf-oauth/v1/oauth2/token",
-               "query": {"grant_type": "client_credentials",
-                         "nfInstanceId": "5e000000-0000-4000-8000-{{ue.Params.m12}}",
-                         "nfType": "UDM", "targetNfType": "UDR", "scope": "nudr-dr"}}
+              {"method": "POST", "path": "/oauth2/token",
+               "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+               "raw_body": "grant_type=client_credentials&nfInstanceId=5e000000-0000-4000-8000-{{ue.Params.m12}}&nfType=UDM&targetNfType=UDR&scope=nudr-dr"}
   tok1:
     on_timeout: { duration: 10s, target: failed }
     transitions:
-      - event: rest.Token_Answer
+      - event: sbi.SBI_Request_Answer
         target: cycle2
         actions:
-          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
 
   cycle2:
     on_timeout:
@@ -150,16 +151,16 @@ states:
         actions:
           - { type: check, field: rest.status, op: equals, expected: 200 }
           - type: send
-            message: Token
-            peer: "{{ue.Params.via}}-{{ue.Params.d2}}"
+            message: SBI_Request
+            peer: "{{ue.Params.via}}-sbi-{{ue.Params.d2}}"
             message_body: *tok
   tok2:
     on_timeout: { duration: 10s, target: failed }
     transitions:
-      - event: rest.Token_Answer
+      - event: sbi.SBI_Request_Answer
         target: cycle3
         actions:
-          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
 
   cycle3:
     on_timeout:
@@ -189,16 +190,16 @@ states:
         actions:
           - { type: check, field: rest.status, op: equals, expected: 200 }
           - type: send
-            message: Token
-            peer: "{{ue.Params.via}}-{{ue.Params.d3}}"
+            message: SBI_Request
+            peer: "{{ue.Params.via}}-sbi-{{ue.Params.d3}}"
             message_body: *tok
   tok3:
     on_timeout: { duration: 10s, target: failed }
     transitions:
-      - event: rest.Token_Answer
+      - event: sbi.SBI_Request_Answer
         target: linger
         actions:
-          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
 
   # Stays while the NRF delivers the notification of the register.
   linger:

@@ -39,3 +39,11 @@ states:
         actions:
           - type: send
             message: PFCPVersionNotSupportedResponse
+
+# It has no final state to claim, so its final check is on the answer it is here for:
+# at least one went out. A floor, because it answers whoever asks, as often as asked.
+final_checks:
+  - name: a node request was answered with Version Not Supported
+    metric: msg_types.tx.pfcp.PFCPVersionNotSupportedResponse
+    op: greater_or_equal
+    value: 1

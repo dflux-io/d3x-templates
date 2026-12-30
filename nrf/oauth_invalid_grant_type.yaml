@@ -8,7 +8,7 @@
 # Catches a server that silently accepts any grant type and issues a
 # token, opening up password-grant attack vectors.
 #
-# Token parameters travel in the URL query: see comment in oauth_token.yaml.
+# The token request is a form body, sent to `peer: nrf`: see oauth_token.yaml.
 
 kind: flow
 name: nrf_oauth_invalid_grant_type
@@ -56,57 +56,47 @@ states:
             field: rest.body.nfInstanceId
             store: nfInstanceId
           - type: send
-            message: GetTokenPasswordGrant
-            peer: nrf-peer
+            message: SBI_Request
+            peer: nrf
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
-                "query": {
-                  "grant_type": "password",
-                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
-                  "nfType": "SMF",
-                  "scope": "nnrf-disc",
-                  "targetNfType": "NRF"
-                }
+                "path": "/oauth2/token",
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "raw_body": "grant_type=password&nfInstanceId={{ue.Params.nfInstanceId}}&nfType=SMF&scope=nnrf-disc&targetNfType=NRF"
               }
 
   probing_password_grant:
     transitions:
-      - event: rest.GetTokenPasswordGrant_Answer
+      - event: sbi.SBI_Request_Answer
         target: probing_empty_grant
         actions:
           - type: check
-            field: rest.status
+            field: sbi.status
             op: equals
             expected: 400
           - type: check
-            field: rest.body.error
+            field: sbi.body.error
             op: equals
             expected: unsupported_grant_type
           - type: send
-            message: GetTokenEmptyGrant
-            peer: nrf-peer
+            message: SBI_Request
+            peer: nrf
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
-                "query": {
-                  "grant_type": "",
-                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
-                  "nfType": "SMF",
-                  "scope": "nnrf-disc",
-                  "targetNfType": "NRF"
-                }
+                "path": "/oauth2/token",
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "raw_body": "grant_type=&nfInstanceId={{ue.Params.nfInstanceId}}&nfType=SMF&scope=nnrf-disc&targetNfType=NRF"
               }
 
   probing_empty_grant:
     transitions:
-      - event: rest.GetTokenEmptyGrant_Answer
+      - event: sbi.SBI_Request_Answer
         target: cleaning_up
         actions:
           - type: check
-            field: rest.status
+            field: sbi.status
             op: equals
             expected: 400
           # Empty grant_type is a missing required parameter, which per
@@ -114,7 +104,7 @@ states:
           # "unsupported grant" case where the param is present but the
           # named grant isn't allowed).
           - type: check
-            field: rest.body.error
+            field: sbi.body.error
             op: equals
             expected: invalid_request
           - type: send

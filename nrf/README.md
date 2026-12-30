@@ -14,6 +14,7 @@ Suites are organised **by Nnrf service** (matching TS 29.510):
 - **`nrf_disc`**: Nnrf_NFDiscovery filters + negatives (10 flows).
 - **`nrf_sub`**: NFM Subscriptions CRUD and subscription conditions (7 flows).
 - **`nrf_problem`**: RFC 7807 ProblemDetails shape (1 flow).
+- **`nrf_instance_steps`**: one NF instance over three steps that share its id (3 flows).
 
 **Run with their own setup (not `run-suite`; see "Flows that need their own setup" below):**
 
@@ -44,6 +45,7 @@ summarizes what's runnable.
 | `nrf_disc` | 10 | NFDiscovery filters + negatives (incl. routing-indicator, nsi-list, data-set, gpsi, target-nf-service-set-id, target-snpn, allowedNssais and allowedSnpns visibility) |
 | `nrf_sub` | 7 | NFM Subscriptions CRUD + negatives, and the NetworkSliceCond, UpfCond and plmnId conditions (receiver `nrf_sub_cond_notify_receiver` on `notify-listener`, :39999) |
 | `nrf_problem` | 1 | RFC 7807 ProblemDetails shape across negative paths |
+| `nrf_instance_steps` | 3 | register, heart-beat and deregister as three steps; `carry_params` hands the instance id on |
 
 **Classes with their own setup** (each needs the NRF configured or restarted in a specific way):
 
@@ -64,8 +66,9 @@ NRF's address in it. Its keys are in
 `nrf-peer`, `role: external` on a REST transport for the REST flows, and
 `nrf`, `role: nrf` on an SBI transport for the typed-SBI flows
 `nrf_nfm_register_then_deregister`, `nrf_nfm_register_201_location` and
-`nrf_disc_empty_result`, which send to `peer: nrf`. The TLS flows use the
-peers `nrf-tls`, `nrf-mtls` and `nrf-foreignca` (a TLS port such as
+`nrf_disc_empty_result`, and for the token requests of the OAuth2 flows, which
+are form bodies (TS 29.510 §6.3.4.2.2). These go to `peer: nrf`. The TLS
+flows use the peers `nrf-tls`, `nrf-mtls` and `nrf-foreignca` (a TLS port such as
 `:8443`), and the notification flow uses the `notify-listener`
 rest-listen binding on `:39999`. Those are not in the file: add them for these
 flows.
@@ -167,6 +170,25 @@ above), each gating pass/fail via `final_checks`
 (`flows_succeeded`/`flows_failed`/`checks_failed`). They run against an
 NRF with OAuth2 not required. `nrf_bstr` is mode-agnostic: the bootstrap
 body is identical whether or not the NRF requires OAuth2.
+
+### One instance over three steps, with or without an NRF
+
+`nrf_instance_steps` registers an NF in its first step and uses the same
+instance id in the next two: `carry_params: true` on a step hands its UE params
+to the step after it. Its flows are typed SBI, so its environment is
+`envs/nrf-sbi.yaml`:
+
+```bash
+rk run-suite -suite nrf_instance_steps -templates . -c envs/nrf-sbi.yaml -gen-subscriber
+```
+
+With no NRF at hand, start `nrf_nfm_instance_server` first. It is one run that
+answers all three steps, and it fails when they do not name the same instance:
+
+```bash
+rk run-flow -flow nrf_nfm_instance_server -templates . \
+    -c envs/nrf-sbi-server.yaml -gen-subscriber -timeout 60s &
+```
 
 ---
 
@@ -302,8 +324,7 @@ To drive the round-trip:
 The listener receives it, asserts the body (`event == NF_REGISTERED`,
 `nfInstanceUri` present), and replies `204`.
 
-Server-flow mechanics worth knowing (no other flow in this dir is a
-server): an inbound request raises the event **`rest.<METHOD>.<URL>`**
+Server-flow mechanics worth knowing for a REST server flow: an inbound request raises the event **`rest.<METHOD>.<URL>`**
 (here `rest.POST./notify`), the inbound body resolves via `rest.body.*`,
 and the flow replies by sending a message whose name ends in **`_Answer`**
 with `{"status": 204}`; Runik writes that back as the HTTP response to
@@ -392,4 +413,5 @@ hex dumps and per-FSM-transition logs in real time.
 | OAuth: 500 on the token request | NRF has no signing key configured | Configure an OAuth2 signing key on the NRF |
 | OAuth: 400 `invalid_client` | Token requested for an unregistered nfInstanceId | Register an NF first (the OAuth flows do this) |
 | `nrfInstanceId` missing in bootstrapping body | NRF has no instance id configured | Configure an NRF instance id |
-| `404 page not found` body in response when expecting JSON | Query params embedded in `url:` instead of `query:` | Move grant params to the `query:` field of `message_body` |
+| `send "SBI_Request" goes out on sbi but env declares no sbi transport` | The token requests go to `peer: nrf`, and the environment has only `nrf-peer` | Add the NF `nrf` on an sbi transport, as in `envs/nrf-rest.yaml` |
+| OAuth: 400 or 415 on every token request you wrote yourself | The parameters are in the URL or in a JSON body | Send them in `raw_body`, with the Content-Type `application/x-www-form-urlencoded`, as `oauth_token.yaml` does |

@@ -1,0 +1,232 @@
+# UPF AS THE DEVICE UNDER TEST: an IPv6 PDU session.
+#
+# Runik is the SMF on N4 and the gNB with its UE on N3.
+# 3GPP TS 29.244 §5.21 (UE IP address allocation, CHV6), TS 23.501 §5.8.2.2.3:
+# the UPF gives the session a /64 and advertises it in a Router Advertisement
+# inside the tunnel; the UE makes an address of the prefix and its interface
+# identifier. The uplink PDR gets the prefix in a modification, once the UPF has
+# chosen it: it is what the UE's packets may come from.
+#
+# WHAT IT CLAIMS: the UE gets a Router Advertisement with a /64, and an echo to
+# the data network, from an address of that prefix, is answered.
+#
+# ENV: envs/gnb-gtpu.yaml with gnb.uplane.target_addr6, an IPv6 host behind the
+# UPF that answers a ping and routes the UE prefixes back to it. The UPF needs an
+# IPv6 pool.
+
+kind: flow
+name: upf_dut_ipv6_echo
+description: UPF as the only real NF; an IPv6 session with a prefix from the UPF, a Router Advertisement, and an echo both ways
+category: functional
+type: client
+protocol: pfcp
+nfs: [smf, gnb]
+dut: upf
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_session
+        actions:
+          - type: extract
+            extracts:
+              - { value: "{{$n3_teid}}", store: gnb_teid }
+              - { value: "{{gnb.n3_addr}}", store: gnb_addr }
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1}
+                  },
+                  {
+                    "pdr_id": {"value": 2},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 2,
+                      "ue_ip_address": {"chv6": true}
+                    },
+                    "far_id": {"value": 2}
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2 }
+                  },
+                  {
+                    "far_id": {"value": 2},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 1,
+                      "outer_header_creation": {
+                        "description": 256,
+                        "teid": "{{$b64_u32 vars.gnb_teid}}",
+                        "ipv4_address": "{{$b64_ipv4 vars.gnb_addr}}"
+                      }
+                    }
+                  }
+                ]
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: wait_modify
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: pfcp.created_pdr[1].ue_ip_address.ipv6_address
+            op: not_empty
+          - type: extract
+            extracts:
+              - { field: "pfcp.created_pdr[0].local_f_teid.teid", store: upf_teid }
+              - { field: "pfcp.created_pdr[0].local_f_teid.ipv4_address", store: upf_addr }
+              - { field: "pfcp.created_pdr[1].ue_ip_address.ipv6_address", store: ue_ip6 }
+          - type: send
+            message: PFCPSessionModificationRequest
+            message_body: |
+              { "update_pdr": [ { "pdr_id": {"value": 1},
+                  "pdi": {
+                    "source_interface": 1,
+                    "local_f_teid": { "v4": true, "teid": "{{$b64_u32 vars.upf_teid}}",
+                                      "ipv4_address": "{{$b64_ipv4 vars.upf_addr}}" },
+                    "ue_ip_address": { "v6": true, "ip6pl": true, "ipv6_prefix_length": 64,
+                                       "ipv6_address": "{{$b64_ipv6 vars.ue_ip6}}" } } } ] }
+
+  wait_modify:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionModificationResponse
+        target: traffic
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: uplane_start
+            params:
+              remote_teid: "{{vars.upf_teid}}"
+              remote_addr: "{{vars.upf_addr}}"
+              local_teid: "{{vars.gnb_teid}}"
+              ipv6_iid: "0000000000000001"
+              protocol: icmp
+              pps: 20
+              duration: 3s
+
+  traffic:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: UplaneComplete
+        target: wait_delete
+        actions:
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: settle
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: ue.UplaneReport.ra_rx
+            op: greater_than
+            expected: 0
+          - type: check
+            field: ue.UplaneReport.ra_prefix_len
+            op: equals
+            expected: 64
+          - type: check
+            field: ue.UplaneReport.pkt_rx6
+            op: greater_than
+            expected: 0
+
+  # Every check sits at least one transition before the terminal: a UE whose
+  # check fails stops in the transition's TARGET state, so a check on the way
+  # into the terminal would leave a failed run counted as having ended there.
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionEstablishmentRequest sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionModificationRequest sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionModificationRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionDeletionRequest sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionEstablishmentResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionModificationResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionModificationResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: 1 PFCPSessionDeletionResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionDeletionResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: all 7 declared checks ran per UE
+    metric: checks_total
+    op: equals
+    value: 7
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -4,8 +4,9 @@
 # Instead of 5 sequential POSTs, a single `parallel_send` action fires 100
 # token requests with 20 in flight at once — a self-contained request storm
 # from ONE flow, no CLI -rate orchestration required. Each response status is
-# tallied into the run metrics (rx: {rest: {status_200: N, status_429: M}})
+# tallied into the run metrics (rx: {sbi: {status_200: N, status_429: M}})
 # and into ue.Params (burst_total / burst_2xx / burst_429 / burst_errors).
+# The request is a form body, sent to `peer: nrf` (see oauth_token.yaml).
 #
 # What this exercises:
 #   - issuer throughput / state-leak under a simultaneous burst
@@ -17,10 +18,14 @@
 # and the responses are tallied rather than demuxed back into the FSM — so the
 # whole storm is a single FSM step. The CLI -rate / -repetitions options
 # remain available for cross-flow volume on top of this.
+#
+# The verdict: every request is answered, no answer is a 5xx or a 4xx other than
+# 429, and at least one is a 200. How many are 429 is the target's own limit, so
+# the flow reports the split and does not judge it.
 
 kind: flow
 name: nrf_oauth_token_burst_parallel
-description: Register one consumer, then fire a 100-request concurrent token burst (20 in flight); tally the 200/429 split.
+description: Register one consumer, then fire a 100-request concurrent token burst (20 in flight); all are answered, none refused but by 429, and at least one with 200.
 type: client
 protocol: rest
 nf: external
@@ -54,7 +59,7 @@ states:
   registering:
     transitions:
       - event: rest.RegisterNF_Answer
-        target: done
+        target: checking_burst
         actions:
           - type: check
             field: rest.status
@@ -69,22 +74,68 @@ states:
           # across the burst. Response statuses are tallied into metrics +
           # ue.Params; no per-response FSM event is generated.
           - type: parallel_send
-            message: GetTokenBurst
-            peer: nrf-peer
+            message: SBI_Request
+            peer: nrf
             count: 100
             concurrency: 20
             message_body: |
               {
                 "method": "POST",
-                "url": "/nnrf-oauth/v1/oauth2/token",
-                "query": {
-                  "grant_type": "client_credentials",
-                  "nfInstanceId": "{{ue.Params.nfInstanceId}}",
-                  "nfType": "SMF",
-                  "scope": "nnrf-disc",
-                  "targetNfType": "NRF"
-                }
+                "path": "/oauth2/token",
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "raw_body": "grant_type=client_credentials&nfInstanceId={{ue.Params.nfInstanceId}}&nfType=SMF&scope=nnrf-disc&targetNfType=NRF"
               }
+
+  # The burst is complete when this state is entered, and its tally is in
+  # ue.Params. No event brings it, so the checks run on the state's timeout.
+  checking_burst:
+    on_timeout:
+      duration: 100ms
+      target: done
+      actions:
+        - type: check
+          field: ue.Params.burst_errors
+          op: equals
+          expected: 0
+        - type: check
+          field: ue.Params.burst_5xx
+          op: equals
+          expected: 0
+        # burst_4xx counts the 429s too: a larger number is another refusal.
+        - type: check
+          field: ue.Params.burst_4xx
+          op: equals
+          expected: "{{ue.Params.burst_429}}"
+        - type: check
+          field: ue.Params.burst_2xx
+          op: greater_or_equal
+          expected: 1
 
   done: {}
   failed: {}
+
+final_checks:
+  - name: every UE ended in done
+    metric: final_state_counts.done
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: all 100 token requests went out
+    metric: msg_types.tx.sbi.SBI_Request
+    op: equals
+    value: 100
+    value_metric: flows_started
+  - name: at least one 200 answer for each UE
+    metric: msg_types.rx.sbi.status_200
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: all 5 checks ran
+    metric: checks_total
+    op: equals
+    value: 5
+    value_metric: flows_started
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

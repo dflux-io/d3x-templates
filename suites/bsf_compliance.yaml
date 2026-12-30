@@ -3,7 +3,7 @@
 # pass.
 kind: suite
 name: bsf-compliance
-description: Nbsf_Management register/discover/deregister conformance for Runik as SBI consumer against the BSF.
+description: Nbsf_Management conformance for Runik as SBI consumer against the BSF - register, discover by every kind of UE address, update, deregister, and the refusals.
 steps:
   - name: binding_register_discover_deregister_ok
     flow: nbsf_binding_register_discover_deregister_ok
@@ -35,6 +35,97 @@ steps:
       at_least_one_final_state: completed
   - name: binding_patch_update_ok
     flow: nbsf_binding_patch_update_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_ipv6_prefix64_ok
+    flow: nbsf_binding_ipv6_prefix64_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_ipv6_prefix56_ok
+    flow: nbsf_binding_ipv6_prefix56_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_add_ipv6_prefixes_ok
+    flow: nbsf_binding_add_ipv6_prefixes_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_mac_addr_ok
+    flow: nbsf_binding_mac_addr_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_ip_domain_ok
+    flow: nbsf_binding_ip_domain_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_gpsi_ok
+    flow: nbsf_binding_gpsi_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_diameter_only_ok
+    flow: nbsf_binding_diameter_only_ok
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_duplicate_403
+    flow: nbsf_binding_duplicate_403
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_discover_no_ue_address_400
+    flow: nbsf_binding_discover_no_ue_address_400
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_create_no_pcf_address_400
+    flow: nbsf_binding_create_no_pcf_address_400
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_create_wrong_media_type_415
+    flow: nbsf_binding_create_wrong_media_type_415
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: binding_delete_unknown_404
+    flow: nbsf_binding_delete_unknown_404
+    repetitions: 1
+    timeout: 20s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: completed
+  - name: management_lifecycle
+    flow: nbsf_management_lifecycle
     repetitions: 1
     timeout: 20s
     stop_on_failure: false

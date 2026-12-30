@@ -1,0 +1,79 @@
+# A background data transfer policy the PCF does not have (TS 29.554 clause
+# 5.3.3.3): a read and an update are 404.
+kind: flow
+name: npcf_bdtpolicy_unknown_404
+description: "Read and update of a background data transfer policy that does not exist: 404 each (TS 29.554)"
+category: negative
+type: client
+protocol: sbi
+nf: pcf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_read
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: pcf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/npcf-bdtpolicycontrol/v1/bdtpolicies/no-such-policy"
+              }
+
+  wait_read:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_updated
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 404
+          - type: send
+            message: SBI_Request
+            peer: pcf
+            message_body: |
+              {
+                "method": "PATCH",
+                "path": "/npcf-bdtpolicycontrol/v1/bdtpolicies/no-such-policy",
+                "headers": {
+                  "Content-Type": "application/merge-patch+json"
+                },
+                "body": {
+                  "bdtPolData": {
+                    "selTransPolicyId": 1
+                  }
+                }
+              }
+
+  wait_updated:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 404
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

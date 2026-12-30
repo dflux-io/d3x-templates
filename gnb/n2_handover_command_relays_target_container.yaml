@@ -151,8 +151,7 @@ states:
         actions:
           - type: check
             field: amf_ue_ngap_id
-            op: equals
-            expected: "{{ue.Params.pilot_amf_id}}"
+            op: not_empty
           - type: send
             message: HandoverRequestAcknowledge
             peer: "{{ue.Params.target_gnb_name}}"

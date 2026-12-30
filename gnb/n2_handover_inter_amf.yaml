@@ -1,0 +1,316 @@
+# N2 handover of a connected UE between two gNBs that are on two AMFs.
+#
+# TS 23.502 §4.9.1.3: the source AMF finds the AMF that serves the target
+# tracking area, hands it the UE context with the source gNB's container, and
+# relays what the target answers. Seen from the two gNBs:
+#
+#   - the HANDOVER REQUEST comes from the target AMF, with an AMF-UE-NGAP-ID of
+#     its own (TS 38.413 §9.3.3.1), the source to target container untouched
+#     (§8.4.2.2) and the PDU session;
+#   - the HANDOVER COMMAND comes from the source AMF, with the container the
+#     target gNB answered (§8.4.1.2);
+#   - the PDCP counts of the UPLINK RAN STATUS TRANSFER reach the target gNB in
+#     a DOWNLINK RAN STATUS TRANSFER (§8.4.6, §8.4.7), without which an
+#     acknowledged-mode bearer loses or repeats packets;
+#   - after HANDOVER NOTIFY the source AMF releases the UE at the source gNB
+#     (TS 23.502 §4.9.1.3.3);
+#   - the PDU session lives on: its downlink arrives at the target gNB's tunnel,
+#     and the SMF's release of it comes through the target AMF.
+#
+# NEEDS TWO gNBs ON TWO AMFs, each AMF serving the tracking area of its own gNB
+# (envs/two-amfs-ngap.yaml), and a core that forwards user plane. On one AMF the
+# check that the GUAMI changed fails.
+#
+# A UE that arrives in another registration area then updates its registration on
+# the connection it has. Runik sends a mobility update in an INITIAL UE MESSAGE
+# only, so this flow ends before that.
+
+kind: flow
+name: n2_handover_inter_amf
+description: N2 handover to a gNB on another AMF; containers and PDCP counts relayed, traffic and session kept, source context released
+detail: |
+  Registration, one PDU session and a user-plane window through the source gNB.
+  Then an N2 handover to a gNB that is on another AMF, with this flow answering
+  as the target gNB. It checks that the source to target container and the
+  target to source container arrive unchanged, that the PDCP counts of the
+  UPLINK RAN STATUS TRANSFER arrive at the target gNB, that the source AMF
+  releases the UE at the source gNB after HANDOVER NOTIFY, that traffic returns
+  on the target gNB's tunnel, and that the session is released through the
+  target AMF (TS 23.502 §4.9.1.3, TS 38.413 §8.4).
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states:
+  - moved_to_other_amf
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          - type: send
+            message: InitialUEMessage
+            # Uplink NAS is pending after registration, so the FOR bit must say
+            # so (TS 24.501 §9.11.3.7): otherwise the AMF may release the N1
+            # connection as soon as registration completes.
+            params:
+              follow_on_request: true
+
+  wait_auth_request:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - type: check
+            field: amf_ue_ngap_id
+            op: not_empty
+          - type: extract
+            field: amf_ue_ngap_id
+            store: pilot_amf_id
+          - type: send
+            message: AuthResponse
+
+  wait_security_mode:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_context_setup
+        actions:
+          - type: check
+            field: ue.SecCtx
+            op: not_empty
+          - type: send
+            message: SecurityModeComplete
+
+  wait_context_setup:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_pdu_session_accept
+        actions:
+          - type: check
+            field: security_key
+            op: not_empty
+          - type: check
+            field: ue.AmfUeNgapId
+            op: not_empty
+          - { type: check, field: guami, op: ie_present }
+          - { type: extract, field: guami, store: source_guami }
+          - type: send
+            message: InitialContextSetupResponse
+          - type: send
+            message: RegistrationComplete
+          - type: send
+            message: PDUSessionEstablishmentRequest
+
+  wait_pdu_session_accept:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: uplane_before
+        actions:
+          - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
+          - { type: check, field: ue.UpfTeid, op: greater_than, expected: 0 }
+          - { type: check, field: ue.PduAddress, op: not_empty }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+          - type: uplane_start
+
+  # The baseline: the session carries traffic at the source gNB.
+  uplane_before:
+    on_timeout:
+      duration: 12s
+      target: failed
+    transitions:
+      - event: UplaneComplete
+        target: wait_handover_request
+        actions:
+          - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
+          - type: send
+            message: HandoverRequired
+
+  wait_handover_request:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: HandoverRequest
+        target: wait_handover_command
+        actions:
+          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.target_gnb_name}}" }
+          # Another AMF. Its id for the UE can be the same number by chance.
+          - { type: check, field: guami, op: ie_present }
+          - { type: check, field: guami, op: not_equals, expected: "{{ue.Params.source_guami}}" }
+          - { type: extract, field: amf_ue_ngap_id, store: target_amf_id }
+          # What HandoverRequired sent: the four octets 00 01 02 03.
+          - type: check
+            field: source_to_target_transparent_container.rrc_container.rrc_information
+            op: equals
+            expected: "AAECAw=="
+          - type: check
+            field: pdu_session_resource_setup_list_ho_req.pdu_session_resource_setup_item_ho_req.0.pdu_session_id
+            op: equals
+            expected: "{{ue.PduSessionId}}"
+          - type: send
+            message: HandoverRequestAcknowledge
+            peer: "{{ue.Params.target_gnb_name}}"
+      - event: HandoverPreparationFailure
+        target: failed
+
+  wait_handover_command:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: HandoverCommand
+        target: wait_ran_status
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: equals, expected: "{{ue.Params.pilot_amf_id}}" }
+          - type: check
+            field: target_to_source_transparent_container.rrc_container.rrc_information
+            op: equals
+            expected: "{{ue.Params.ho_t2s_container}}"
+          # Written before the swap, so it carries the ids of the source leg.
+          - type: send
+            message: UplinkRANStatusTransfer
+            peer: "{{ue.Params.ho_source_gnb}}"
+            params: { ul_hfn: 2, ul_pdcp_sn: 80, dl_hfn: 3, dl_pdcp_sn: 120 }
+          - type: ngap_handover_swap
+            params: { keep_source_binding: true }
+      - event: HandoverPreparationFailure
+        target: failed
+
+  wait_ran_status:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: DownlinkRANStatusTransfer
+        target: wait_source_release
+        actions:
+          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.target_gnb_name}}" }
+          - { type: check, field: amf_ue_ngap_id, op: equals, expected: "{{ue.Params.target_amf_id}}" }
+          - { type: check, field: ran_ue_ngap_id, op: equals, expected: "{{ue.Params.ho_target_ran_ue_id}}" }
+          # The container of the four counts above, octet for octet.
+          - { type: check, field: ran_status_transfer_encoded, op: equals, expected: "AACAUAACQHgAAw==" }
+          - type: send
+            message: HandoverNotify
+
+  wait_source_release:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: UEContextReleaseCommand
+        target: uplane_after
+        actions:
+          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.ho_source_gnb}}" }
+          - type: check
+            field: ue_context_release_command_ies.0.ue_ngap_ids.amf_ue_ngap_id
+            op: equals
+            expected: "{{ue.Params.pilot_amf_id}}"
+          - type: check
+            field: ue_context_release_command_ies.0.ue_ngap_ids.ran_ue_ngap_id
+            op: equals
+            expected: "{{ue.Params.ho_source_ran_ue_id}}"
+          - type: send
+            message: UEContextReleaseComplete
+            peer: "{{ue.Params.ho_source_gnb}}"
+            message_body: |
+              {
+                "ran_ue_ngap_id": "{{ue.Params.ho_source_ran_ue_id}}",
+                "amf_ue_ngap_id": "{{ue.Params.ho_source_amf_ue_id}}"
+              }
+          # HandoverRequestAcknowledge gave the target's RAN UE NGAP ID as its
+          # downlink TEID: answers count only when the UPF sends to that tunnel.
+          - type: uplane_start
+            params:
+              local_teid: "{{ue.Params.ho_target_ran_ue_id}}"
+
+  uplane_after:
+    on_timeout:
+      duration: 12s
+      target: failed
+    transitions:
+      - event: UplaneComplete
+        target: wait_session_release
+        actions:
+          - { type: check, field: ue.UplaneReport.pkt_rx, op: greater_than, expected: 0 }
+          - type: send
+            message: PDUSessionReleaseRequest
+
+  # The SMF answers the UE through the AMF it takes to be serving it.
+  wait_session_release:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand
+        target: moved_to_other_amf
+        actions:
+          - { type: check, field: ue.RxGnb, op: equals, expected: "{{ue.Params.target_gnb_name}}" }
+          - { type: check, field: amf_ue_ngap_id, op: equals, expected: "{{ue.Params.target_amf_id}}" }
+          - type: send
+            message: PDUSessionResourceReleaseResponse
+          - type: send
+            message: PDUSessionReleaseComplete
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# Sends are counted exactly; what the core sends has a floor, as it may repeat one.
+final_checks:
+  - name: the flow reached `moved_to_other_amf`
+    metric: final_state_counts.moved_to_other_amf
+    op: equals
+    value: 1
+  - name: one HANDOVER REQUIRED was sent
+    metric: msg_types.tx.ngap.NGAP_HANDOVER_REQUIRED
+    op: equals
+    value: 1
+  - name: one HANDOVER REQUEST ACKNOWLEDGE was sent
+    metric: msg_types.tx.ngap.NGAP_HANDOVER_ACKNOWLEDGE
+    op: equals
+    value: 1
+  - name: one HANDOVER NOTIFY was sent
+    metric: msg_types.tx.ngap.NGAP_HANDOVER_NOTIFY
+    op: equals
+    value: 1
+  - name: a HANDOVER REQUEST arrived
+    metric: rx_events.HandoverRequest
+    op: greater_or_equal
+    value: 1
+  - name: a HANDOVER COMMAND arrived
+    metric: rx_events.HandoverCommand
+    op: greater_or_equal
+    value: 1
+  - name: a DOWNLINK RAN STATUS TRANSFER arrived
+    metric: rx_events.DownlinkRANStatusTransfer
+    op: greater_or_equal
+    value: 1
+  - name: a UE CONTEXT RELEASE COMMAND arrived
+    metric: rx_events.UEContextReleaseCommand
+    op: greater_or_equal
+    value: 1
+  - name: all 26 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 26
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0

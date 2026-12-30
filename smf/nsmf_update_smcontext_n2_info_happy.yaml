@@ -6,12 +6,10 @@
 # information (e.g. PDU Session Resource Setup Response acknowledgement). A
 # spec-correct SMF replies 200 OK.
 #
-# RUNTIME RISK: both CreateSMContext (needs an embedded N1 SM NAS PDU /
-# multipart) and the N2-info update (needs a binary n2SmInfo part) cannot carry
-# their binary parts in single-part JSON, so an SMF may reject before a valid
-# smContextRef is ever produced. The flow is structurally valid and asserts the
-# spec 200 success. Multi-step extract->reuse pipeline is exercised
-# regardless.
+# The update is multipart/related: SmContextUpdateData with n2SmInfoType
+# PDU_RES_SETUP_RSP, and the PDU Session Resource Setup Response Transfer that its
+# n2SmInfo refers to (TS 38.413 clause 9.3.4.2): downlink tunnel 10.0.0.1, TEID 1, and
+# QoS flow 9.
 kind: flow
 name: smf_nsmf_update_smcontext_n2_info_happy
 description: AMF Create then Update (N2 info) SM context — expect 200 OK on modify
@@ -75,11 +73,8 @@ states:
               {
                 "method": "POST",
                 "path": "{{ue.Params.smCtxRef}}/modify",
-                "headers": {"Content-Type": "application/json"},
-                "body": {
-                  "n2SmInfoType": "PDU_RES_SETUP_RSP",
-                  "toBeSwitched": false
-                }
+                "headers": {"Content-Type": "multipart/related; boundary=boundary"},
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsibjJTbUluZm9UeXBlIjoiUERVX1JFU19TRVRVUF9SU1AiLCJuMlNtSW5mbyI6eyJjb250ZW50SWQiOiJuMlNtSW5mbyJ9fQ0KLS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi92bmQuM2dwcC5uZ2FwDQpDb250ZW50LUlkOiBuMlNtSW5mbw0KDQoAA+AKAAABAAAAAQAJDQotLWJvdW5kYXJ5LS0NCg=="
               }
 
   wait_update:

@@ -1,0 +1,31 @@
+# The Allowed NSSAI follows the slices of the UE's tracking area (TS 23.501
+# clause 5.15.4.1).
+#
+# The subscriber has S-NSSAIs 1-000001 and 1-000002, the AMF and the slice plan of
+# the network have both, and the core learns the slices of a tracking area from
+# its gNBs.
+#
+# registration_area_slice_plan is for a slice plan with 1-000002 only: run it on
+# its own, with `rk run-flow`.
+#
+# Run:
+#   ./bin/rk run-suite -suite gnb-area-slices \
+#       -templates <templates-dir> -c <config>.yaml -s <subscribers>.yaml -trace
+kind: suite
+name: gnb-area-slices
+description: The Allowed NSSAI has only the slices that the gNBs of the tracking area support.
+steps:
+  - name: registration_area_slice_subset
+    flow: registration_area_slice_subset
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: registered
+  - name: registration_area_slices_all
+    flow: registration_area_slices_all
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: registered

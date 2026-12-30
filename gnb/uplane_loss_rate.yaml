@@ -1,0 +1,204 @@
+# User-plane loss: more than 1% of the packets lost fails the run
+# (3GPP TS 23.502 §4.2.2.2.2 and §4.3.2.2.1 for the session, TS 29.281 §5.1 for the
+# G-PDUs).
+#
+# Registration and a PDU session, then 1000 pings through the N3 tunnel: 200 a second
+# for 5 seconds. A packet is lost when its answer did not come back within 500 ms of
+# the end of the window. So this is the loss of the whole way, through the UPF to the
+# target and back; one direction on its own needs a window with `udp_dn`.
+#
+# THE GATE is two checks on the UE's report of the window:
+#
+#   ue.UplaneReport.loss_rate  the loss in percent. Runik rounds it to a whole number,
+#                              so 1.4% reads as 1 and passes a check for 1;
+#   ue.UplaneReport.drop       the packets lost. Of 1000, 10 are exactly 1%, so this
+#                              one closes the gap.
+#
+# With another limit or another number of packets, change all of them: `pps`,
+# `duration`, the least number of packets sent, and the most that may be lost.
+#
+# The limit is not from a specification: 5QI 9 has a packet error rate of 10^-6
+# (TS 23.501 table 5.7.4-1), and 1% is what an acceptance test commonly allows.
+#
+# A window that sent nothing has no loss either, so pkt_tx is checked first. Every
+# check sits one transition before the terminal: a UE that failed one is not counted
+# as completed, and `checks_failed` fails the run.
+#
+# e2e_cycle_amf is a core for it, with a reflector as its UPF. It waits for the UE to
+# deregister, which this flow does not do: its timeout stops it and it reports a
+# failure, and the verdict of this side is the result.
+#
+#   rk run-flow -flow e2e_cycle_amf -templates . -c envs/amf-reflector-ngap.yaml \
+#       -s envs/subscribers.yaml -timeout 30s
+#   rk run-flow -flow uplane_loss_rate -templates . -c envs/gnb-ngap.yaml \
+#       -s envs/subscribers.yaml
+
+kind: flow
+name: uplane_loss_rate
+description: Registration and a PDU session, then 1000 pings through the tunnel; fails when more than 1% of the packets are lost
+detail: |
+  The UE registers and opens a PDU session. The gNB then sends 200 pings a second
+  for 5 seconds through the GTP-U tunnel and counts the answers.
+
+  The run fails when more than 10 of the 1000 packets, 1%, were lost on the way to
+  the target or back. It also fails when fewer than 950 packets were sent, because
+  then the figure says little.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+peer_flow: e2e_cycle_amf
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          - type: send
+            message: InitialUEMessage
+            # Uplink NAS is pending after registration, so the FOR bit must say so
+            # (TS 24.501 §9.11.3.7). Without it the AMF may release the N1 connection
+            # as soon as registration completes (§5.5.1.2.4).
+            params:
+              follow_on_request: true
+
+  wait_auth_request:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - type: check
+            field: amf_ue_ngap_id
+            op: not_empty
+          - type: extract
+            field: amf_ue_ngap_id
+            store: pilot_amf_id
+          - type: send
+            message: AuthResponse
+
+  wait_security_mode:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_context_setup
+        actions:
+          - type: check
+            field: ue.SecCtx
+            op: not_empty
+          - type: send
+            message: SecurityModeComplete
+
+  wait_context_setup:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_pdu_session_accept
+        actions:
+          - type: check
+            field: security_key
+            op: not_empty
+          - type: check
+            field: ue.AmfUeNgapId
+            op: not_empty
+          - type: send
+            message: InitialContextSetupResponse
+          - type: send
+            message: RegistrationComplete
+          - type: send
+            message: PDUSessionEstablishmentRequest
+
+  wait_pdu_session_accept:
+    on_timeout:
+      duration: 15s
+      target: failed
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: uplane_running
+        actions:
+          # `greater_than 0` and not `not_empty`, which passes on a zero.
+          - type: check
+            field: ue.PduSessionId
+            op: greater_than
+            expected: 0
+          - type: check
+            field: ue.UpfTeid
+            op: greater_than
+            expected: 0
+          - type: check
+            field: ue.PduAddress
+            op: not_empty
+          - type: send
+            message: PDUSessionResourceSetupResponse
+            message_body: |
+              {
+                "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}"
+              }
+          # 200 packets a second for 5 s are 1000 packets, so 10 of them are 1%.
+          - type: uplane_start
+            params:
+              protocol: icmp
+              pps: 200
+              duration: 5s
+
+  uplane_running:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: UplaneComplete
+        target: settle
+        actions:
+          - type: check
+            field: ue.UplaneReport.pkt_tx
+            op: greater_or_equal
+            expected: 950
+          - type: check
+            field: ue.UplaneReport.loss_rate
+            op: less_or_equal
+            expected: 1
+          - type: check
+            field: ue.UplaneReport.drop
+            op: less_or_equal
+            expected: 10
+
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# Per UE, so the same claim holds for one UE and for many.
+final_checks:
+  - name: every UE completed
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PDU SESSION RESOURCE SETUP REQUEST arrived for every UE
+    metric: rx_events.PDUSessionResourceSetupRequest
+    op: greater_or_equal
+    value_metric: flows_started
+  - name: all ten declared checks ran for every UE
+    metric: checks_total
+    op: equals
+    value: 10
+    value_metric: flows_started
+  - name: no check failed, so no UE lost more than 1% of its packets
+    metric: checks_failed
+    op: equals
+    value: 0

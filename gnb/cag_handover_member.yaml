@@ -1,0 +1,132 @@
+# Handover into a closed access group the subscriber is in.
+#
+# SETUP. The subscriber the core holds must be a member of CAG 0000000A in the
+# serving PLMN, and allowed there through CAG cells only: in the access and
+# mobility subscription data (TS 29.503), cagData.cagInfos has for that PLMN
+# allowedCagList ["0000000a"] and cagOnlyIndicator true. It must not be a member
+# of CAG 0000000B. Run via suites/gnb_cag.yaml.
+#
+# NEEDS TWO gNBs. The flow is the source and the target: declaring a
+# HandoverRequest transition brings it the request on the target association, and
+# it answers there with the CAGs of the target cell.
+
+kind: flow
+name: cag_handover_member
+description: "N2 handover into a CAG cell whose CAG the subscriber is in; expect HANDOVER COMMAND"
+detail: |
+  The UE registers through CAG 0000000A, sets up a PDU session and is handed over
+  into another cell of CAG 0000000A. The HANDOVER REQUEST gives the target gNB the
+  allowed CAGs, the HANDOVER REQUEST ACKNOWLEDGE names the CAG of the target cell
+  (TS 38.413 clause 9.2.3), and the source gNB gets the HANDOVER COMMAND.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states:
+  - handover_commanded
+  - handover_refused
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          # The UE says it supports CAG (5GMM capability), and the gNB names the
+          # CAGs of its cell (TS 38.413 clause 9.2.5.1).
+          - type: send
+            message: InitialUEMessage
+            params: { cag: true, follow_on_request: true }
+            message_body: |
+              { "npn_access_information": { "cell_cag_list": [10] } }
+
+  wait_auth_request:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_registration_answer
+        actions:
+          - { type: check, field: ue.SecCtx, op: not_empty }
+          - { type: send, message: SecurityModeComplete }
+
+  wait_registration_answer:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: wait_pdu_session
+        actions:
+          - { type: check, field: security_key, op: not_empty }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: RegistrationComplete }
+          - { type: send, message: PDUSessionEstablishmentRequest }
+
+  wait_pdu_session:
+    on_timeout: { duration: 15s, target: failed }
+    transitions:
+      - event: PDUSessionResourceSetupRequest
+        target: wait_handover_request
+        actions:
+          - { type: check, field: ue.PduSessionId, op: greater_than, expected: 0 }
+          - type: send
+            message: PDUSessionResourceSetupResponse
+            message_body: |
+              { "amf_ue_ngap_id": "{{ue.Params.pilot_amf_id}}" }
+          - { type: send, message: HandoverRequired }
+
+  # The target gNB.
+  wait_handover_request:
+    on_timeout: { duration: 15s, target: failed }
+    transitions:
+      - event: HandoverRequest
+        target: wait_handover_answer
+        actions:
+          # The same for the gNB, which decides on the UE's mobility with it
+          # (TS 38.413 clause 9.3.1.184).
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.length, op: equals, expected: 1 }
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.0.pni_npn_restricted, op: equals, expected: true }
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.0.allowed_cag_list.length, op: equals, expected: 1 }
+          - { type: check, field: mobility_restriction_list.npn_mobility_information.allowed_pni_npn_list.0.allowed_cag_list.0, op: equals, expected: 10 }
+          - type: send
+            message: HandoverRequestAcknowledge
+            peer: "{{ue.Params.target_gnb_name}}"
+            message_body: |
+              { "npn_access_information": { "cell_cag_list": [10] } }
+
+  # The source gNB again.
+  wait_handover_answer:
+    on_timeout: { duration: 15s, target: failed }
+    transitions:
+      - event: HandoverCommand
+        target: handover_commanded
+      - event: HandoverPreparationFailure
+        target: handover_refused
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `handover_commanded`
+    metric: final_state_counts.handover_commanded
+    op: equals
+    value: 1
+  - name: all 8 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 8
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0

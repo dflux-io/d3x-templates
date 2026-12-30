@@ -1,0 +1,89 @@
+# Nsmf_PDUSession_CreateSMContext with the UE's N1 message
+# (3GPP TS 29.502 clauses 5.2.2.2.1 and 6.1.2.4; TS 24.501 clause 8.3.1).
+#
+# Runik is the AMF. The body is multipart/related: SmContextCreateData, and the UE's
+# PDU SESSION ESTABLISHMENT REQUEST (2e 18 01 c1 ff ff 91: PDU session 24, PTI 1,
+# full data rate, IPv4) that its n1SmMsg refers to. The SMF creates the SM context, and
+# the flow releases it.
+kind: flow
+name: smf_nsmf_create_smcontext_n1
+description: "CreateSMContext as multipart/related with a PDU Session Establishment Request, then release (TS 29.502)"
+category: functional
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [released, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_create
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-pdusession/v1/sm-contexts",
+                "headers": {
+                  "Content-Type": "multipart/related; boundary=boundary"
+                },
+                "body_base64": "LS1ib3VuZGFyeQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsic3VwaSI6Imltc2ktMDAxMDEwMDAwMDAwMDAxIiwicGR1U2Vzc2lvbklkIjoyNCwiZG5uIjoiaW50ZXJuZXQiLCJzTnNzYWkiOnsic3N0IjoxLCJzZCI6IjAwMDAwMSJ9LCJzZXJ2aW5nTmZJZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsImd1YW1pIjp7InBsbW5JZCI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhbWZJZCI6IjAyMDA0MCJ9LCJzZXJ2aW5nTmV0d29yayI6eyJtY2MiOiIwMDEiLCJtbmMiOiIwMSJ9LCJhblR5cGUiOiIzR1BQX0FDQ0VTUyIsInJhdFR5cGUiOiJOUiIsInJlcXVlc3RUeXBlIjoiSU5JVElBTF9SRVFVRVNUIiwic21Db250ZXh0U3RhdHVzVXJpIjoiaHR0cDovLzEyNy4wLjAuMTo3Nzc3L25hbWYtY2FsbGJhY2svdjEvc21Db250ZXh0U3RhdHVzLzEiLCJuMVNtTXNnIjp7ImNvbnRlbnRJZCI6Im4xU21Nc2cifX0NCi0tYm91bmRhcnkNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vdm5kLjNncHAuNWduYXMNCkNvbnRlbnQtSWQ6IG4xU21Nc2cNCg0KLhgBwf//kQ0KLS1ib3VuZGFyeS0tDQo="
+              }
+
+  wait_create:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_release
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: extract, field: sbi.headers.Location, store: smCtxRef }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.smCtxRef}}/release",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "cause": "REL_DUE_TO_UE_REQUEST"
+                }
+              }
+
+  wait_release:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: in, expected: [200, 204] }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: released }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `released`
+    metric: final_state_counts.released
+    op: equals
+    value: 1
+  - name: all 3 checks ran
+    metric: checks_total
+    op: equals
+    value: 3
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

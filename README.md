@@ -67,17 +67,18 @@ rk describe -flow registration -templates ./d3x-templates      # one flow
 | `nrf/` | Nnrf NFManagement, Discovery, AccessToken, Bootstrapping, subscriptions |
 | `ausf/` | Nausf UE authentication, SoR/UPU protection |
 | `udm/` | Nudm SDM / UECM / UEAU |
-| `smf/` | Nsmf PDU session; N4/PFCP with Runik as the SMF — association, session lifecycle, the SMF's answers to a UPF's reports, and the UPF-under-test flow (SMF on N4 + gNB on N3) |
+| `smf/` | Nsmf PDU session; N4/PFCP with Runik as the SMF — association, session lifecycle, the SMF's answers to a UPF's reports, and the UPF-under-test flows (SMF on N4 + gNB on N3) |
 | `upf/` | N4/PFCP with Runik as the UPF — responders, UPF-initiated association, node and session reports |
-| `pcf/` | Npcf SM/UE/AM policy, policy authorization |
+| `pcf/` | Npcf SM/UE/AM policy, policy authorization, event exposure, background data transfer |
 | `nssf/` | Nnssf NS Selection / NSSAI availability |
 | `bsf/` | Nbsf management |
+| `chf/` | Nchf converged charging: sessions, quota and final units, notifications |
 | `nudr/` | Nudr influence / provisioning |
-| `namf/` | Namf communication (N1N2 transfer, status subscribe) |
+| `namf/` | Namf communication (N1N2 transfer, status subscribe, EnableUEReachability) |
 | `sbi/` | Generic SBI client/server and load |
 | `pfcp/` | PFCP client/server setup and fuzz |
 | `diameter/` | S6a / Gx / Rx |
-| `rest/` | SCP-admin REST; scrapes of a UPF's Prometheus endpoint (`upf_metrics_*`) |
+| `rest/` | SCP-admin REST; a subscriber provisioning API; scrapes of a UPF's Prometheus endpoint (`upf_metrics_*`) |
 | `scp/` | SCP policy (Diameter lifecycle) |
 | `multinf/` | Multi-protocol (NGAP + Diameter on one UE) |
 | `ims/` | SIP: IMS registration with IMS AKA and digest, Runik as the UE or the S-CSCF; P-CSCF REGISTER fuzzing |

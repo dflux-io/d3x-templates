@@ -1,0 +1,37 @@
+# UPF as the device under test: usage reports, the data network's own count, and
+# downlink for an idle UE.
+#
+# Runik is the SMF, the gNB and the data network (`rk server dn`), around a UPF
+# that forwards. smf/dut_usage_report.yaml and smf/dut_idle_buffering.yaml say
+# what is claimed; the first also what the env needs, and how to see NAT44 from
+# the data network.
+#
+# Run:
+#   rk server dn -listen <N6 address> -allow <UE pool, or the NAT44 address>
+#   rk run-suite -suite upf_dut_usage -templates . -c <config>.yaml -gen-subscriber
+
+kind: suite
+name: upf_dut_usage
+description: UPF as the only real NF; usage reports at a volume threshold and at deletion, traffic counted on N6, and buffering for an idle UE.
+steps:
+  - name: association_setup
+    flow: smf_pfcp_association_setup
+    repetitions: 1
+    timeout: 10s
+    stop_on_failure: true
+
+  - name: usage_report
+    flow: upf_dut_usage_report
+    repetitions: 1
+    timeout: 40s
+
+  - name: idle_buffering
+    flow: upf_dut_idle_buffering
+    repetitions: 1
+    timeout: 40s
+
+  - name: association_release
+    flow: smf_pfcp_association_release_only
+    repetitions: 1
+    timeout: 10s
+    always_run: true

@@ -1,0 +1,37 @@
+# Npcf_EventExposure of a PCF (TS 29.523) with rk as the subscriber: a subscription
+# from its creation to its removal, the report of a PLMN change, and what the PCF
+# refuses.
+#
+# What it needs:
+# - a PCF at the peer pcf, with the subscriber
+#   imsi-001010000000003;
+# - a REST listener in the environment, an NF of the role external at
+#   127.0.0.1:39998: envs/pcf-sbi.yaml has it. The PCF must be able to reach it.
+#
+# Every step must pass.
+kind: suite
+name: pcf-eventexposure
+description: "Npcf_EventExposure subscriptions, the report of a PLMN change, and refusals (TS 29.523)."
+steps:
+  - name: eventexposure_lifecycle
+    flow: npcf_eventexposure_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: eventexposure_plmn_change
+    flow: npcf_eventexposure_plmn_change_trigger
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    background_flows:
+      - npcf_eventexposure_plmn_change_receiver
+  - name: eventexposure_invalid_400
+    flow: npcf_eventexposure_invalid_400
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: eventexposure_unknown_404
+    flow: npcf_eventexposure_unknown_404
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false

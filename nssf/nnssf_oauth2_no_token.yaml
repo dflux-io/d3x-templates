@@ -1,0 +1,102 @@
+# OAuth2 on the NSSF: a request without an access token is refused with 401 on
+# both services (TS 33.501 clause 13.4.1). Needs an NSSF that requires tokens.
+kind: flow
+name: nnssf_oauth2_no_token
+description: "GET network-slice-information and PUT nssai-availability without a token -> 401 (TS 33.501 clause 13.4.1)"
+category: negative
+type: client
+protocol: sbi
+nf: nssf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_select
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nnssf-nsselection/v2/network-slice-information",
+                "query": {
+                  "nf-type": "AMF",
+                  "slice-info-request-for-registration": "{\"requestedNssai\":[{\"sst\":1,\"sd\":\"000001\"}],\"subscribedNssai\":[{\"subscribedSnssai\":{\"sst\":1,\"sd\":\"000001\"}}]}"
+                }
+              }
+
+  wait_select:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_put
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 401
+          - type: check
+            field: sbi.headers.Content-Type
+            op: contains
+            expected: "application/problem+json"
+          - type: send
+            message: SBI_Request
+            peer: nssf
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "/nnssf-nssaiavailability/v1/nssai-availability/7b1d4e2a-0c3f-4a5b-8d6e-1f2a3b4c5d01",
+                "body": {
+                  "supportedNssaiAvailabilityData": [
+                    {
+                      "tai": {
+                        "plmnId": {
+                          "mcc": "001",
+                          "mnc": "01"
+                        },
+                        "tac": "000070"
+                      },
+                      "supportedSnssaiList": [
+                        {
+                          "sst": 1,
+                          "sd": "000001"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+
+  wait_put:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 401
+          - type: check
+            field: sbi.headers.Content-Type
+            op: contains
+            expected: "application/problem+json"
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 4

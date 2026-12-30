@@ -1,0 +1,166 @@
+# Gx session that checks the policy: Runik is the PGW, the PCEF
+# (3GPP TS 29.212 §4.5.1, §4.5.2, §4.5.7, §5.6.2, §5.6.3).
+#
+# The PGW opens a session with a CCR-Initial, reads the policy in the answer, and
+# closes the session with a CCR-Termination. In the first CCA it checks
+#
+#   Result-Code             2001
+#   Default-EPS-Bearer-QoS  QCI 9 and ARP priority level 8 (§5.3.48)
+#   QoS-Information         APN-AMBR 50 Mbit/s up and 100 Mbit/s down, in bit/s
+#                           (§5.3.39, §5.3.40)
+#   Charging-Rule-Install   a Charging-Rule-Definition named internet-default with
+#                           QCI 9 and ARP 8 (§5.3.4)
+#
+# These are the values of diameter_gx_pcrf_policy_responder. For your own PCRF,
+# change them to what it provisions for the subscriber. A PCRF that activates a rule
+# which is predefined at the PGW sends no definition: check
+# Charging-Rule-Install.Charging-Rule-Name then. Of several AVPs of one name a check
+# reads the first, so with several rules it reads the first Charging-Rule-Install.
+#
+# The CCR-Initial asks for the subscribed QoS and names the APN, the UE address and
+# the serving gateway (§4.5.1). Every UE of a run sends the same UE address.
+#
+# When the policy is wrong the session is not closed: the UE stops at the check that
+# failed. Each check sits one transition before the terminal, so a UE that failed one
+# is not counted as completed.
+
+kind: flow
+name: diameter_gx_pgw_policy_session
+description: PGW opens a Gx session, checks the QCI, ARP, APN-AMBR and charging rule in the answer, then terminates
+category: functional
+type: client
+protocol: diameter
+nf: pgw
+peer_flow: diameter_gx_pcrf_policy_responder
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_cca_initial
+        actions:
+          # Framed-IP-Address is an octet string: 0a2d0002 is 10.45.0.2.
+          - type: send
+            message: CCRInit
+            message_body: |
+              {
+                "Called-Station-Id": "internet",
+                "Framed-IP-Address": {"hex": "0a2d0002"},
+                "AN-GW-Address": "192.0.2.20",
+                "Default-EPS-Bearer-QoS": {
+                  "QoS-Class-Identifier": 9,
+                  "Allocation-Retention-Priority": {
+                    "Priority-Level": 8,
+                    "Pre-emption-Capability": 1,
+                    "Pre-emption-Vulnerability": 0
+                  }
+                },
+                "QoS-Information": {
+                  "APN-Aggregate-Max-Bitrate-UL": 50000000,
+                  "APN-Aggregate-Max-Bitrate-DL": 100000000
+                }
+              }
+
+  wait_cca_initial:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: CCA
+        target: wait_cca_terminate
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+          - type: check
+            field: CC-Request-Type
+            op: equals
+            expected: 1
+          - type: check
+            field: Default-EPS-Bearer-QoS.QoS-Class-Identifier
+            op: equals
+            expected: 9
+          - type: check
+            field: Default-EPS-Bearer-QoS.Allocation-Retention-Priority.Priority-Level
+            op: equals
+            expected: 8
+          - type: check
+            field: QoS-Information.APN-Aggregate-Max-Bitrate-UL
+            op: equals
+            expected: 50000000
+          - type: check
+            field: QoS-Information.APN-Aggregate-Max-Bitrate-DL
+            op: equals
+            expected: 100000000
+          # The name is an octet string, and a check compares its octets: this is
+          # "internet-default" in hex.
+          - type: check
+            field: Charging-Rule-Install.Charging-Rule-Definition.Charging-Rule-Name
+            op: equals
+            expected: '{{$hex "696e7465726e65742d64656661756c74"}}'
+          - type: check
+            field: Charging-Rule-Install.Charging-Rule-Definition.QoS-Information.QoS-Class-Identifier
+            op: equals
+            expected: 9
+          - type: check
+            field: Charging-Rule-Install.Charging-Rule-Definition.QoS-Information.Allocation-Retention-Priority.Priority-Level
+            op: equals
+            expected: 8
+          - type: send
+            message: CCRTerminate
+            message_body: |
+              { "Termination-Cause": 1 }
+
+  wait_cca_terminate:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: CCA
+        target: settle
+        actions:
+          - type: check
+            field: Result-Code
+            op: equals
+            expected: 2001
+          - type: check
+            field: CC-Request-Type
+            op: equals
+            expected: 3
+          - type: check
+            field: CC-Request-Number
+            op: equals
+            expected: 1
+
+  settle:
+    on_timeout:
+      duration: 10ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+# Per UE, so the same claim holds for one session and for many.
+final_checks:
+  - name: every UE completed its session
+    metric: final_state_counts.completed
+    op: equals
+    value_metric: flows_started
+  - name: two CCRs went out per session (INITIAL, TERMINATION)
+    metric: msg_types.tx.diameter.CCR
+    op: equals
+    value: 2
+    value_metric: flows_started
+  - name: twelve checks ran per session
+    metric: checks_total
+    op: equals
+    value: 12
+    value_metric: flows_started
+  - name: every CCA was accepted, and the first carried the QoS, the APN-AMBR and the rule
+    metric: checks_failed
+    op: equals
+    value: 0

@@ -1,0 +1,107 @@
+# Provision a subscriber through an HTTP API: create it, read it back, delete it.
+#
+# The API is an example, as every core has its own. Change the URLs, the bodies and
+# the status codes to those of yours. REST messages have the names the flow gives
+# them: `CreateSubscriber` is answered by `rest.CreateSubscriber_Answer`.
+#
+# The bearer token is not in the flow. The environment names the variable that
+# holds it, and rk adds the header to every request:
+#
+#   export API_TOKEN=example-token
+#   rk run-flow -flow rest_subscriber_provisioning -templates . \
+#       -c envs/external-rest-http1.yaml -gen-subscriber
+#
+# That environment is for an API that speaks HTTP/1.1 only. For HTTP/2, add its
+# `auth:` line to envs/external-rest.yaml.
+#
+# rest_subscriber_provisioning_server is the other side, on
+# envs/external-rest-server.yaml.
+
+kind: flow
+name: rest_subscriber_provisioning
+description: Creates a subscriber at an HTTP API with a bearer token, reads it back and deletes it
+category: functional
+type: client
+protocol: rest
+nf: external
+peer_flow: rest_subscriber_provisioning_server
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: creating
+        actions:
+          - type: send
+            message: CreateSubscriber
+            peer: api
+            message_body: |
+              {
+                "method": "POST",
+                "url": "/api/v1/subscribers",
+                "headers": { "Content-Type": "application/json" },
+                "body": {
+                  "imsi": "{{ue.Imsi}}",
+                  "dnn": "internet",
+                  "ambr": { "uplink": "1 Gbps", "downlink": "2 Gbps" }
+                }
+              }
+
+  creating:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: rest.CreateSubscriber_Answer
+        target: reading
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 201 }
+          # The API chooses the id. The next two requests use it.
+          - { type: extract, field: rest.body.id, store: subscriber_id }
+          - type: send
+            message: GetSubscriber
+            message_body: |
+              { "method": "GET", "url": "/api/v1/subscribers/{{vars.subscriber_id}}" }
+
+  reading:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: rest.GetSubscriber_Answer
+        target: deleting
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 200 }
+          - { type: check, field: rest.body.imsi, op: equals, expected: "{{ue.Imsi}}" }
+          - { type: check, field: rest.body.ambr.downlink, op: equals, expected: 2 Gbps }
+          - type: send
+            message: DeleteSubscriber
+            message_body: |
+              { "method": "DELETE", "url": "/api/v1/subscribers/{{vars.subscriber_id}}" }
+
+  deleting:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: rest.DeleteSubscriber_Answer
+        target: completed
+        actions:
+          - { type: check, field: rest.status, op: equals, expected: 204 }
+
+# A refused connection, and an API that speaks another HTTP version, arrive here.
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE completed
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: all 5 checks ran for each UE
+    metric: checks_total
+    op: equals
+    value: 5
+    value_metric: flows_started
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

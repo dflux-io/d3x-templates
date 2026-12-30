@@ -1,0 +1,43 @@
+# N2 handover between two AMFs (TS 23.502 §4.9.1.3).
+#
+# A UE starts on one of the two gNBs at random, so the steps hand over in both
+# directions.
+#
+# Needs two gNBs on two AMFs, each serving the tracking area of its own gNB, and a
+# UPF that forwards to a host that answers a ping (gnb.uplane.target_addr).
+#
+# Run:
+#   ./bin/rk run-suite -suite gnb-inter-amf \
+#       -templates <templates-dir> -c <config with two gNBs on two AMFs>.yaml -s <subscribers>.yaml -trace
+kind: suite
+name: gnb-inter-amf
+description: N2 handover between two AMFs, with the user plane before and after.
+steps:
+  - name: n2_handover_inter_amf_1
+    flow: n2_handover_inter_amf
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: moved_to_other_amf
+  - name: n2_handover_inter_amf_2
+    flow: n2_handover_inter_amf
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: moved_to_other_amf
+  - name: n2_handover_inter_amf_3
+    flow: n2_handover_inter_amf
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: moved_to_other_amf
+  - name: n2_handover_inter_amf_4
+    flow: n2_handover_inter_amf
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: moved_to_other_amf

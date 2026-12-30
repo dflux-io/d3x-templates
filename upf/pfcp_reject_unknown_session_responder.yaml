@@ -39,7 +39,7 @@ states:
           - type: send
             message: PFCPAssociationSetupResponse
             message_body: |
-              { "up_function_features": {"flags": 285278208} }
+              { "up_function_features": {"flags": 273} }
       - event: pfcp.PFCPSessionModificationRequest
         target: serving
         actions:
@@ -54,3 +54,12 @@ states:
             message: PFCPSessionDeletionResponse
             message_body: |
               { "cause": {"value": 65} }
+
+# It has no final state to claim, so its final check is on the answer it is here for:
+# at least one went out. A floor, because it answers whoever asks, as often as asked.
+final_checks:
+  - name: a Session Modification or Deletion was refused
+    metric: msg_types.tx.pfcp.PFCPSessionModificationResponse
+    or_metric: msg_types.tx.pfcp.PFCPSessionDeletionResponse
+    op: greater_or_equal
+    value: 1

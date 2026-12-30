@@ -1,0 +1,107 @@
+# Registration where the slice plan of the network leaves the UE's tracking area
+# one of the two slices that the gNB supports.
+#
+# SETUP. The subscriber has S-NSSAIs 1-000001 and 1-000002 and the AMF serves
+# both. The slice plan has 1-000002 and not 1-000001: it may be changed to that
+# while the core runs, and the NSSF may be stopped after it told the AMF.
+
+kind: flow
+name: registration_area_slice_plan
+description: "Registration asking for two slices that the gNB supports where the slice plan has one; check that the Allowed NSSAI is that one"
+detail: |
+  The UE asks for S-NSSAIs 1-000001 and 1-000002 and subscribes to both, and the
+  gNB supports both. The slice plan of the network has 1-000002 only, so the
+  Allowed NSSAI of the REGISTRATION ACCEPT must be that one slice (TS 23.501
+  §5.15.4.1). That holds too while the NSSF does not answer, for an AMF that the
+  NSSF has told (TS 29.531 §5.3.2.5).
+  The gNB tells the core the slices of its tracking area in a RAN CONFIGURATION
+  UPDATE, and the UE registers three seconds later: the core has learned them by
+  then.
+category: functional
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states:
+  - registered
+  - refused
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_config_ack
+        actions:
+          # What the gNB supports in its tracking area (TS 38.413 §9.2.6.4).
+          - type: send
+            message: RANConfigurationUpdateAdvertisedTAs
+            params: { tacs: "1", slice_ssts: "1,1", slice_sds: "1,2" }
+
+  wait_config_ack:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: RANConfigurationUpdateAcknowledge
+        target: wait_core_ready
+      - event: RANConfigurationUpdateFailure
+        target: failed
+
+  wait_core_ready:
+    on_timeout:
+      duration: 3s
+      target: wait_auth_request
+      actions:
+        - type: send
+          message: InitialUEMessage
+          params: { requested_nssai: "1-000001,1-000002" }
+
+  wait_auth_request:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_registration_answer
+        actions:
+          - { type: check, field: ue.SecCtx, op: not_empty }
+          - { type: send, message: SecurityModeComplete }
+
+  wait_registration_answer:
+    on_timeout: { duration: 20s, target: failed }
+    transitions:
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: registered
+        actions:
+          - { type: check, field: nas.allowed_nssai.snssai_list, op: length, expected: 1 }
+          - { type: check, field: nas.allowed_nssai.snssai_list.0.sst, op: equals, expected: 1 }
+          - { type: check, field: nas.allowed_nssai.snssai_list.0.sd, op: equals, expected: 2 }
+          - { type: send, message: InitialContextSetupResponse }
+          - { type: send, message: RegistrationComplete }
+
+      - event: NASDownlinkTransport.RegistrationReject
+        target: refused
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `registered`
+    metric: final_state_counts.registered
+    op: equals
+    value: 1
+  - name: all 5 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 5
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0

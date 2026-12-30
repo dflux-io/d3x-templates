@@ -1,0 +1,296 @@
+# UPF AS THE DEVICE UNDER TEST: what it measures and reports, and what reaches
+# the data network.
+#
+# Runik is the SMF on N4 and the gNB on N3, as in upf_dut_session_and_traffic.
+# The data network is `rk server dn` behind the UPF's N6.
+# 3GPP TS 29.244 §5.2.2 (usage reporting), §7.5.8 (Session Report Request),
+# §7.5.7.2 (Usage Report in the Deletion Response), §8.2.41 (trigger).
+#
+# WHAT IT CLAIMS
+# --------------
+#   * A URR on both PDRs with a volume threshold of 20,000 bytes makes the UPF
+#     send a Session Report Request while traffic flows: a Usage Report of URR 1
+#     with the trigger VOLTH and at least the threshold as its total.
+#   * The Session Deletion Response carries the last Usage Report, with the
+#     trigger TERMR.
+#   * The data network counted the uplink packets, and the gNB the downlink ones
+#     the data network sent. `rk server dn` says what it received in its final
+#     report, so the uplink is seen from N6 and not from the UPF.
+#
+# NAT44, SEEN FROM THE DATA NETWORK. The flow does not know whether the UPF
+# translates addresses. Give the server the UPF's NAT44 address as its only
+# allowed prefix (`rk server dn -allow <nat address>/32`): it then answers no
+# packet that still has a UE address, and the flow fails on dn_report_final.
+#
+# ENV: envs/gnb-gtpu.yaml, with `protocol: 2` (UDP) in gnb.uplane and
+# target_addr the address of `rk server dn` (its default port).
+#
+# RUN, on a UPF that forwards:
+#   rk server dn -listen <N6 address> -allow <UE pool, or the NAT44 address>
+#   rk run-suite -suite upf_dut_usage -templates . -c <config>.yaml -gen-subscriber
+#
+# Sends no Association Setup: an association is per SMF node, and the suite sets
+# up the only one.
+#
+# NOT COVERED: the bytes of the payload. The server counts packets and their
+# sequence numbers, and does not compare contents.
+
+kind: flow
+name: upf_dut_usage_report
+description: UPF as the only real NF; it reports a session's volume at the threshold and at deletion, for traffic that a data-network server counted
+category: functional
+type: client
+protocol: pfcp
+nfs: [smf, gnb]
+dut: upf
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_session
+        actions:
+          - type: extract
+            extracts:
+              - { value: "{{$n3_teid}}", store: gnb_teid }
+              - { value: "{{gnb.n3_addr}}", store: gnb_addr }
+          - type: send
+            message: PFCPSessionEstablishmentRequest
+            message_body: |
+              {
+                "create_pdr": [
+                  {
+                    "pdr_id": {"value": 1},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 1,
+                      "local_f_teid": {"ch": true, "v4": true}
+                    },
+                    "outer_header_removal": {"description": 0},
+                    "far_id": {"value": 1},
+                    "urr_id": [ {"value": 1} ]
+                  },
+                  {
+                    "pdr_id": {"value": 2},
+                    "precedence": {"value": 255},
+                    "pdi": {
+                      "source_interface": 2,
+                      "ue_ip_address": {"chv4": true}
+                    },
+                    "far_id": {"value": 2},
+                    "urr_id": [ {"value": 1} ]
+                  }
+                ],
+                "create_far": [
+                  {
+                    "far_id": {"value": 1},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": { "destination_interface": 2 }
+                  },
+                  {
+                    "far_id": {"value": 2},
+                    "apply_action": {"flags": 2},
+                    "forwarding_parameters": {
+                      "destination_interface": 1,
+                      "outer_header_creation": {
+                        "description": 256,
+                        "teid": "{{$b64_u32 vars.gnb_teid}}",
+                        "ipv4_address": "{{$b64_ipv4 vars.gnb_addr}}"
+                      }
+                    }
+                  }
+                ],
+                "create_urr": [
+                  {
+                    "urr_id": {"value": 1},
+                    "measurement_method": {"flags": 2},
+                    "reporting_triggers": {"flags": 2},
+                    "volume_threshold": {"tovol": true, "total_volume": 20000}
+                  }
+                ]
+              }
+
+  wait_session:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentResponse
+        target: traffic
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: pfcp.created_pdr[0].local_f_teid.teid
+            op: greater_than
+            expected: 0
+          - type: check
+            field: pfcp.created_pdr[1].ue_ip_address.ipv4_address
+            op: not_empty
+          - type: extract
+            extracts:
+              - { field: "pfcp.created_pdr[0].local_f_teid.teid", store: upf_teid }
+              - { field: "pfcp.created_pdr[0].local_f_teid.ipv4_address", store: upf_addr }
+              - { field: "pfcp.created_pdr[1].ue_ip_address.ipv4_address", store: ue_ip }
+          - type: uplane_start
+            params:
+              remote_teid: "{{vars.upf_teid}}"
+              remote_addr: "{{vars.upf_addr}}"
+              local_teid: "{{vars.gnb_teid}}"
+              ue_ip: "{{vars.ue_ip}}"
+              protocol: udp
+              udp_dn: bidir
+              pps: 50
+              payload_size: 400
+              duration: 3s
+
+  # About 40 packets make the threshold. A window that ends with no report at
+  # all is not `completed`.
+  traffic:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionReportRequest
+        target: reported
+        actions:
+          - type: check
+            field: pfcp.report_type.flags
+            op: equals
+            expected: 2                  # USAR
+          - type: check
+            field: pfcp.usage_report[0].urr_id.value
+            op: equals
+            expected: 1
+          - type: check
+            field: pfcp.usage_report[0].usage_report_trigger.flags
+            op: equals
+            expected: 2                  # VOLTH
+          - type: check
+            field: pfcp.usage_report[0].volume_measurement.total_volume
+            op: greater_or_equal
+            expected: 20000
+          - type: send
+            message: PFCPSessionReportResponse
+      - event: UplaneComplete
+        target: failed
+
+  # More thresholds pass: each report is answered.
+  reported:
+    on_timeout:
+      duration: 20s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionReportRequest
+        target: reported
+        actions:
+          - type: send
+            message: PFCPSessionReportResponse
+      # Delete first, check later: a failed check would leave the session.
+      - event: UplaneComplete
+        target: wait_delete
+        actions:
+          - type: send
+            message: PFCPSessionDeletionRequest
+
+  wait_delete:
+    on_timeout:
+      duration: 5s
+      target: failed
+    transitions:
+      - event: pfcp.PFCPSessionReportRequest      # crossed the deletion
+        target: wait_delete
+        actions:
+          - type: send
+            message: PFCPSessionReportResponse
+      - event: pfcp.PFCPSessionDeletionResponse
+        target: settle
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+          - type: check
+            field: pfcp.usage_report[0].urr_id.value
+            op: equals
+            expected: 1
+          - type: check
+            field: pfcp.usage_report[0].usage_report_trigger.flags
+            op: equals
+            expected: 2048               # TERMR
+          - type: check
+            field: pfcp.usage_report[0].ur_seqn.value
+            op: greater_than
+            expected: 0                  # the reports before it had the first numbers
+          - type: check
+            field: ue.UplaneReport.dn_report_final
+            op: equals
+            expected: true
+          - type: check
+            field: ue.UplaneReport.ul_rx_pkts
+            op: greater_than
+            expected: 0
+          - type: check
+            field: ue.UplaneReport.dl_rx_pkts
+            op: greater_than
+            expected: 0
+
+  # Every check sits at least one transition before the terminal: a UE whose
+  # check fails stops in the transition's TARGET state, so a check on the way
+  # into the terminal would leave a failed run counted as having ended there.
+  settle:
+    on_timeout:
+      duration: 100ms
+      target: completed
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: every UE reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionEstablishmentRequest was sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: one PFCPSessionDeletionRequest was sent per UE
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionRequest
+    op: equals
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionEstablishmentResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionReportRequest arrived per UE
+    metric: rx_events.pfcp.PFCPSessionReportRequest
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: a PFCPSessionDeletionResponse arrived per UE
+    metric: rx_events.pfcp.PFCPSessionDeletionResponse
+    op: greater_or_equal
+    value: 1
+    value_metric: flows_started
+  - name: all 14 declared checks ran per UE
+    metric: checks_total
+    op: equals
+    value: 14
+    value_metric: flows_started
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

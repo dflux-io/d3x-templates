@@ -17,6 +17,16 @@ nfs:
   - name: pcf
     role: pcf
     transport: sbi
+  # The UDR the PCF reads, for the flows that change a subscriber's data there.
+  - name: udr
+    role: udr
+    transport: sbi-udr
+  # The address the PCF notifies, for the suites pcf-ampolicy and
+  # pcf-eventexposure. The PCF must reach it: on another host, change it here and
+  # in the flows named *_trigger.
+  - name: notify-listener
+    role: external
+    transport: rest-listen
 
 transports:
   sbi:
@@ -25,3 +35,13 @@ transports:
       base_url: "http://127.0.0.1:8080"     # CHANGE: the NF's address; http is cleartext HTTP/2 (h2c)
       # For https, verify the NF's certificate with a CA file:
       #   tls: { ca_file: ca.pem }
+  sbi-udr:
+    protocol: sbi
+    sbi:
+      base_url: "http://127.0.0.1:8000"     # CHANGE: the UDR's address
+  rest-listen:
+    protocol: rest
+    rest:
+      listen:
+        addr: "127.0.0.1"
+        port: 39998

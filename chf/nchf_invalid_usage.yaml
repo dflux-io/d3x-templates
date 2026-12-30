@@ -1,0 +1,222 @@
+# A used unit container whose localSequenceNumber is negative is a 400 and
+# charges nothing. The session stays: the corrected report is accepted.
+kind: flow
+name: nchf_invalid_usage
+description: "Update with a negative localSequenceNumber 400, the corrected one 200 (TS 32.291)"
+category: negative
+type: client
+protocol: sbi
+nf: chf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_created
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: chf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nchf-convergedcharging/v3/chargingdata",
+                "body": {
+                  "subscriberIdentifier": "imsi-001010000000102",
+                  "nfConsumerIdentification": {
+                    "nFName": "7b1d4e2a-0c3f-4a5b-8d6e-1f2a3b4c6d01",
+                    "nodeFunctionality": "SMF"
+                  },
+                  "invocationTimeStamp": "2026-01-01T00:00:00Z",
+                  "invocationSequenceNumber": 0,
+                  "multipleUnitUsage": [
+                    {
+                      "ratingGroup": 10,
+                      "requestedUnit": {}
+                    }
+                  ],
+                  "pDUSessionChargingInformation": {
+                    "sMFchargingId": "{{$uuid}}",
+                    "pduSessionInformation": {
+                      "pduSessionID": 1,
+                      "dnnId": "internet"
+                    }
+                  }
+                }
+              }
+
+  wait_created:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_refused
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 201
+          - type: check
+            field: sbi.headers.Location
+            op: contains
+            expected: "/nchf-convergedcharging/v3/chargingdata/"
+          - type: extract
+            field: sbi.headers.Location
+            store: session
+          - type: send
+            message: SBI_Request
+            peer: chf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.session}}/update",
+                "body": {
+                  "subscriberIdentifier": "imsi-001010000000102",
+                  "nfConsumerIdentification": {
+                    "nFName": "7b1d4e2a-0c3f-4a5b-8d6e-1f2a3b4c6d01",
+                    "nodeFunctionality": "SMF"
+                  },
+                  "invocationTimeStamp": "2026-01-01T00:01:00Z",
+                  "invocationSequenceNumber": 1,
+                  "multipleUnitUsage": [
+                    {
+                      "ratingGroup": 10,
+                      "requestedUnit": {},
+                      "usedUnitContainer": [
+                        {
+                          "localSequenceNumber": -1,
+                          "uplinkVolume": 500,
+                          "downlinkVolume": 500,
+                          "totalVolume": 1000,
+                          "triggers": [
+                            {
+                              "triggerType": "QUOTA_THRESHOLD",
+                              "triggerCategory": "IMMEDIATE_REPORT"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+
+  wait_refused:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_corrected
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 400
+          - type: check
+            field: sbi.body.cause
+            op: equals
+            expected: "INVALID_MSG_FORMAT"
+          - type: send
+            message: SBI_Request
+            peer: chf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.session}}/update",
+                "body": {
+                  "subscriberIdentifier": "imsi-001010000000102",
+                  "nfConsumerIdentification": {
+                    "nFName": "7b1d4e2a-0c3f-4a5b-8d6e-1f2a3b4c6d01",
+                    "nodeFunctionality": "SMF"
+                  },
+                  "invocationTimeStamp": "2026-01-01T00:01:00Z",
+                  "invocationSequenceNumber": 1,
+                  "multipleUnitUsage": [
+                    {
+                      "ratingGroup": 10,
+                      "requestedUnit": {},
+                      "usedUnitContainer": [
+                        {
+                          "localSequenceNumber": 1,
+                          "uplinkVolume": 500,
+                          "downlinkVolume": 500,
+                          "totalVolume": 1000,
+                          "triggers": [
+                            {
+                              "triggerType": "QUOTA_THRESHOLD",
+                              "triggerCategory": "IMMEDIATE_REPORT"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+
+  wait_corrected:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_released
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 200
+          - type: check
+            field: sbi.body.multipleUnitInformation.0.resultCode
+            op: equals
+            expected: "SUCCESS"
+          - type: send
+            message: SBI_Request
+            peer: chf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "{{ue.Params.session}}/release",
+                "body": {
+                  "subscriberIdentifier": "imsi-001010000000102",
+                  "nfConsumerIdentification": {
+                    "nFName": "7b1d4e2a-0c3f-4a5b-8d6e-1f2a3b4c6d01",
+                    "nodeFunctionality": "SMF"
+                  },
+                  "invocationTimeStamp": "2026-01-01T00:01:00Z",
+                  "invocationSequenceNumber": 2,
+                  "multipleUnitUsage": [
+                    {
+                      "ratingGroup": 10
+                    }
+                  ]
+                }
+              }
+
+  wait_released:
+    on_timeout:
+      duration: 10s
+      target: failed
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - type: check
+            field: sbi.status
+            op: equals
+            expected: 204
+
+final_checks:
+  - name: every answer arrived
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 7

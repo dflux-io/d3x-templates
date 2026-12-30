@@ -1,0 +1,139 @@
+# One SMF on SBI, with Runik as everything that calls it: the AMF (SM contexts, with
+# N1 and N2 parts), the V-SMF (home routed PDU sessions) and the consumer of its events.
+# 3GPP TS 29.502 and TS 29.508.
+#
+# Behind the SMF there must be a UDM, a PCF and a UPF for the data network internet,
+# and the subscriber imsi-001010000000001 with internet in the slice 1-000001.
+# Every step grades itself with the final_checks of its flow, so no step has a
+# success_when. The SMF does not require OAuth2 tokens in this suite.
+#
+# event_notification also needs a REST listener at 127.0.0.1:39998 in the environment.
+#
+#   rk run-suite -suite smf-sbi -templates . -c <env>.yaml -gen-subscriber
+
+kind: suite
+name: smf-sbi
+description: "Nsmf_PDUSession for an AMF and for a V-SMF, Nsmf_EventExposure, and malformed N1 and N2 of a single SMF (TS 29.502, TS 29.508)"
+steps:
+  - name: event_exposure_lifecycle
+    flow: smf_nsmf_event_exposure_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: event_exposure_invalid
+    flow: smf_nsmf_event_exposure_invalid
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: event_notification
+    flow: smf_nsmf_event_exposure_notify_trigger
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    background_flows:
+      - smf_nsmf_event_exposure_notify_receiver
+  - name: hsmf_lifecycle
+    flow: smf_nsmf_hsmf_pdusession_lifecycle
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: hsmf_rejected
+    flow: smf_nsmf_hsmf_pdusession_rejected
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_n1
+    flow: smf_nsmf_create_smcontext_n1
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_malformed_n1
+    flow: smf_nsmf_create_smcontext_malformed_n1
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: update_n2_info
+    flow: smf_nsmf_update_smcontext_n2_info_happy
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: update_malformed_n1_n2
+    flow: smf_nsmf_update_smcontext_malformed_n1_n2
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: retrieve
+    flow: smf_nsmf_retrieve_smcontext_happy
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: release
+    flow: smf_nsmf_release_smcontext_happy
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_malformed_json
+    flow: smf_nsmf_create_smcontext_malformed_json
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_missing_mandatory_ie
+    flow: smf_nsmf_create_smcontext_missing_mandatory_ie
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_unknown_dnn
+    flow: smf_nsmf_create_smcontext_unknown_dnn
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_bad_snssai
+    flow: smf_nsmf_create_smcontext_bad_snssai
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_unsupported_request_type
+    flow: smf_nsmf_create_smcontext_unsupported_request_type
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_unsupported_media_type
+    flow: smf_nsmf_create_smcontext_unsupported_media_type
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: oversized_payload
+    flow: smf_nsmf_smcontext_oversized_payload
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: create_duplicate_pdu_session_id
+    flow: smf_nsmf_create_smcontext_duplicate_pdu_session_id
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: update_unknown_ref
+    flow: smf_nsmf_update_smcontext_unknown_ref
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: update_malformed_json
+    flow: smf_nsmf_update_smcontext_malformed_json
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: release_unknown_ref
+    flow: smf_nsmf_release_smcontext_unknown_ref
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: release_malformed
+    flow: smf_nsmf_release_smcontext_malformed
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: retrieve_unknown_ref
+    flow: smf_nsmf_retrieve_smcontext_unknown_ref
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false

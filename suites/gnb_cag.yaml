@@ -1,0 +1,52 @@
+# Closed Access Groups of a public network integrated NPN (TS 23.501 clause 5.30.3).
+#
+# One subscriber, a member of CAG 0000000A who may use the PLMN through CAG cells
+# only. In the access and mobility subscription data the core holds (TS 29.503):
+#
+#   "cagData": { "cagInfos": { "<MCC><MNC>": {
+#       "allowedCagList": ["0000000a"], "cagOnlyIndicator": true } } }
+#
+# Runik is the UE and both gNBs: run it with two gNBs, for the handovers.
+#
+# Run:
+#   ./bin/rk run-suite -suite gnb-cag \
+#       -templates <templates-dir> -c <config with two gNBs>.yaml -s <subscribers>.yaml -trace
+kind: suite
+name: gnb-cag
+description: Closed Access Group membership, enforced at registration and N2 handover, and given to the UE and the gNB.
+steps:
+  - name: cag_registration_member
+    flow: cag_registration_member
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: registered
+  - name: cag_registration_not_member_rejected
+    flow: cag_registration_not_member_rejected
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: refused
+  - name: cag_only_public_cell_rejected
+    flow: cag_only_public_cell_rejected
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: refused
+  - name: cag_handover_member
+    flow: cag_handover_member
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: handover_commanded
+  - name: cag_handover_not_member_refused
+    flow: cag_handover_not_member_refused
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    success_when:
+      at_least_one_final_state: handover_refused

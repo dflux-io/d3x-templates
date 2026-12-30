@@ -1,0 +1,96 @@
+# Registration of a CAG-only subscriber from a public cell.
+#
+# SETUP. The subscriber the core holds must be a member of CAG 0000000A in the
+# serving PLMN, and allowed there through CAG cells only: in the access and
+# mobility subscription data (TS 29.503), cagData.cagInfos has for that PLMN
+# allowedCagList ["0000000a"] and cagOnlyIndicator true. It must not be a member
+# of CAG 0000000B. Run via suites/gnb_cag.yaml.
+
+kind: flow
+name: cag_only_public_cell_rejected
+description: "Registration of a CAG-only subscriber from a cell that is no CAG cell; expect REGISTRATION REJECT with 5GMM cause 76"
+detail: |
+  The INITIAL UE MESSAGE has no NPN Access Information: the cell is not a CAG
+  cell. The subscriber may use the PLMN through CAG cells only, so the core has
+  to refuse the registration with 5GMM cause 76 (TS 23.501 clause 5.30.3,
+  TS 24.501 clause 5.5.1.2.5). The reject carries the UE's CAG information list,
+  whose entry says CAG only.
+category: negative
+type: client
+protocol: ngap
+nf: gnb
+initial_state: idle
+final_states:
+  - refused
+  - registered
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_auth_request
+        actions:
+          # The UE says it supports CAG (5GMM capability). No NPN Access
+          # Information: the cell is not a CAG cell.
+          - type: send
+            message: InitialUEMessage
+            params: { cag: true }
+
+  wait_auth_request:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.AuthenticationRequest
+        target: wait_security_mode
+        actions:
+          - { type: check, field: amf_ue_ngap_id, op: not_empty }
+          - { type: extract, field: amf_ue_ngap_id, store: pilot_amf_id }
+          - { type: send, message: AuthResponse }
+
+  wait_security_mode:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.SecurityModeCommand
+        target: wait_registration_answer
+        actions:
+          - { type: check, field: ue.SecCtx, op: not_empty }
+          - { type: send, message: SecurityModeComplete }
+
+  wait_registration_answer:
+    on_timeout: { duration: 12s, target: failed }
+    transitions:
+      - event: NASDownlinkTransport.RegistrationReject
+        target: refused
+        actions:
+          # #76: not authorized for this CAG, or authorized for CAG cells only.
+          - { type: check, field: nas.gmm_cause, op: equals, expected: 76 }
+          # The CAG information list the UE is given: its one CAG, and that it may
+          # use this PLMN through CAG cells only.
+          - { type: check, field: nas.cag_information_list.entries.length, op: equals, expected: 1 }
+          - { type: check, field: nas.cag_information_list.entries.0.cag_only, op: equals, expected: true }
+          - { type: check, field: nas.cag_information_list.entries.0.cag_ids.length, op: equals, expected: 1 }
+          - { type: check, field: nas.cag_information_list.entries.0.cag_ids.0, op: equals, expected: 10 }
+
+      # The finding: the core served the UE in a cell it may not use.
+      - event: InitialContextSetupRequest.RegistrationAccept
+        target: registered
+      - event: NASDownlinkTransport.RegistrationAccept
+        target: registered
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `refused`
+    metric: final_state_counts.refused
+    op: equals
+    value: 1
+  - name: all 7 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 7
+  - name: and none of them failed
+    metric: checks_failed
+    op: equals
+    value: 0

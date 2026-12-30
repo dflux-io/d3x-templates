@@ -1,0 +1,157 @@
+# Nsmf_EventExposure: subscribe, read, replace, unsubscribe
+# (3GPP TS 29.508 clauses 4.2.3, 4.2.4 and 5.6.2).
+#
+# Runik is the event consumer, such as an AF or a PCF. It subscribes to the
+# release of one UE's PDU sessions, reads the subscription back, replaces it by
+# one for another event, deletes it, and finds it gone. This flow does not wait for a
+# notification: smf_nsmf_event_exposure_notify_trigger does.
+kind: flow
+name: smf_nsmf_event_exposure_lifecycle
+description: "Subscribe to SMF events, read, replace and delete the subscription, and find it gone (TS 29.508)"
+category: functional
+type: client
+protocol: sbi
+nf: smf
+
+initial_state: idle
+final_states: [unsubscribed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_subscribe
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "POST",
+                "path": "/nsmf-event-exposure/v1/subscriptions",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "notifUri": "http://127.0.0.1:7777/smf-events",
+                  "eventSubs": [
+                    {
+                      "event": "PDU_SES_REL"
+                    }
+                  ]
+                }
+              }
+
+  wait_subscribe:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 201 }
+          - { type: check, field: sbi.headers.Location, op: not_empty }
+          - { type: check, field: sbi.body.subId, op: not_empty }
+          - { type: check, field: sbi.body.eventSubs.0.event, op: equals, expected: "PDU_SES_REL" }
+          - { type: extract, field: sbi.headers.Location, store: eeSub }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "{{ue.Params.eeSub}}"
+              }
+
+  wait_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_replace
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.notifId, op: equals, expected: "events-1" }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "PUT",
+                "path": "{{ue.Params.eeSub}}",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "supi": "imsi-001010000000001",
+                  "notifId": "events-1",
+                  "notifUri": "http://127.0.0.1:7777/smf-events",
+                  "eventSubs": [
+                    {
+                      "event": "UE_IP_CH"
+                    }
+                  ]
+                }
+              }
+
+  wait_replace:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_unsubscribe
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 200 }
+          - { type: check, field: sbi.body.eventSubs.0.event, op: equals, expected: "UE_IP_CH" }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "{{ue.Params.eeSub}}"
+              }
+
+  wait_unsubscribe:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: wait_get_deleted
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 204 }
+          - type: send
+            message: SBI_Request
+            peer: smf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "{{ue.Params.eeSub}}"
+              }
+
+  wait_get_deleted:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: settle
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 404 }
+
+  # A UE whose last check fails stops here, short of the final state.
+  settle:
+    on_timeout: { duration: 100ms, target: unsubscribed }
+
+any_state_transitions:
+  - { event: Error, target: failed }
+
+final_checks:
+  - name: the flow reached `unsubscribed`
+    metric: final_state_counts.unsubscribed
+    op: equals
+    value: 1
+  - name: all 10 checks ran
+    metric: checks_total
+    op: equals
+    value: 10
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0

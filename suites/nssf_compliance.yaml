@@ -1,51 +1,150 @@
-# Runik -> standalone NSSF SBI compliance suite (TS 29.531). Runik as the AMF
-# consumer against a standalone NSSF whose subscribed slices are read from a
-# seeded UDR. Empty expected-fail list: every step must pass.
+# Nnssf conformance (TS 29.531): rk is the AMF, and the SMF side of a PDU
+# session request, against a standalone NSSF.
 #
-# Coverage:
-#   - Nnssf_NSSelection registration, default-slice (empty requested), UE-CU
-#   - required-param enforcement (missing nf-type → 400)
-#   - Nnssf_NSSAIAvailability PUT → NSSelection TAI round-trip (rejectedNssaiInTa)
+# What the NSSF needs:
+# - the PLMN 001/01, and a slice plan with 1-000001, 1-000002, 1-010203 and
+# 1-0a0b0c;
+# - a subscriber whose default slice is 1-000001, which it uses for a request
+# without subscribedNssai: only no_requested_defaults depends on it;
+# - no OAuth2: the suite nssf-security is for an NSSF that requires tokens.
 #
-# Out of scope: Nnssf_NSSAIAvailability subscriptions
-# (POST/DELETE /nssai-availability/subscriptions) are not exercised by this
-# suite.
+# What it covers:
+# - Nnssf_NSSelection: registration, UE configuration update and PDU session,
+# with the refusals of each;
+# - Nnssf_NSSAIAvailability: PUT, PATCH, DELETE and OPTIONS, tracking area
+# ranges, subscriptions and their notification.
+#
+# Every step must pass. availability_notification needs a REST listener in the
+# environment, an NF of the role external at 127.0.0.1:39998: envs/nssf-sbi.yaml
+# has it. The NSSF must be able to reach it.
 kind: suite
 name: nssf-compliance
-description: Nnssf_NSSelection (registration/default/ue-cu) + Nnssf_NSSAIAvailability (TA-aware) conformance for Runik as SBI consumer against standalone NSSF.
+description: "Nnssf_NSSelection (registration, UE configuration update, PDU session) and Nnssf_NSSAIAvailability (reports, ranges, subscriptions, notification) of a standalone NSSF (TS 29.531)."
 steps:
   - name: registration_ok
     flow: nnssf_registration_ok
     repetitions: 1
-    timeout: 20s
-    stop_on_failure: true
-    success_when:
-      at_least_one_final_state: completed
+    timeout: 30s
+    stop_on_failure: false
   - name: no_requested_defaults
     flow: nnssf_no_requested_defaults
     repetitions: 1
-    timeout: 20s
-    stop_on_failure: true
-    success_when:
-      at_least_one_final_state: completed
+    timeout: 30s
+    stop_on_failure: false
   - name: ue_cu_ok
     flow: nnssf_ue_cu_ok
     repetitions: 1
-    timeout: 20s
-    stop_on_failure: true
-    success_when:
-      at_least_one_final_state: completed
+    timeout: 30s
+    stop_on_failure: false
   - name: missing_nftype_400
     flow: nnssf_missing_nftype_400
     repetitions: 1
-    timeout: 20s
+    timeout: 30s
     stop_on_failure: false
-    success_when:
-      at_least_one_final_state: completed
   - name: nssaiavailability_put_select_ta
     flow: nnssf_nssaiavailability_put_select_ta
     repetitions: 1
     timeout: 30s
     stop_on_failure: false
-    success_when:
-      at_least_one_final_state: completed
+  - name: registration_sd_case_insensitive
+    flow: nnssf_registration_sd_case_insensitive
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: registration_default_slices
+    flow: nnssf_registration_default_slices
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: registration_rejected_in_plmn
+    flow: nnssf_registration_rejected_in_plmn
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: ue_cu_current_access
+    flow: nnssf_ue_cu_current_access
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: pdu_session_ok
+    flow: nnssf_pdu_session_ok
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: pdu_session_snssai_not_supported
+    flow: nnssf_pdu_session_snssai_not_supported
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: pdu_session_rejected_in_ta
+    flow: nnssf_pdu_session_rejected_in_ta
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: pdu_session_missing_roaming_indication
+    flow: nnssf_pdu_session_missing_roaming_indication
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: home_plmn_not_served
+    flow: nnssf_home_plmn_not_served
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: malformed_nf_id
+    flow: nnssf_malformed_nf_id
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: malformed_nf_type
+    flow: nnssf_malformed_nf_type
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: malformed_tai
+    flow: nnssf_malformed_tai
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_patch_lifecycle
+    flow: nnssf_nssaiavailability_patch_lifecycle
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_patch_refused
+    flow: nnssf_nssaiavailability_patch_refused
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_malformed_nf_id
+    flow: nnssf_nssaiavailability_malformed_nf_id
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_options
+    flow: nnssf_nssaiavailability_options
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_tai_range
+    flow: nnssf_nssaiavailability_tai_range
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_subscription_lifecycle
+    flow: nnssf_nssaiavailability_subscription_lifecycle
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_subscription_refused
+    flow: nnssf_nssaiavailability_subscription_refused
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+  - name: availability_notification
+    flow: nnssf_nssaiavailability_notify_trigger
+    repetitions: 1
+    timeout: 30s
+    stop_on_failure: false
+    background_flows:
+      - nnssf_nssaiavailability_notify_receiver

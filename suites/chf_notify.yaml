@@ -1,0 +1,29 @@
+# The notifications of a CHF to the SMF (TS 32.291 clause 5.2.2.5): REAUTHORIZATION
+# after a top-up and ABORT_CHARGING after the operator ends a session.
+#
+# What it needs, besides what chf-security needs:
+# - a REST listener in the environment, an NF of the role external at
+# 127.0.0.1:39998: envs/chf-sbi.yaml has it. The CHF must be able to reach it;
+# - the operator API of the d3x CHF, /nchf-admin/v1, open to the token subject
+# 7b1d4e2a-0c3f-4a5b-8d6e-1f2a3b4c6d04. It is not a 3GPP service: for another
+# CHF, change the requests to it in the two flows named *_trigger.
+#
+# Every step must pass.
+kind: suite
+name: chf-notify
+description: "A CHF's REAUTHORIZATION after a top-up, which is applied once when it is repeated, and its ABORT_CHARGING (TS 32.291)."
+steps:
+  - name: reauthorization
+    flow: nchf_notify_reauthorization_trigger
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    background_flows:
+      - nchf_notify_reauthorization_receiver
+  - name: abort
+    flow: nchf_notify_abort_trigger
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    background_flows:
+      - nchf_notify_abort_receiver

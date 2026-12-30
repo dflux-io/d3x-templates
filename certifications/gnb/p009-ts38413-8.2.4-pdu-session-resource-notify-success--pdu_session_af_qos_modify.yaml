@@ -142,13 +142,27 @@ states:
       duration: 45s
       target: failed
     transitions:
-      - event: PDUSessionModifyRequest
+      # Runik names this event after the NAS message in the request when it reads
+      # one there, and by the request alone when it does not.
+      - event:
+          or:
+            - PDUSessionModifyRequest
+            - PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand
         target: modified
         actions:
           - type: check
             field: ue.PduSessionId
             op: greater_than
             expected: 0
+          # The gNB is told which flow to set up, and the UE which rule to use
+          # with it (TS 23.502 §4.3.3.2 steps 4 and 5).
+          - type: check
+            field: pdu_session_resource_modify_request_items.0.pdu_session_resource_modify_request_transfer.qos_flow_add_or_modify_request_list.qos_flow_add_or_modify_request_items.0.qos_flow_identifier
+            op: greater_than
+            expected: 0
+          - type: check
+            field: pdu_session_resource_modify_request_items.0.nas_pdu
+            op: ie_present
           - type: send
             message: PDUSessionResourceModifyResponse
 
@@ -210,21 +224,22 @@ final_checks:
     metric: rx_events.NASDownlinkTransport.SecurityModeCommand
     op: greater_or_equal
     value: 1
-  - name: a PDU SESSION MODIFY REQUEST arrived
-    metric: rx_events.PDUSessionModifyRequest
+  # Counted by the NGAP message: its event name depends on the NAS inside.
+  - name: a PDU SESSION RESOURCE MODIFY REQUEST arrived
+    metric: msg_types.rx.ngap.NGAP_PDU_SESSION_RESOURCE_MODIFY_REQUEST
     op: greater_or_equal
     value: 1
   - name: a PDU SESSION RESOURCE SETUP REQUEST arrived
     metric: rx_events.PDUSessionResourceSetupRequest
     op: greater_or_equal
     value: 1
-  # The five `check` actions on the path above. A template that stops
+  # The seven `check` actions on the path above. A template that stops
   # asserting — a check deleted, a branch taken that skips them — moves this
   # number, and nothing else in the report would have said so.
-  - name: all five declared checks ran
+  - name: all seven declared checks ran
     metric: checks_total
     op: equals
-    value: 5
+    value: 7
   - name: and none of them failed
     metric: checks_failed
     op: equals

@@ -47,3 +47,13 @@ states:
 
   done: {}
   failed: {}
+
+final_checks:
+  - name: the notification arrived
+    metric: final_state_counts.done
+    op: equals
+    value: 1
+  - name: every check ran and passed
+    metric: checks_passed
+    op: equals
+    value: 2

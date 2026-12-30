@@ -3,7 +3,7 @@
 #
 # Runik is the UPF. After the setup it gains a capability — PDIU, sending more
 # than one Created PDR per traffic endpoint — and tells the SMF by sending its
-# whole UP Function Features again with that bit added (0x11030000). The SMF
+# whole UP Function Features again with that bit added (flags 785). The SMF
 # answers with its Node ID and Cause "Request accepted".
 #
 # Pair: smf_pfcp_responder. Env: the UPF dials, the SMF listens
@@ -32,7 +32,7 @@ states:
           - type: send
             message: PFCPAssociationSetupRequest
             message_body: |
-              { "up_function_features": {"flags": 285278208} }
+              { "up_function_features": {"flags": 273} }
 
   wait_assoc:
     on_timeout:
@@ -49,7 +49,7 @@ states:
           - type: send
             message: PFCPAssociationUpdateRequest
             message_body: |
-              { "up_function_features": {"flags": 285409280} }
+              { "up_function_features": {"flags": 785} }
 
   wait_update:
     on_timeout:

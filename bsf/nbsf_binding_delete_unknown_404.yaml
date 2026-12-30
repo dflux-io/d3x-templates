@@ -1,0 +1,35 @@
+# Nbsf_Management: deregister a binding the BSF doesn't have.
+# TS 29.521 clause 4.2.3.2, TS 29.500 table 5.2.7.1-1.
+kind: flow
+name: nbsf_binding_delete_unknown_404
+description: DELETE /pcfBindings/{unknown bindingId} -> 404
+category: negative
+type: client
+protocol: sbi
+nf: bsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_1_delete
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "DELETE",
+                "path": "/nbsf-management/v1/pcfBindings/00000000-0000-4000-8000-000000000404"
+              }
+
+  wait_1_delete:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 404 }

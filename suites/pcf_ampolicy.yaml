@@ -1,0 +1,43 @@
+# Npcf_AMPolicyControl of a PCF (TS 29.507) with rk as the AMF: an update and what
+# it leaves, presence reporting areas, a change at the UDR that the AMF is told of,
+# and what the PCF refuses. The create on its own is in the suite pcf-compliance.
+#
+# What it needs:
+# - a PCF at the peer pcf, and the UDR it reads at the peer udr, with the
+#   subscriber imsi-001010000000003. The suite changes that subscriber's
+#   policy data and RFSP index;
+# - a REST listener in the environment, an NF of the role external at
+#   127.0.0.1:39998: envs/pcf-sbi.yaml has it. The PCF must be able to reach it.
+#
+# Every step must pass.
+kind: suite
+name: pcf-ampolicy
+description: "Npcf_AMPolicyControl update, presence reporting areas, the PCF's own update of the AMF, and refusals (TS 29.507)."
+steps:
+  - name: ampolicy_update_ok
+    flow: npcf_ampolicy_update_ok
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: ampolicy_update_pra
+    flow: npcf_ampolicy_update_pra
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: ampolicy_notify
+    flow: npcf_ampolicy_notify_trigger
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+    background_flows:
+      - npcf_ampolicy_notify_receiver
+  - name: ampolicy_unknown_404
+    flow: npcf_ampolicy_unknown_404
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false
+  - name: ampolicy_create_invalid_400
+    flow: npcf_ampolicy_create_invalid_400
+    repetitions: 1
+    timeout: 60s
+    stop_on_failure: false

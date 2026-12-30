@@ -3,102 +3,105 @@
     "."
   ],
   "total": {
-    "flows": 613,
-    "suites": 49
+    "flows": 742,
+    "suites": 69
   },
   "matched": {
-    "flows": 613,
-    "suites": 49
+    "flows": 742,
+    "suites": 69
   },
   "counts": {
     "protocol": {
-      "diameter": 31,
-      "ngap": 218,
-      "pfcp": 87,
-      "rest": 87,
-      "sbi": 181,
+      "diameter": 33,
+      "ngap": 231,
+      "pfcp": 101,
+      "rest": 97,
+      "sbi": 284,
       "sip": 12
     },
     "nf": {
       "af": 1,
       "amf": 14,
       "ausf": 31,
-      "bsf": 7,
-      "external": 87,
-      "gnb": 209,
+      "bsf": 19,
+      "chf": 20,
+      "external": 97,
+      "gnb": 227,
       "hss": 5,
       "mme": 17,
-      "nef": 3,
-      "nrf": 6,
+      "nef": 4,
+      "nrf": 10,
       "nssaaf": 1,
-      "nssf": 7,
-      "pcf": 20,
-      "pcrf": 2,
-      "pgw": 5,
+      "nssf": 34,
+      "pcf": 32,
+      "pcrf": 3,
+      "pgw": 6,
       "scscf": 5,
-      "smf": 86,
+      "smf": 110,
       "smsf": 1,
       "tsctsf": 1,
       "ucmf": 1,
-      "udm": 62,
-      "udr": 6,
+      "udm": 64,
+      "udr": 7,
       "udsf": 1,
       "ue": 7,
-      "upf": 31
+      "upf": 33
     },
     "type": {
-      "client": 548,
-      "server": 65
+      "client": 665,
+      "server": 77
     },
     "category": {
-      "functional": 348,
+      "functional": 424,
       "lifecycle": 3,
-      "load": 8,
-      "negative": 165,
+      "load": 11,
+      "negative": 215,
       "robustness": 16,
       "stability": 10
     },
     "uses": {
-      "$b64_ipv4": 34,
-      "$b64_u32": 21,
+      "$b64_ipv4": 42,
+      "$b64_ipv6": 1,
+      "$b64_u32": 28,
+      "$hex": 1,
       "$jwt_decode": 1,
-      "$n3_teid": 1,
+      "$n3_teid": 6,
       "$now": 1,
       "$now_plus": 1,
       "$padding": 3,
       "$randint": 2,
       "$random_hex": 1,
       "$random_string": 1,
-      "$regex_extract": 4,
-      "$uuid": 29,
-      "action_nf": 1,
-      "action_protocol": 3,
-      "any_state_transitions": 316,
+      "$regex_extract": 5,
+      "$uuid": 48,
+      "action_nf": 3,
+      "action_protocol": 4,
+      "any_state_transitions": 365,
       "binding": 5,
-      "check": 575,
+      "check": 703,
       "cmd": 1,
-      "dut": 6,
+      "dut": 12,
       "event_and": 1,
-      "event_or": 53,
-      "extract": 173,
-      "final_checks": 367,
-      "finding": 8,
+      "event_or": 57,
+      "extract": 234,
+      "final_checks": 503,
+      "finding": 10,
       "fuzz": 13,
       "hold_state": 1,
-      "load": 4,
-      "message_body": 456,
-      "nfs": 3,
-      "ngap_handover_swap": 4,
-      "ngap_realloc": 40,
-      "on_timeout": 535,
+      "load": 5,
+      "message_body": 579,
+      "nfs": 9,
+      "ngap_handover_swap": 6,
+      "ngap_realloc": 42,
+      "on_timeout": 664,
       "parallel_send": 2,
-      "params": 160,
-      "peer": 286,
-      "peer_flow": 151,
-      "send": 611,
-      "template": 216,
+      "params": 179,
+      "peer": 383,
+      "peer_flow": 179,
+      "send": 740,
+      "template": 284,
       "unsupported_states": 3,
-      "uplane_start": 13
+      "uplane_start": 21
     }
   },
   "flows": [
@@ -377,6 +380,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "any_state_transitions",
         "event_or",
         "peer_flow"
@@ -413,6 +417,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "any_state_transitions",
         "on_timeout",
         "event_or",
@@ -1477,6 +1482,40 @@
       ]
     },
     {
+      "name": "nbsf_binding_add_ipv6_prefixes_ok",
+      "file": "bsf/nbsf_binding_add_ipv6_prefixes_ok.yaml",
+      "description": "POST ipv6Prefix and addIpv6Prefixes (201) -> GET by an address of an additional prefix (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
       "name": "nbsf_binding_create_missing_snssai_400",
       "file": "bsf/nbsf_binding_create_missing_snssai_400.yaml",
       "description": "POST /pcfBindings without snssai -> 400",
@@ -1490,6 +1529,168 @@
         "bsf"
       ],
       "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_create_no_pcf_address_400",
+      "file": "bsf/nbsf_binding_create_no_pcf_address_400.yaml",
+      "description": "POST /pcfBindings without any PCF address -> 400",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_create_wrong_media_type_415",
+      "file": "bsf/nbsf_binding_create_wrong_media_type_415.yaml",
+      "description": "POST /pcfBindings as text/plain -> 415",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_delete_unknown_404",
+      "file": "bsf/nbsf_binding_delete_unknown_404.yaml",
+      "description": "DELETE /pcfBindings/{unknown bindingId} -> 404",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_diameter_only_ok",
+      "file": "bsf/nbsf_binding_diameter_only_ok.yaml",
+      "description": "POST pcfDiamHost and pcfDiamRealm only (201) -> GET returns both (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_discover_no_ue_address_400",
+      "file": "bsf/nbsf_binding_discover_no_ue_address_400.yaml",
+      "description": "GET /pcfBindings by supi and dnn, without a UE address -> 400 MANDATORY_QUERY_PARAM_MISSING",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
       "send_messages": [
         "SBI_Request"
       ],
@@ -1541,9 +1742,213 @@
       ]
     },
     {
+      "name": "nbsf_binding_duplicate_403",
+      "file": "bsf/nbsf_binding_duplicate_403.yaml",
+      "description": "POST (201) -> POST the same session with paraCom from another PCF (403 EXISTING_BINDING_INFO_FOUND) -> GET still finds the first (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_gpsi_ok",
+      "file": "bsf/nbsf_binding_gpsi_ok.yaml",
+      "description": "POST ipv4Addr and gpsi (201) -> GET ?ipv4Addr&gpsi (200) -> GET with another gpsi (204) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_ip_domain_ok",
+      "file": "bsf/nbsf_binding_ip_domain_ok.yaml",
+      "description": "2x POST one ipv4Addr in two ipDomains (201) -> GET with each ipDomain finds its own PCF (200) -> 2x DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_ipv6_prefix56_ok",
+      "file": "bsf/nbsf_binding_ipv6_prefix56_ok.yaml",
+      "description": "POST ipv6Prefix /56 (201) -> GET by a /128 and by a /64 inside it (200) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_ipv6_prefix64_ok",
+      "file": "bsf/nbsf_binding_ipv6_prefix64_ok.yaml",
+      "description": "POST ipv6Prefix /64 (201) -> GET ?ipv6Prefix=<address>/128 (200) -> GET an address of the next /64 (204) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nbsf_binding_mac_addr_ok",
+      "file": "bsf/nbsf_binding_mac_addr_ok.yaml",
+      "description": "POST macAddr48 (201) -> GET ?macAddr48 in upper case (200) -> GET an unknown MAC address (204) -> DELETE (204)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "bsf",
+      "nfs": [
+        "bsf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
       "name": "nbsf_binding_multi_match_400",
       "file": "bsf/nbsf_binding_multi_match_400.yaml",
-      "description": "2x POST /pcfBindings (201) -> GET ?supi (400 MULTIPLE_BINDING_INFO_FOUND) -> 2x DELETE (204)",
+      "description": "2x POST one ipv4Addr in two DNNs (201) -> GET ?ipv4Addr (400 MULTIPLE_BINDING_INFO_FOUND) -> 2x DELETE (204)",
       "type": "client",
       "protocol": "sbi",
       "protocols": [
@@ -1679,6 +2084,792 @@
         "on_timeout",
         "message_body",
         "peer"
+      ],
+      "suites": [
+        "bsf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_container_repeated",
+      "file": "chf/nchf_container_repeated.yaml",
+      "description": "A container reported in two Updates is charged once, as the balance shows (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_create_repeated",
+      "file": "chf/nchf_create_repeated.yaml",
+      "description": "The same Create twice names one resource, and one Release ends it (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_final_unit_redirect",
+      "file": "chf/nchf_final_unit_redirect.yaml",
+      "description": "The last grant has finalUnitAction REDIRECT and the redirect server (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_final_unit_restrict_access",
+      "file": "chf/nchf_final_unit_restrict_access.yaml",
+      "description": "The last grant has finalUnitAction RESTRICT_ACCESS and the filter of what stays open (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_final_unit_terminate",
+      "file": "chf/nchf_final_unit_terminate.yaml",
+      "description": "The last grant has finalUnitAction TERMINATE; after it, QUOTA_LIMIT_REACHED (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_invalid_usage",
+      "file": "chf/nchf_invalid_usage.yaml",
+      "description": "Update with a negative localSequenceNumber 400, the corrected one 200 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_malformed_body",
+      "file": "chf/nchf_malformed_body.yaml",
+      "description": "Create with broken JSON 400, with a text as invocationSequenceNumber 400 (TS 29.500)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_missing_mandatory_ie",
+      "file": "chf/nchf_missing_mandatory_ie.yaml",
+      "description": "Create without nfConsumerIdentification or invocationTimeStamp 400 MANDATORY_IE_MISSING (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_notify_abort_receiver",
+      "file": "chf/nchf_notify_abort_receiver.yaml",
+      "description": "Receive ABORT_CHARGING for the session (TS 32.291)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_abort_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./chf-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_notify_abort_trigger",
+      "file": "chf/nchf_notify_abort_trigger.yaml",
+      "description": "Create -> the operator's abort 202, which the CHF must notify -> Release 204 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_abort_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$regex_extract",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_notify_reauthorization_receiver",
+      "file": "chf/nchf_notify_reauthorization_receiver.yaml",
+      "description": "Receive REAUTHORIZATION for the rating group that is on its last units (TS 32.291)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_reauthorization_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./chf-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_notify_reauthorization_trigger",
+      "file": "chf/nchf_notify_reauthorization_trigger.yaml",
+      "description": "Last grant -> top-up, which the CHF must notify -> Update 200 with a grant that is not the last (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "peer_flow": "nchf_notify_reauthorization_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-notify"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_foreign_session",
+      "file": "chf/nchf_oauth2_foreign_session.yaml",
+      "description": "An SMF opens a session 201, another SMF's Update and Release 403, the owner's Release 204 (TS 33.501, TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_lifecycle",
+      "file": "chf/nchf_oauth2_lifecycle.yaml",
+      "description": "With a token for its scope an SMF gets 201, 200 and 204 (TS 33.501, TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_no_token",
+      "file": "chf/nchf_oauth2_no_token.yaml",
+      "description": "Create without a token 401, with an invalid one 401 (TS 33.501)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_wrong_nf_type",
+      "file": "chf/nchf_oauth2_wrong_nf_type.yaml",
+      "description": "An AMF with a token for nchf-convergedcharging gets 403 (TS 33.501, TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_oauth2_wrong_scope",
+      "file": "chf/nchf_oauth2_wrong_scope.yaml",
+      "description": "An SMF whose token is for nchf-spendinglimitcontrol gets 403 (TS 33.501)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-security"
+      ]
+    },
+    {
+      "name": "nchf_offline_lifecycle",
+      "file": "chf/nchf_offline_lifecycle.yaml",
+      "description": "Create 201 without a grant -> Update 200 -> Release 204 -> Update 404 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_online_lifecycle",
+      "file": "chf/nchf_online_lifecycle.yaml",
+      "description": "Create 201 with a grant -> Update 200 with the next grant -> Release 204 (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_quota_limit_reached",
+      "file": "chf/nchf_quota_limit_reached.yaml",
+      "description": "Create for a subscriber with nothing left 403 QUOTA_LIMIT_REACHED (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_unknown_session",
+      "file": "chf/nchf_unknown_session.yaml",
+      "description": "Update and Release of an unknown ChargingDataRef 404 CONTEXT_NOT_FOUND (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "chf-compliance"
+      ]
+    },
+    {
+      "name": "nchf_update_repeated",
+      "file": "chf/nchf_update_repeated.yaml",
+      "description": "A repeated Update gets the same answer and is charged once, as the balance shows (TS 32.291)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "chf",
+      "nfs": [
+        "chf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "chf-compliance"
       ]
     },
     {
@@ -1833,6 +3024,40 @@
       ]
     },
     {
+      "name": "diameter_gx_pcrf_policy_responder",
+      "file": "diameter/gx/pcrf_policy_responder.yaml",
+      "description": "PCRF answers the first Gx CCR with QCI 9, ARP 8, the APN-AMBR and a charging rule",
+      "type": "server",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "pcrf",
+      "nfs": [
+        "pcrf"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_gx_pgw_policy_session",
+      "send_messages": [
+        "CCA"
+      ],
+      "events": [
+        "CCR.Initial",
+        "CCR.Termination",
+        "CCR.Update",
+        "Error"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ]
+    },
+    {
       "name": "diameter_gx_pgw_ccr_rar_session",
       "file": "diameter/gx/pgw_ccr_rar_session.yaml",
       "description": "PGW runs a Gx session (CCR-I, RAR/RAA, CCR-U, CCR-T) and expects CCA 2001 for each CCR and a RAR on the session",
@@ -1900,6 +3125,42 @@
         "any_state_transitions",
         "on_timeout",
         "peer_flow"
+      ]
+    },
+    {
+      "name": "diameter_gx_pgw_policy_session",
+      "file": "diameter/gx/pgw_policy_session.yaml",
+      "description": "PGW opens a Gx session, checks the QCI, ARP, APN-AMBR and charging rule in the answer, then terminates",
+      "type": "client",
+      "protocol": "diameter",
+      "protocols": [
+        "diameter"
+      ],
+      "nf": "pgw",
+      "nfs": [
+        "pgw"
+      ],
+      "category": "functional",
+      "peer_flow": "diameter_gx_pcrf_policy_responder",
+      "send_messages": [
+        "CCRInit",
+        "CCRTerminate"
+      ],
+      "events": [
+        "CCA",
+        "Error",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$hex"
       ]
     },
     {
@@ -2894,6 +4155,236 @@
       "suites": [
         "gnb-security-ext",
         "pentest-n2"
+      ]
+    },
+    {
+      "name": "cag_handover_member",
+      "file": "gnb/cag_handover_member.yaml",
+      "description": "N2 handover into a CAG cell whose CAG the subscriber is in; expect HANDOVER COMMAND",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "HandoverRequestAcknowledge",
+        "HandoverRequired",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "HandoverCommand",
+        "HandoverPreparationFailure",
+        "HandoverRequest",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "gnb-cag"
+      ]
+    },
+    {
+      "name": "cag_handover_not_member_refused",
+      "file": "gnb/cag_handover_not_member_refused.yaml",
+      "description": "N2 handover into a CAG cell whose CAG the subscriber is not in; expect HANDOVER PREPARATION FAILURE",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "AuthResponse",
+        "HandoverRequestAcknowledge",
+        "HandoverRequired",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "HandoverCommand",
+        "HandoverPreparationFailure",
+        "HandoverRequest",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "gnb-cag"
+      ]
+    },
+    {
+      "name": "cag_only_public_cell_rejected",
+      "file": "gnb/cag_only_public_cell_rejected.yaml",
+      "description": "Registration of a CAG-only subscriber from a cell that is no CAG cell; expect REGISTRATION REJECT with 5GMM cause 76",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "AuthResponse",
+        "InitialUEMessage",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.RegistrationAccept",
+        "NASDownlinkTransport.RegistrationReject",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "params"
+      ],
+      "suites": [
+        "gnb-cag"
+      ]
+    },
+    {
+      "name": "cag_registration_member",
+      "file": "gnb/cag_registration_member.yaml",
+      "description": "Registration through a CAG the subscriber is in; check the CAG information list and the Mobility Restriction List",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.RegistrationReject",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params"
+      ],
+      "suites": [
+        "gnb-cag"
+      ]
+    },
+    {
+      "name": "cag_registration_not_member_rejected",
+      "file": "gnb/cag_registration_not_member_rejected.yaml",
+      "description": "Registration from a CAG cell whose CAG the subscriber is not in; expect REGISTRATION REJECT with 5GMM cause 76",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "AuthResponse",
+        "InitialUEMessage",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.RegistrationAccept",
+        "NASDownlinkTransport.RegistrationReject",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params"
+      ],
+      "suites": [
+        "gnb-cag"
       ]
     },
     {
@@ -4051,8 +5542,8 @@
         "OR(NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.ConfigurationUpdateCommand)",
         "OR(NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.5GMMStatus)",
         "OR(NGSetupFailure, ErrorIndication)",
-        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionReleaseCommand)",
-        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionReleaseCommand, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.ConfigurationUpdateCommand)",
+        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand, PDUSessionReleaseCommand, PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand)",
+        "OR(PDUSessionResourceSetupRequest, PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand, PDUSessionReleaseCommand, PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.ConfigurationUpdateCommand)",
         "Start",
         "UEContextReleaseCommand"
       ],
@@ -4221,6 +5712,124 @@
         "on_timeout",
         "message_body",
         "template"
+      ]
+    },
+    {
+      "name": "load_amf_churn",
+      "file": "gnb/load_amf_churn.yaml",
+      "description": "Churn on an AMF - registration, PDU session, N2 handover, idle, service request, paging and deregistration per UE",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap",
+        "sbi"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb",
+        "nef"
+      ],
+      "category": "load",
+      "send_messages": [
+        "AuthResponse",
+        "DeregistrationRequest",
+        "HandoverNotify",
+        "HandoverRequestAcknowledge",
+        "HandoverRequired",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SBI_Request",
+        "SecurityModeComplete",
+        "ServiceRequest",
+        "ServiceRequestNasContainer",
+        "UEContextReleaseComplete",
+        "UEContextReleaseRequest"
+      ],
+      "events": [
+        "Error",
+        "HandoverCommand",
+        "HandoverPreparationFailure",
+        "HandoverRequest",
+        "InitialContextSetupRequest",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "InitialContextSetupRequest.ServiceAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.ConfigurationUpdateCommand",
+        "NASDownlinkTransport.DLNASTransport.LPPContainer",
+        "NASDownlinkTransport.DeregistrationAccept",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UEContextReleaseCommand",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "ngap_realloc",
+        "ngap_handover_swap",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "message_body",
+        "params",
+        "peer",
+        "action_protocol",
+        "template"
+      ],
+      "suites": [
+        "amf_capacity"
+      ]
+    },
+    {
+      "name": "load_amf_fill",
+      "file": "gnb/load_amf_fill.yaml",
+      "description": "Fill an AMF - registration, one PDU session, then idle; the UE stays registered",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "load",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete",
+        "UEContextReleaseComplete",
+        "UEContextReleaseRequest"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.ConfigurationUpdateCommand",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UEContextReleaseCommand"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "params"
+      ],
+      "suites": [
+        "amf_capacity"
       ]
     },
     {
@@ -4848,6 +6457,70 @@
         "params",
         "peer",
         "template"
+      ]
+    },
+    {
+      "name": "n2_handover_inter_amf",
+      "file": "gnb/n2_handover_inter_amf.yaml",
+      "description": "N2 handover to a gNB on another AMF; containers and PDCP counts relayed, traffic and session kept, source context released",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "HandoverNotify",
+        "HandoverRequestAcknowledge",
+        "HandoverRequired",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionReleaseComplete",
+        "PDUSessionReleaseRequest",
+        "PDUSessionResourceReleaseResponse",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete",
+        "UEContextReleaseComplete",
+        "UplinkRANStatusTransfer"
+      ],
+      "events": [
+        "DownlinkRANStatusTransfer",
+        "Error",
+        "HandoverCommand",
+        "HandoverPreparationFailure",
+        "HandoverRequest",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UEContextReleaseCommand",
+        "UplaneComplete"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "ngap_handover_swap",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "gnb-inter-amf"
       ]
     },
     {
@@ -5763,6 +7436,62 @@
       ]
     },
     {
+      "name": "paging_downlink_data_user_plane",
+      "file": "gnb/paging_downlink_data_user_plane.yaml",
+      "description": "Downlink data for an idle UE; assert the page, the service accept and traffic on the re-established tunnel (TS 23.502 §4.2.3.3)",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete",
+        "ServiceRequest",
+        "UEContextReleaseComplete",
+        "UEContextReleaseRequest"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "InitialContextSetupRequest.ServiceAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.ConfigurationUpdateCommand",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "NASDownlinkTransport.ServiceAccept",
+        "OR(NASDownlinkTransport.ServiceReject, InitialContextSetupRequest.ServiceReject)",
+        "PDUSessionResourceSetupRequest",
+        "Paging",
+        "Start",
+        "UEContextReleaseCommand",
+        "UplaneComplete"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "ngap_realloc",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "event_or",
+        "message_body",
+        "params",
+        "template"
+      ]
+    },
+    {
       "name": "paging_no_response_retransmission",
       "file": "gnb/paging_no_response_retransmission.yaml",
       "description": "Go CM-IDLE, withhold ServiceRequest, observe whether the AMF retransmits Paging (YAML)",
@@ -5931,7 +7660,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "PDUSessionModifyRequest",
+        "OR(PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand)",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -5942,6 +7671,7 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "event_or",
         "message_body",
         "params",
         "template"
@@ -5976,7 +7706,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "PDUSessionModifyRequest",
+        "OR(PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand)",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -5987,6 +7717,7 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "event_or",
         "message_body",
         "params",
         "template"
@@ -6552,7 +8283,7 @@
         "InitialContextSetupRequest.RegistrationAccept",
         "NASDownlinkTransport.AuthenticationRequest",
         "NASDownlinkTransport.SecurityModeCommand",
-        "PDUSessionModifyRequest",
+        "OR(PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand)",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -6563,6 +8294,7 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "event_or",
         "message_body",
         "params",
         "template"
@@ -7405,6 +9137,7 @@
         "NASDownlinkTransport.DLNASTransport.PDUSessionModificationReject",
         "NASDownlinkTransport.SecurityModeCommand",
         "PDUSessionModifyRequest",
+        "PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand",
         "PDUSessionResourceSetupRequest",
         "Start"
       ],
@@ -8138,6 +9871,135 @@
         "on_timeout",
         "params",
         "template"
+      ]
+    },
+    {
+      "name": "registration_area_slice_plan",
+      "file": "gnb/registration_area_slice_plan.yaml",
+      "description": "Registration asking for two slices that the gNB supports where the slice plan has one; check that the Allowed NSSAI is that one",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "RANConfigurationUpdateAdvertisedTAs",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.RegistrationReject",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "RANConfigurationUpdateAcknowledge",
+        "RANConfigurationUpdateFailure",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "params"
+      ]
+    },
+    {
+      "name": "registration_area_slice_subset",
+      "file": "gnb/registration_area_slice_subset.yaml",
+      "description": "Registration asking for two slices where the gNB supports one; check that the Allowed NSSAI is that one",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "RANConfigurationUpdateAdvertisedTAs",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.RegistrationReject",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "RANConfigurationUpdateAcknowledge",
+        "RANConfigurationUpdateFailure",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "params"
+      ],
+      "suites": [
+        "gnb-area-slices"
+      ]
+    },
+    {
+      "name": "registration_area_slices_all",
+      "file": "gnb/registration_area_slices_all.yaml",
+      "description": "Registration asking for two slices that the gNB supports; check that both are allowed, then keep the gNB connected",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "RANConfigurationUpdateAdvertisedTAs",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.RegistrationReject",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "RANConfigurationUpdateAcknowledge",
+        "RANConfigurationUpdateFailure",
+        "Start"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "params"
+      ],
+      "suites": [
+        "gnb-area-slices"
       ]
     },
     {
@@ -10495,7 +12357,7 @@
         "NASDownlinkTransport.ConfigurationUpdateCommand",
         "NASDownlinkTransport.DeregistrationAccept",
         "NASDownlinkTransport.SecurityModeCommand",
-        "OR(UEContextReleaseCommand, UEContextModificationRequest, InitialContextSetupRequest, InitialContextSetupRequest.RegistrationAccept, InitialContextSetupRequest.ServiceAccept, PDUSessionResourceSetupRequest, PDUSessionReleaseCommand, PDUSessionModifyRequest, ErrorIndication, NASDownlinkTransport, NASDownlinkTransport.AuthenticationRequest, NASDownlinkTransport.SecurityModeCommand, NASDownlinkTransport.IdentityRequest, NASDownlinkTransport.RegistrationAccept, NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.ServiceAccept, NASDownlinkTransport.ServiceReject, NASDownlinkTransport.ConfigurationUpdateCommand, NASDownlinkTransport.DeregistrationRequest, NASDownlinkTransport.DeregistrationAccept, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.5GMMStatus)",
+        "OR(UEContextReleaseCommand, UEContextModificationRequest, InitialContextSetupRequest, InitialContextSetupRequest.RegistrationAccept, InitialContextSetupRequest.ServiceAccept, PDUSessionResourceSetupRequest, PDUSessionReleaseCommand, PDUSessionReleaseCommand.DLNASTransport.PDUSessionReleaseCommand, PDUSessionModifyRequest, PDUSessionModifyRequest.DLNASTransport.PDUSessionModificationCommand, ErrorIndication, NASDownlinkTransport, NASDownlinkTransport.AuthenticationRequest, NASDownlinkTransport.SecurityModeCommand, NASDownlinkTransport.IdentityRequest, NASDownlinkTransport.RegistrationAccept, NASDownlinkTransport.RegistrationReject, NASDownlinkTransport.ServiceAccept, NASDownlinkTransport.ServiceReject, NASDownlinkTransport.ConfigurationUpdateCommand, NASDownlinkTransport.DeregistrationRequest, NASDownlinkTransport.DeregistrationAccept, NASDownlinkTransport.DLNASTransport, NASDownlinkTransport.5GMMStatus)",
         "Start",
         "UEContextReleaseCommand"
       ],
@@ -10994,6 +12856,53 @@
         "final_checks",
         "any_state_transitions",
         "on_timeout",
+        "message_body",
+        "params",
+        "template"
+      ]
+    },
+    {
+      "name": "uplane_loss_rate",
+      "file": "gnb/uplane_loss_rate.yaml",
+      "description": "Registration and a PDU session, then 1000 pings through the tunnel; fails when more than 1% of the packets are lost",
+      "type": "client",
+      "protocol": "ngap",
+      "protocols": [
+        "ngap"
+      ],
+      "nf": "gnb",
+      "nfs": [
+        "gnb"
+      ],
+      "category": "functional",
+      "peer_flow": "e2e_cycle_amf",
+      "send_messages": [
+        "AuthResponse",
+        "InitialContextSetupResponse",
+        "InitialUEMessage",
+        "PDUSessionEstablishmentRequest",
+        "PDUSessionResourceSetupResponse",
+        "RegistrationComplete",
+        "SecurityModeComplete"
+      ],
+      "events": [
+        "Error",
+        "InitialContextSetupRequest.RegistrationAccept",
+        "NASDownlinkTransport.AuthenticationRequest",
+        "NASDownlinkTransport.SecurityModeCommand",
+        "PDUSessionResourceSetupRequest",
+        "Start",
+        "UplaneComplete"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
         "message_body",
         "params",
         "template"
@@ -12310,6 +14219,66 @@
       ]
     },
     {
+      "name": "namf_enable_ue_reachability",
+      "file": "namf/enable_ue_reachability.yaml",
+      "description": "PUT ue-reachind (Namf_MT) for a CM-IDLE UE that answers the page; assert 200 REACHABLE.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "EnableUeReachability"
+      ],
+      "events": [
+        "Start",
+        "rest.EnableUeReachability_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "namf_enable_ue_reachability_no_answer",
+      "file": "namf/enable_ue_reachability_no_answer.yaml",
+      "description": "PUT ue-reachind (Namf_MT) for a CM-IDLE UE that ignores the page; assert 504 UE_NOT_RESPONDING.",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "EnableUeReachability"
+      ],
+      "events": [
+        "Start",
+        "rest.EnableUeReachability_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "namf_n1_message_notify_receiver",
       "file": "namf/n1_message_notify_receiver.yaml",
       "description": "Receive + assert the AMF's N1MessageNotify (multipart, contains-based).",
@@ -12331,6 +14300,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -12357,6 +14327,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -13511,6 +15482,162 @@
       ]
     },
     {
+      "name": "nrf_nfm_instance_deregister",
+      "file": "nrf/nfm_instance_deregister.yaml",
+      "description": "Deregisters an NF instance a previous step registered, and expects 204",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_server",
+      "send_messages": [
+        "Nnrf_NFManagement_DeregisterNFInstance"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnrf_NFManagement_DeregisterNFInstance_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "peer"
+      ],
+      "suites": [
+        "nrf_instance_steps"
+      ]
+    },
+    {
+      "name": "nrf_nfm_instance_heartbeat",
+      "file": "nrf/nfm_instance_heartbeat.yaml",
+      "description": "Sends the heart-beat of an NF instance a previous step registered, and reads its profile back",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_server",
+      "send_messages": [
+        "Nnrf_NFManagement_GetNFInstance",
+        "Nnrf_NFManagement_UpdateNFInstance"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnrf_NFManagement_GetNFInstance_Answer",
+        "sbi.Nnrf_NFManagement_UpdateNFInstance_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nrf_instance_steps"
+      ]
+    },
+    {
+      "name": "nrf_nfm_instance_register",
+      "file": "nrf/nfm_instance_register.yaml",
+      "description": "Registers an SMF under a new instance id and leaves it registered for the next step of a suite",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_server",
+      "send_messages": [
+        "Nnrf_NFManagement_RegisterNFInstance"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nnrf_NFManagement_RegisterNFInstance_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template",
+        "$uuid"
+      ],
+      "suites": [
+        "nrf_instance_steps"
+      ]
+    },
+    {
+      "name": "nrf_nfm_instance_server",
+      "file": "nrf/nfm_instance_server.yaml",
+      "description": "An NRF stand-in that holds one NF instance and claims that every later request names it",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nrf",
+      "nfs": [
+        "nrf"
+      ],
+      "category": "functional",
+      "peer_flow": "nrf_nfm_instance_register",
+      "send_messages": [
+        "Nnrf_NFManagement_DeregisterNFInstance_Answer",
+        "Nnrf_NFManagement_GetNFInstance_Answer",
+        "Nnrf_NFManagement_RegisterNFInstance_Answer",
+        "Nnrf_NFManagement_UpdateNFInstance_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.Nnrf_NFManagement_DeregisterNFInstance",
+        "sbi.Nnrf_NFManagement_GetNFInstance",
+        "sbi.Nnrf_NFManagement_RegisterNFInstance",
+        "sbi.Nnrf_NFManagement_UpdateNFInstance"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
+      ]
+    },
+    {
       "name": "nrf_nfm_list_filtered",
       "file": "nrf/nfm_list_filtered.yaml",
       "description": "List collection with nf-type filter + limit boundaries.",
@@ -14004,6 +16131,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "message_body"
       ]
     },
@@ -14014,7 +16142,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14022,16 +16151,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenEmptyGrant",
-        "GetTokenPasswordGrant",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenEmptyGrant_Answer",
-        "rest.GetTokenPasswordGrant_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14053,7 +16180,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14061,14 +16189,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenBogusScope",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenBogusScope_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14090,7 +16218,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14098,14 +16227,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetToken",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetToken_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14127,7 +16256,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14135,16 +16265,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenNoInstanceId",
-        "GetTokenNoNfType",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenNoInstanceId_Answer",
-        "rest.GetTokenNoNfType_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14166,7 +16294,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14174,16 +16303,16 @@
       ],
       "send_messages": [
         "BstrNoAuth",
-        "GetToken",
         "NfmNoAuth",
-        "NfmWithBearer"
+        "NfmWithBearer",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.BstrNoAuth_Answer",
-        "rest.GetToken_Answer",
         "rest.NfmNoAuth_Answer",
-        "rest.NfmWithBearer_Answer"
+        "rest.NfmWithBearer_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14201,7 +16330,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14209,14 +16339,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetToken",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetToken_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14235,19 +16365,20 @@
     {
       "name": "nrf_oauth_token_burst_parallel",
       "file": "nrf/oauth_token_burst_parallel.yaml",
-      "description": "Register one consumer, then fire a 100-request concurrent token burst (20 in flight); tally the 200/429 split.",
+      "description": "Register one consumer, then fire a 100-request concurrent token burst (20 in flight); all are answered, none refused but by 429, and at least one with 200.",
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
         "external"
       ],
       "send_messages": [
-        "GetTokenBurst",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
@@ -14258,6 +16389,8 @@
         "parallel_send",
         "check",
         "extract",
+        "final_checks",
+        "on_timeout",
         "message_body",
         "peer",
         "template",
@@ -14271,7 +16404,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14279,13 +16413,13 @@
       ],
       "category": "functional",
       "send_messages": [
-        "GetToken",
-        "RegisterConsumer"
+        "RegisterConsumer",
+        "SBI_Request"
       ],
       "events": [
         "Start",
-        "rest.GetToken_Answer",
-        "rest.RegisterConsumer_Answer"
+        "rest.RegisterConsumer_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14306,7 +16440,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14314,16 +16449,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetTokenBad",
-        "GetTokenGood",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetTokenBad_Answer",
-        "rest.GetTokenGood_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14346,7 +16479,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14354,22 +16488,14 @@
       ],
       "send_messages": [
         "DeregisterNF",
-        "GetToken1",
-        "GetToken2",
-        "GetToken3",
-        "GetToken4",
-        "GetToken5",
-        "RegisterNF"
+        "RegisterNF",
+        "SBI_Request"
       ],
       "events": [
         "Start",
         "rest.DeregisterNF_Answer",
-        "rest.GetToken1_Answer",
-        "rest.GetToken2_Answer",
-        "rest.GetToken3_Answer",
-        "rest.GetToken4_Answer",
-        "rest.GetToken5_Answer",
-        "rest.RegisterNF_Answer"
+        "rest.RegisterNF_Answer",
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14544,18 +16670,19 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
         "external"
       ],
       "send_messages": [
-        "GetToken"
+        "SBI_Request"
       ],
       "events": [
         "Start",
-        "rest.GetToken_Answer"
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14739,7 +16866,8 @@
       "type": "client",
       "protocol": "rest",
       "protocols": [
-        "rest"
+        "rest",
+        "sbi"
       ],
       "nf": "external",
       "nfs": [
@@ -14750,7 +16878,7 @@
         "Discover",
         "Heartbeat",
         "Register",
-        "Token"
+        "SBI_Request"
       ],
       "events": [
         "Error",
@@ -14758,7 +16886,7 @@
         "rest.Discover_Answer",
         "rest.Heartbeat_Answer",
         "rest.Register_Answer",
-        "rest.Token_Answer"
+        "sbi.SBI_Request_Answer"
       ],
       "uses": [
         "send",
@@ -14915,6 +17043,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "binding",
         "message_body",
@@ -15331,6 +17460,138 @@
       ]
     },
     {
+      "name": "nnssf_home_plmn_not_served",
+      "file": "nssf/nnssf_home_plmn_not_served.yaml",
+      "description": "GET network-slice-information for a UE of another PLMN -> 403 (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_malformed_nf_id",
+      "file": "nssf/nnssf_malformed_nf_id.yaml",
+      "description": "GET network-slice-information with a malformed nf-id -> 400 ProblemDetails (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_malformed_nf_type",
+      "file": "nssf/nnssf_malformed_nf_type.yaml",
+      "description": "GET network-slice-information with a malformed nf-type -> 400 ProblemDetails (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_malformed_tai",
+      "file": "nssf/nnssf_malformed_tai.yaml",
+      "description": "GET network-slice-information with a malformed tai -> 400 ProblemDetails (TS 29.531 clause 6.1.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
       "name": "nnssf_missing_nftype_400",
       "file": "nssf/nnssf_missing_nftype_400.yaml",
       "description": "GET network-slice-information without nf-type -> 400",
@@ -15395,6 +17656,206 @@
       ]
     },
     {
+      "name": "nnssf_nssaiavailability_malformed_nf_id",
+      "file": "nssf/nnssf_nssaiavailability_malformed_nf_id.yaml",
+      "description": "PUT nssai-availability/{nfId} with an nfId that is not a UUID -> 400 (TS 29.571 clause 5.3.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_notify_receiver",
+      "file": "nssf/nnssf_nssaiavailability_notify_receiver.yaml",
+      "description": "Receive the NSSF's notification of changed slices in a tracking area and check it (TS 29.531)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "nnssf_nssaiavailability_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./nssai-availability-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_notify_trigger",
+      "file": "nssf/nnssf_nssaiavailability_notify_trigger.yaml",
+      "description": "PUT a report -> POST subscriptions 201 -> PUT a changed report, which the NSSF must notify (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "peer_flow": "nnssf_nssaiavailability_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_options",
+      "file": "nssf/nnssf_nssaiavailability_options.yaml",
+      "description": "OPTIONS nssai-availability -> 200 with Accept-Encoding gzip (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_patch_lifecycle",
+      "file": "nssf/nnssf_nssaiavailability_patch_lifecycle.yaml",
+      "description": "PUT -> PATCH add, replace, remove -> GET follows the patched report -> DELETE 204 -> DELETE 404 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_patch_refused",
+      "file": "nssf/nnssf_nssaiavailability_patch_refused.yaml",
+      "description": "PATCH without a report -> 404; PATCH with one bad operation -> refused and nothing is applied (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
       "name": "nnssf_nssaiavailability_put_select_ta",
       "file": "nssf/nnssf_nssaiavailability_put_select_ta.yaml",
       "description": "PUT nssai-availability per TA then GET selection → rejectedNssaiInTa",
@@ -15427,6 +17888,513 @@
       ]
     },
     {
+      "name": "nnssf_nssaiavailability_subscription_lifecycle",
+      "file": "nssf/nnssf_nssaiavailability_subscription_lifecycle.yaml",
+      "description": "POST subscriptions 201 -> PATCH adds a tracking area 200 -> DELETE 204 -> DELETE 404 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_subscription_refused",
+      "file": "nssf/nnssf_nssaiavailability_subscription_refused.yaml",
+      "description": "POST subscriptions without nfNssaiAvailabilityUri, then without event -> 400 (TS 29.531 clause 5.3.2.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_nssaiavailability_tai_range",
+      "file": "nssf/nnssf_nssaiavailability_tai_range.yaml",
+      "description": "PUT a report with a taiRangeList -> GET inside the range is restricted, GET outside is not (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_foreign_report",
+      "file": "nssf/nnssf_oauth2_foreign_report.yaml",
+      "description": "An AMF writes its own report 200, another AMF's PUT and DELETE 403, its own DELETE 204 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_foreign_subscription",
+      "file": "nssf/nnssf_oauth2_foreign_subscription.yaml",
+      "description": "An AMF subscribes 201, another AMF's DELETE 403, the owner's DELETE 204 (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_invalid_token",
+      "file": "nssf/nnssf_oauth2_invalid_token.yaml",
+      "description": "GET network-slice-information with an invalid token -> 401 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_no_token",
+      "file": "nssf/nnssf_oauth2_no_token.yaml",
+      "description": "GET network-slice-information and PUT nssai-availability without a token -> 401 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_registration_ok",
+      "file": "nssf/nnssf_oauth2_registration_ok.yaml",
+      "description": "Register at the NRF -> token for nnssf-nsselection -> GET network-slice-information 200 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_wrong_nf_type",
+      "file": "nssf/nnssf_oauth2_wrong_nf_type.yaml",
+      "description": "PUT nssai-availability with an SMF's token -> 403 (TS 29.531 clause 5.3.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_oauth2_wrong_scope",
+      "file": "nssf/nnssf_oauth2_wrong_scope.yaml",
+      "description": "PUT nssai-availability with a token for nnssf-nsselection -> 403 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "nssf-security"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_missing_roaming_indication",
+      "file": "nssf/nnssf_pdu_session_missing_roaming_indication.yaml",
+      "description": "GET network-slice-information (PDU session) without roamingIndication -> 400 (TS 29.531 clause 5.2.2.2.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_ok",
+      "file": "nssf/nnssf_pdu_session_ok.yaml",
+      "description": "GET network-slice-information (PDU session) for an offered slice -> 200 with nsiInformation.nrfId (TS 29.531 clause 5.2.2.2.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_rejected_in_ta",
+      "file": "nssf/nnssf_pdu_session_rejected_in_ta.yaml",
+      "description": "PUT a tracking area's slices -> GET (PDU session): 200 for the slice it has, 403 SNSSAI_NOT_SUPPORTED for the other (TS 29.531 clause 5.2.2.2.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_pdu_session_snssai_not_supported",
+      "file": "nssf/nnssf_pdu_session_snssai_not_supported.yaml",
+      "description": "GET network-slice-information (PDU session) for a slice outside the plan -> 403 SNSSAI_NOT_SUPPORTED (TS 29.531)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_registration_default_slices",
+      "file": "nssf/nnssf_registration_default_slices.yaml",
+      "description": "GET network-slice-information (registration) with nothing requested -> 200, only the default subscribed slice is allowed (TS 29.531 clause 5.2.2.2.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
       "name": "nnssf_registration_ok",
       "file": "nssf/nnssf_registration_ok.yaml",
       "description": "GET network-slice-information (registration) -> 200 allowedNssai contains 000001",
@@ -15450,6 +18418,72 @@
       "uses": [
         "send",
         "check",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_registration_rejected_in_plmn",
+      "file": "nssf/nnssf_registration_rejected_in_plmn.yaml",
+      "description": "GET network-slice-information (registration) with one unknown slice -> 200, one allowed and one in rejectedNssaiInPlmn (TS 29.531 clause 5.2.2.2.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
+      ]
+    },
+    {
+      "name": "nnssf_registration_sd_case_insensitive",
+      "file": "nssf/nnssf_registration_sd_case_insensitive.yaml",
+      "description": "GET network-slice-information (registration) with an SD in upper case -> 200, allowed (TS 29.531 clause 5.2.2.2.2)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
         "on_timeout",
         "message_body",
         "peer"
@@ -15492,6 +18526,39 @@
         "on_timeout",
         "message_body",
         "peer"
+      ]
+    },
+    {
+      "name": "nnssf_ue_cu_current_access",
+      "file": "nssf/nnssf_ue_cu_current_access.yaml",
+      "description": "GET network-slice-information (ue-cu) with allowedNssaiCurrentAccess -> 200, only the slice still subscribed is allowed (TS 29.531 clause 5.2.2.2.4)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "nssf",
+      "nfs": [
+        "nssf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "nssf-compliance"
       ]
     },
     {
@@ -15738,6 +18805,38 @@
       ]
     },
     {
+      "name": "nudr_subscriber_two_dnns",
+      "file": "nudr/nudr_subscriber_two_dnns.yaml",
+      "description": "Write a subscriber's session management and policy data with the DNNs internet and ims, and read them back (TS 29.505, TS 29.519)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udr",
+      "nfs": [
+        "udr"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
       "name": "fuzz_pcf_smpolicy_create",
       "file": "pcf/fuzz_pcf_smpolicy_create.yaml",
       "description": "Wire-level fuzz of the Npcf_SMPolicyControl create request body against a live PCF",
@@ -15797,6 +18896,39 @@
       ]
     },
     {
+      "name": "npcf_ampolicy_create_invalid_400",
+      "file": "pcf/npcf_ampolicy_create_invalid_400.yaml",
+      "description": "Create of an AM policy association without a SUPI, and with a body that is not JSON: 400 each (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
       "name": "npcf_ampolicy_create_ok",
       "file": "pcf/npcf_ampolicy_create_ok.yaml",
       "description": "POST policies for a provisioned subscriber → 201 + PolicyAssociation (ueAmbr/triggers/suppFeat)",
@@ -15828,6 +18960,451 @@
       ],
       "suites": [
         "pcf-compliance"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_notify_receiver",
+      "file": "pcf/npcf_ampolicy_notify_receiver.yaml",
+      "description": "Receive the PCF's AM policy update with the new RFSP index (TS 29.507)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_ampolicy_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./am-policy-notify/update"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_notify_trigger",
+      "file": "pcf/npcf_ampolicy_notify_trigger.yaml",
+      "description": "Create an AM policy, then change the subscriber's RFSP index at the UDR, which the PCF must notify (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_ampolicy_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_unknown_404",
+      "file": "pcf/npcf_ampolicy_unknown_404.yaml",
+      "description": "Read, update and delete of an AM policy association that does not exist: 404 each (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_update_ok",
+      "file": "pcf/npcf_ampolicy_update_ok.yaml",
+      "description": "Create 201 -> Update with LOC_CH 200 -> Read 200 shows the new location -> Delete 204 -> Read 404 (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_ampolicy_update_pra",
+      "file": "pcf/npcf_ampolicy_update_pra.yaml",
+      "description": "Presence reporting areas in the association, and the UE's presence reported in an update (TS 29.507)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-ampolicy"
+      ]
+    },
+    {
+      "name": "npcf_bdtpolicy_invalid_400",
+      "file": "pcf/npcf_bdtpolicy_invalid_400.yaml",
+      "description": "Requests without an aspId and with a body that is not JSON: 400 each (TS 29.554)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-bdt"
+      ]
+    },
+    {
+      "name": "npcf_bdtpolicy_lifecycle",
+      "file": "pcf/npcf_bdtpolicy_lifecycle.yaml",
+      "description": "Create 201 with a transfer policy -> Update selects it 200 -> Read 200 shows the selection (TS 29.554)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-bdt"
+      ]
+    },
+    {
+      "name": "npcf_bdtpolicy_unknown_404",
+      "file": "pcf/npcf_bdtpolicy_unknown_404.yaml",
+      "description": "Read and update of a background data transfer policy that does not exist: 404 each (TS 29.554)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-bdt"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_invalid_400",
+      "file": "pcf/npcf_eventexposure_invalid_400.yaml",
+      "description": "Subscriptions without an event, without a notifUri and with a body that is not JSON: 400 each (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_lifecycle",
+      "file": "pcf/npcf_eventexposure_lifecycle.yaml",
+      "description": "Subscribe 201 -> Read 200 -> Replace 200 -> Read 200 -> Unsubscribe 204 -> Read 404 (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_plmn_change_receiver",
+      "file": "pcf/npcf_eventexposure_plmn_change_receiver.yaml",
+      "description": "Receive the PCF's PLMN_CH report with the UE and its new PLMN (TS 29.523)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_eventexposure_plmn_change_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./pcf-event-notify/notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_plmn_change_trigger",
+      "file": "pcf/npcf_eventexposure_plmn_change_trigger.yaml",
+      "description": "Subscribe to PLMN_CH, then report a UE's new serving PLMN, which the PCF must notify (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "functional",
+      "peer_flow": "npcf_eventexposure_plmn_change_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "pcf-eventexposure"
+      ]
+    },
+    {
+      "name": "npcf_eventexposure_unknown_404",
+      "file": "pcf/npcf_eventexposure_unknown_404.yaml",
+      "description": "Read, replace and removal of a subscription that does not exist: 404 each (TS 29.523)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "pcf",
+      "nfs": [
+        "pcf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "pcf-eventexposure"
       ]
     },
     {
@@ -16256,6 +19833,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -16312,6 +19890,7 @@
       "uses": [
         "send",
         "check",
+        "final_checks",
         "on_timeout",
         "message_body"
       ]
@@ -16353,7 +19932,7 @@
     {
       "name": "npcf_smpolicy_usage_report_revoke",
       "file": "pcf/npcf_smpolicy_usage_report_revoke.yaml",
-      "description": "POST sm-policies (metered) → US_RE accuUsageReports accumulate past threshold → monitored rule revoked",
+      "description": "POST sm-policies (metered) → US_RE accuUsageReports accumulate past threshold → monitored rule revoked, and still in the next session",
       "type": "client",
       "protocol": "sbi",
       "protocols": [
@@ -16573,6 +20152,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow"
       ]
     },
@@ -16632,6 +20212,84 @@
         "final_checks",
         "peer_flow",
         "message_body"
+      ]
+    },
+    {
+      "name": "rest_subscriber_provisioning",
+      "file": "rest/subscriber_provisioning_client.yaml",
+      "description": "Creates a subscriber at an HTTP API with a bearer token, reads it back and deletes it",
+      "type": "client",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "rest_subscriber_provisioning_server",
+      "send_messages": [
+        "CreateSubscriber",
+        "DeleteSubscriber",
+        "GetSubscriber"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "rest.CreateSubscriber_Answer",
+        "rest.DeleteSubscriber_Answer",
+        "rest.GetSubscriber_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
+      "name": "rest_subscriber_provisioning_server",
+      "file": "rest/subscriber_provisioning_server.yaml",
+      "description": "A provisioning API stand-in that creates, returns and deletes one subscriber and wants a bearer token",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "rest_subscriber_provisioning",
+      "send_messages": [
+        "CreateSubscriber_Answer",
+        "DeleteSubscriber_Answer",
+        "GetSubscriber_Answer"
+      ],
+      "events": [
+        "Error",
+        "rest.DELETE./api/v1/subscribers/sub-1001",
+        "rest.GET./api/v1/subscribers/sub-1001",
+        "rest.POST./api/v1/subscribers"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
       ]
     },
     {
@@ -17215,6 +20873,201 @@
       ]
     },
     {
+      "name": "smf_dut_forwarding_known_good",
+      "file": "smf/dut_forwarding_known_good.yaml",
+      "description": "Self-associating UPF forwarding check (N4 + N3) for use as a fuzz known-good replay",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPHeartbeatRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPHeartbeatResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "peer",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ]
+    },
+    {
+      "name": "upf_dut_graceful_release",
+      "file": "smf/dut_graceful_release.yaml",
+      "description": "UPF as the only real NF; before maintenance it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPAssociationReleaseRequest",
+        "PFCPAssociationUpdateResponse",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationReleaseResponse",
+        "pfcp.PFCPAssociationUpdateRequest",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "dut",
+        "message_body"
+      ],
+      "suites": [
+        "upf_dut_drain"
+      ]
+    },
+    {
+      "name": "upf_dut_idle_buffering",
+      "file": "smf/dut_idle_buffering.yaml",
+      "description": "UPF as the only real NF; it buffers downlink for an idle UE, reports it to the SMF, and delivers it when the tunnel is back",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest",
+        "PFCPSessionReportResponse"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse",
+        "pfcp.PFCPSessionReportRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ],
+      "suites": [
+        "upf_dut_usage"
+      ]
+    },
+    {
+      "name": "upf_dut_ipv6_echo",
+      "file": "smf/dut_ipv6_echo.yaml",
+      "description": "UPF as the only real NF; an IPv6 session with a prefix from the UPF, a Router Advertisement, and an echo both ways",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "template",
+        "$b64_ipv4",
+        "$b64_ipv6",
+        "$b64_u32",
+        "$n3_teid"
+      ],
+      "suites": [
+        "upf_dut_ipv6"
+      ]
+    },
+    {
       "name": "upf_dut_session_and_traffic",
       "file": "smf/dut_session_and_traffic.yaml",
       "description": "UPF as the only real NF — Runik is the SMF on N4 and the gNB on N3; a PFCP session, then ICMP through the tunnel and back",
@@ -17265,6 +21118,56 @@
       ]
     },
     {
+      "name": "upf_dut_usage_report",
+      "file": "smf/dut_usage_report.yaml",
+      "description": "UPF as the only real NF; it reports a session's volume at the threshold and at deletion, for traffic that a data-network server counted",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionReportResponse"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionReportRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ],
+      "suites": [
+        "upf_dut_usage"
+      ]
+    },
+    {
       "name": "fuzz_smf_create_smcontext_body",
       "file": "smf/fuzz_smf_create_smcontext_body.yaml",
       "description": "Wire-level fuzz of the Nsmf_PDUSession CreateSMContext request body against a live SMF",
@@ -17292,6 +21195,45 @@
         "on_timeout",
         "message_body",
         "peer"
+      ]
+    },
+    {
+      "name": "load_pfcp_session_establish_steps",
+      "file": "smf/load_pfcp_session_establish_steps.yaml",
+      "description": "Stepped load of PFCP session establishments that looks for the rate a UPF cannot keep up with",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "load",
+      "peer_flow": "upf_pfcp_responder",
+      "send_messages": [
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "load",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "pfcp_load_steps"
       ]
     },
     {
@@ -17324,7 +21266,42 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_dnn_without_upf",
+      "file": "smf/nsmf_create_smcontext_dnn_without_upf.yaml",
+      "description": "With the UPF of ims gone, a session on ims is refused and one on internet is set up (TS 23.501 clause 6.3.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
       ]
     },
     {
@@ -17357,6 +21334,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -17422,7 +21400,43 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_malformed_n1",
+      "file": "smf/nsmf_create_smcontext_malformed_n1.yaml",
+      "description": "CreateSMContext whose N1 part is garbage, truncated or another message is refused with a 4xx (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "smf-sbi"
       ]
     },
     {
@@ -17455,7 +21469,45 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_n1",
+      "file": "smf/nsmf_create_smcontext_n1.yaml",
+      "description": "CreateSMContext as multipart/related with a PDU Session Establishment Request, then release (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
       ]
     },
     {
@@ -17524,6 +21576,40 @@
       ]
     },
     {
+      "name": "smf_nsmf_create_smcontext_two_dnns",
+      "file": "smf/nsmf_create_smcontext_two_dnns.yaml",
+      "description": "One session on internet and one on ims, each with an address of its own UPF (TS 23.501 clause 6.3.3)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
       "name": "smf_nsmf_create_smcontext_unauthorized_token",
       "file": "smf/nsmf_create_smcontext_unauthorized_token.yaml",
       "description": "AMF CreateSMContext with forged OAuth2 token — expect 401/403/4xx rejection",
@@ -17587,6 +21673,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -17620,6 +21707,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -17653,7 +21741,290 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_create_smcontext_upf_fails",
+      "file": "smf/nsmf_create_smcontext_upf_fails.yaml",
+      "description": "The SM context of a session that the UPF refuses, or does not answer, is gone 5 seconds later (TS 23.502 clause 4.3.2.2.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_invalid",
+      "file": "smf/nsmf_event_exposure_invalid.yaml",
+      "description": "Event subscriptions without events, without an address, expired or malformed get 400, an unknown one 404 (TS 29.508)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_lifecycle",
+      "file": "smf/nsmf_event_exposure_lifecycle.yaml",
+      "description": "Subscribe to SMF events, read, replace and delete the subscription, and find it gone (TS 29.508)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_notify_receiver",
+      "file": "smf/nsmf_event_exposure_notify_receiver.yaml",
+      "description": "Receive the SMF's notification of a released PDU session and check it (TS 29.508)",
+      "type": "server",
+      "protocol": "rest",
+      "protocols": [
+        "rest"
+      ],
+      "nf": "external",
+      "nfs": [
+        "external"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_nsmf_event_exposure_notify_trigger",
+      "send_messages": [
+        "Notify_Answer"
+      ],
+      "events": [
+        "rest.POST./smf-event-notify"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "on_timeout",
+        "peer_flow",
+        "message_body"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_event_exposure_notify_trigger",
+      "file": "smf/nsmf_event_exposure_notify_trigger.yaml",
+      "description": "Subscribe to PDU session releases, then set up and release a session, so that the SMF notifies (TS 29.508)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_nsmf_event_exposure_notify_receiver",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_hsmf_pdusession_lifecycle",
+      "file": "smf/nsmf_hsmf_pdusession_lifecycle.yaml",
+      "description": "A V-SMF creates, updates, retrieves and releases a home routed PDU session at the H-SMF (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_hsmf_pdusession_rejected",
+      "file": "smf/nsmf_hsmf_pdusession_rejected.yaml",
+      "description": "Home routed creates without a SUPI, malformed or for an unknown DNN, and requests for an unknown PDU session, are refused (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "smf-sbi"
+      ]
+    },
+    {
+      "name": "smf_nsmf_oauth2_required",
+      "file": "smf/nsmf_oauth2_required.yaml",
+      "description": "Requests to Nsmf_PDUSession and Nsmf_EventExposure without a valid access token get 401 (TS 33.501 clause 13.4.1)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer"
       ]
     },
     {
@@ -17724,7 +22095,8 @@
         "template"
       ],
       "suites": [
-        "smf-compliance"
+        "smf-compliance",
+        "smf-sbi"
       ]
     },
     {
@@ -17757,6 +22129,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -17790,6 +22163,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -17824,7 +22198,8 @@
         "template"
       ],
       "suites": [
-        "smf-compliance"
+        "smf-compliance",
+        "smf-sbi"
       ]
     },
     {
@@ -17857,6 +22232,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -17893,6 +22269,7 @@
       "suites": [
         "pentest-sbi",
         "signature-attack",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -18028,7 +22405,45 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
+      ]
+    },
+    {
+      "name": "smf_nsmf_update_smcontext_malformed_n1_n2",
+      "file": "smf/nsmf_update_smcontext_malformed_n1_n2.yaml",
+      "description": "UpdateSMContext with malformed N2 parts gets a 4xx, a malformed N1 part does no harm, and the session goes on (TS 29.502)",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "SBI_Request"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.SBI_Request_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "peer",
+        "template"
+      ],
+      "suites": [
+        "smf-sbi"
       ]
     },
     {
@@ -18129,7 +22544,8 @@
         "template"
       ],
       "suites": [
-        "smf-compliance"
+        "smf-compliance",
+        "smf-sbi"
       ]
     },
     {
@@ -18264,6 +22680,7 @@
       ],
       "suites": [
         "pentest-sbi",
+        "smf-sbi",
         "smf-security"
       ]
     },
@@ -18348,7 +22765,9 @@
         "pentest-n4",
         "smf-compliance",
         "upf-compliance",
-        "upf-security"
+        "upf-security",
+        "upf_itrue",
+        "upf_itrue_resource"
       ]
     },
     {
@@ -18384,7 +22803,11 @@
         "peer"
       ],
       "suites": [
-        "upf_dut"
+        "pfcp_load_steps",
+        "upf_dut",
+        "upf_dut_ipv6",
+        "upf_dut_usage",
+        "upf_n4_pool"
       ]
     },
     {
@@ -18418,10 +22841,15 @@
         "peer"
       ],
       "suites": [
+        "pfcp_load_steps",
         "smf-compliance",
         "upf-compliance",
         "upf_dut",
+        "upf_dut_drain",
+        "upf_dut_ipv6",
+        "upf_dut_usage",
         "upf_n4",
+        "upf_n4_pool",
         "upf_smoke"
       ]
     },
@@ -18765,6 +23193,60 @@
       ]
     },
     {
+      "name": "smf_pfcp_hijack_traffic_dut",
+      "file": "smf/pfcp_hijack_traffic_dut.yaml",
+      "description": "Duplicate-PDR hijack judged by traffic; the owner's uplink must still reach N6 after a second peer's attempt",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf",
+        "gnb"
+      ],
+      "dut": "upf",
+      "category": "negative",
+      "finding_class": "session-hijack",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPHeartbeatRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "UplaneComplete",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPHeartbeatResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "uplane_start",
+        "finding",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "nfs",
+        "dut",
+        "message_body",
+        "params",
+        "action_nf",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32",
+        "$n3_teid"
+      ]
+    },
+    {
       "name": "smf_pfcp_load_control_info",
       "file": "smf/pfcp_load_control_info.yaml",
       "description": "SMF reads the load and overload information a UPF attaches to its session answer",
@@ -18927,6 +23409,50 @@
         "on_timeout",
         "peer_flow",
         "template"
+      ],
+      "suites": [
+        "pfcp_loopback_smf_dials"
+      ]
+    },
+    {
+      "name": "smf_pfcp_periodic_usage_report",
+      "file": "smf/pfcp_periodic_usage_report.yaml",
+      "description": "SMF installs a 10 Mbit/s QER and a periodic URR, then checks and answers the usage reports the UPF sends",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "peer_flow": "upf_pfcp_periodic_report_responder",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionReportResponse"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionReportRequest"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$b64_ipv4"
       ],
       "suites": [
         "pfcp_loopback_smf_dials"
@@ -19173,6 +23699,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -19556,6 +24083,7 @@
       "suites": [
         "smf-compliance",
         "upf-compliance",
+        "upf_itrue",
         "upf_metrics",
         "upf_n4",
         "upf_smoke"
@@ -19639,6 +24167,7 @@
         "pfcp_loopback_smf_dials",
         "smf-security",
         "upf-security",
+        "upf_itrue",
         "upf_n4"
       ]
     },
@@ -19677,7 +24206,8 @@
         "pentest-n4",
         "pfcp_loopback_smf_dials",
         "smf-security",
-        "upf-security"
+        "upf-security",
+        "upf_itrue"
       ]
     },
     {
@@ -19801,6 +24331,40 @@
       ]
     },
     {
+      "name": "smf_pfcp_session_hold",
+      "file": "smf/pfcp_session_hold.yaml",
+      "description": "SMF establishes a session with a UE address the UPF allocates, and leaves it there (N4)",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "functional",
+      "send_messages": [
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body"
+      ],
+      "suites": [
+        "upf_n4_pool"
+      ]
+    },
+    {
       "name": "smf_pfcp_session_modify",
       "file": "smf/pfcp_session_modify.yaml",
       "description": "SMF establishes then modifies a PFCP session against a real UPF (N4)",
@@ -19843,6 +24407,94 @@
       ]
     },
     {
+      "name": "smf_pfcp_session_modify_cross_session_pdr",
+      "file": "smf/pfcp_session_modify_cross_session_pdr.yaml",
+      "description": "A second N4 peer modifies another peer's session by SEID, reusing its PDR ID; UPF must refuse",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "finding_class": "session-hijack",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPSessionDeletionRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPSessionDeletionResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "extract",
+        "finding",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body",
+        "params",
+        "action_nf",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
+      ]
+    },
+    {
+      "name": "smf_pfcp_session_modify_duplicate_pdr_id",
+      "file": "smf/pfcp_session_modify_duplicate_pdr_id.yaml",
+      "description": "Session Modification reusing an existing PDR ID; UPF must reject with Rule creation/modification Failure",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "peer_flow": "upf_pfcp_reject_modify_rule_failure_responder",
+      "send_messages": [
+        "PFCPAssociationSetupRequest",
+        "PFCPHeartbeatRequest",
+        "PFCPSessionEstablishmentRequest",
+        "PFCPSessionModificationRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPAssociationSetupResponse",
+        "pfcp.PFCPHeartbeatResponse",
+        "pfcp.PFCPSessionEstablishmentResponse",
+        "pfcp.PFCPSessionModificationResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ],
+      "suites": [
+        "upf_itrue"
+      ]
+    },
+    {
       "name": "smf_pfcp_session_modify_foreign_seid",
       "file": "smf/pfcp_session_modify_foreign_seid.yaml",
       "description": "Session Modification with a foreign header SEID after a real establish; UPF must reject (Cause 65)",
@@ -19878,7 +24530,8 @@
         "peer"
       ],
       "suites": [
-        "pentest-n4"
+        "pentest-n4",
+        "upf_itrue"
       ]
     },
     {
@@ -19995,6 +24648,7 @@
         "pfcp_loopback_smf_dials",
         "smf-security",
         "upf-security",
+        "upf_itrue",
         "upf_n4",
         "upf_smoke"
       ]
@@ -20036,6 +24690,41 @@
       ],
       "suites": [
         "upf_n4_multidnn"
+      ]
+    },
+    {
+      "name": "smf_pfcp_session_pool_exhausted",
+      "file": "smf/pfcp_session_pool_exhausted.yaml",
+      "description": "SMF asks for a UE address of a pool that has none left; the UPF rejects with \"All dynamic addresses are occupied\" (N4 negative)",
+      "type": "client",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "smf",
+      "nfs": [
+        "smf"
+      ],
+      "category": "negative",
+      "send_messages": [
+        "PFCPSessionEstablishmentRequest"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "pfcp.PFCPSessionEstablishmentResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "message_body"
+      ],
+      "suites": [
+        "upf_itrue_resource",
+        "upf_n4_pool"
       ]
     },
     {
@@ -20527,6 +25216,77 @@
         "on_timeout",
         "message_body",
         "peer"
+      ]
+    },
+    {
+      "name": "udm_amf_registration_ue_ambr",
+      "file": "udm/amf_registration_ue_ambr.yaml",
+      "description": "An AMF registers for a UE at the UDM, then reads am-data and checks the subscribed UE-AMBR",
+      "type": "client",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "udm_amf_registration_ue_ambr_server",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData",
+        "Nudm_UECM_3GppRegistration"
+      ],
+      "events": [
+        "Error",
+        "Start",
+        "sbi.Nudm_SDM_GetSubscriptionData_Answer",
+        "sbi.Nudm_UECM_3GppRegistration_Answer"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "peer"
+      ]
+    },
+    {
+      "name": "udm_amf_registration_ue_ambr_server",
+      "file": "udm/amf_registration_ue_ambr_server.yaml",
+      "description": "A UDM stand-in that accepts an AMF's registration for any SUPI and answers am-data with a UE-AMBR",
+      "type": "server",
+      "protocol": "sbi",
+      "protocols": [
+        "sbi"
+      ],
+      "nf": "udm",
+      "nfs": [
+        "udm"
+      ],
+      "category": "functional",
+      "peer_flow": "udm_amf_registration_ue_ambr",
+      "send_messages": [
+        "Nudm_SDM_GetSubscriptionData_Answer",
+        "Nudm_UECM_3GppRegistration_Answer"
+      ],
+      "events": [
+        "Error",
+        "sbi.Nudm_SDM_GetSubscriptionData",
+        "sbi.Nudm_UECM_3GppRegistration"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
+        "peer_flow",
+        "message_body",
+        "template"
       ]
     },
     {
@@ -22757,6 +27517,51 @@
       ],
       "uses": [
         "send",
+        "final_checks",
+        "peer_flow",
+        "message_body",
+        "template",
+        "$b64_ipv4",
+        "$b64_u32"
+      ],
+      "suites": [
+        "pfcp_loopback_smf_dials"
+      ]
+    },
+    {
+      "name": "upf_pfcp_periodic_report_responder",
+      "file": "upf/pfcp_periodic_report_responder.yaml",
+      "description": "UPF accepts a 10 Mbit/s QER and a periodic URR, and sends a usage report every period",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_periodic_usage_report",
+      "send_messages": [
+        "PFCPAssociationSetupResponse",
+        "PFCPSessionDeletionResponse",
+        "PFCPSessionEstablishmentResponse",
+        "PFCPSessionReportRequest"
+      ],
+      "events": [
+        "Error",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPSessionDeletionRequest",
+        "pfcp.PFCPSessionEstablishmentRequest",
+        "pfcp.PFCPSessionReportResponse"
+      ],
+      "uses": [
+        "send",
+        "check",
+        "final_checks",
+        "any_state_transitions",
+        "on_timeout",
         "peer_flow",
         "message_body",
         "template",
@@ -22792,6 +27597,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -22822,11 +27628,50 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
       "suites": [
         "pfcp_loopback_smf_dials"
+      ]
+    },
+    {
+      "name": "upf_pfcp_reject_modify_rule_failure_responder",
+      "file": "upf/pfcp_reject_modify_rule_failure_responder.yaml",
+      "description": "UPF accepts a session but answers a Session Modification with Rule creation/modification Failure",
+      "type": "server",
+      "protocol": "pfcp",
+      "protocols": [
+        "pfcp"
+      ],
+      "nf": "upf",
+      "nfs": [
+        "upf"
+      ],
+      "category": "functional",
+      "peer_flow": "smf_pfcp_session_modify_duplicate_pdr_id",
+      "send_messages": [
+        "PFCPAssociationReleaseResponse",
+        "PFCPAssociationSetupResponse",
+        "PFCPHeartbeatResponse",
+        "PFCPSessionDeletionResponse",
+        "PFCPSessionEstablishmentResponse",
+        "PFCPSessionModificationResponse"
+      ],
+      "events": [
+        "pfcp.PFCPAssociationReleaseRequest",
+        "pfcp.PFCPAssociationSetupRequest",
+        "pfcp.PFCPHeartbeatRequest",
+        "pfcp.PFCPSessionDeletionRequest",
+        "pfcp.PFCPSessionEstablishmentRequest",
+        "pfcp.PFCPSessionModificationRequest"
+      ],
+      "uses": [
+        "send",
+        "final_checks",
+        "peer_flow",
+        "message_body"
       ]
     },
     {
@@ -22852,6 +27697,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -22884,6 +27730,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -22916,6 +27763,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -22950,6 +27798,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow",
         "message_body"
       ],
@@ -23540,6 +28389,7 @@
       ],
       "uses": [
         "send",
+        "final_checks",
         "peer_flow"
       ],
       "suites": [
@@ -23624,6 +28474,30 @@
         "nrf_disc_missing_target_nf_type",
         "nrf_disc_requester_visibility",
         "nrf_disc_routing_indicator"
+      ]
+    },
+    {
+      "name": "nrf_instance_steps",
+      "file": "nrf/nrf_instance_steps.yaml",
+      "description": "Registers, heart-beats and deregisters one NF instance in three steps that share its id",
+      "steps": [
+        {
+          "name": "register",
+          "flow": "nrf_nfm_instance_register"
+        },
+        {
+          "name": "heartbeat",
+          "flow": "nrf_nfm_instance_heartbeat"
+        },
+        {
+          "name": "deregister",
+          "flow": "nrf_nfm_instance_deregister"
+        }
+      ],
+      "flows": [
+        "nrf_nfm_instance_deregister",
+        "nrf_nfm_instance_heartbeat",
+        "nrf_nfm_instance_register"
       ]
     },
     {
@@ -23857,6 +28731,29 @@
       ]
     },
     {
+      "name": "amf_capacity",
+      "file": "suites/amf_capacity.yaml",
+      "description": "Stepped load on an AMF that holds 10,000 idle UEs - registration, session, handover, service request, paging - to the rate it cannot keep up with",
+      "steps": [
+        {
+          "name": "one_cycle",
+          "flow": "load_amf_churn"
+        },
+        {
+          "name": "fill",
+          "flow": "load_amf_fill"
+        },
+        {
+          "name": "churn",
+          "flow": "load_amf_churn"
+        }
+      ],
+      "flows": [
+        "load_amf_churn",
+        "load_amf_fill"
+      ]
+    },
+    {
       "name": "ausf-compliance",
       "file": "suites/ausf_compliance.yaml",
       "description": "One-UE-per-flow Nausf SBI conformance pass for a 5G AUSF.",
@@ -24002,7 +28899,7 @@
     {
       "name": "bsf-compliance",
       "file": "suites/bsf_compliance.yaml",
-      "description": "Nbsf_Management register/discover/deregister conformance for Runik as SBI consumer against the BSF.",
+      "description": "Nbsf_Management conformance for Runik as SBI consumer against the BSF - register, discover by every kind of UE address, update, deregister, and the refusals.",
       "steps": [
         {
           "name": "binding_register_discover_deregister_ok",
@@ -24023,14 +28920,267 @@
         {
           "name": "binding_patch_update_ok",
           "flow": "nbsf_binding_patch_update_ok"
+        },
+        {
+          "name": "binding_ipv6_prefix64_ok",
+          "flow": "nbsf_binding_ipv6_prefix64_ok"
+        },
+        {
+          "name": "binding_ipv6_prefix56_ok",
+          "flow": "nbsf_binding_ipv6_prefix56_ok"
+        },
+        {
+          "name": "binding_add_ipv6_prefixes_ok",
+          "flow": "nbsf_binding_add_ipv6_prefixes_ok"
+        },
+        {
+          "name": "binding_mac_addr_ok",
+          "flow": "nbsf_binding_mac_addr_ok"
+        },
+        {
+          "name": "binding_ip_domain_ok",
+          "flow": "nbsf_binding_ip_domain_ok"
+        },
+        {
+          "name": "binding_gpsi_ok",
+          "flow": "nbsf_binding_gpsi_ok"
+        },
+        {
+          "name": "binding_diameter_only_ok",
+          "flow": "nbsf_binding_diameter_only_ok"
+        },
+        {
+          "name": "binding_duplicate_403",
+          "flow": "nbsf_binding_duplicate_403"
+        },
+        {
+          "name": "binding_discover_no_ue_address_400",
+          "flow": "nbsf_binding_discover_no_ue_address_400"
+        },
+        {
+          "name": "binding_create_no_pcf_address_400",
+          "flow": "nbsf_binding_create_no_pcf_address_400"
+        },
+        {
+          "name": "binding_create_wrong_media_type_415",
+          "flow": "nbsf_binding_create_wrong_media_type_415"
+        },
+        {
+          "name": "binding_delete_unknown_404",
+          "flow": "nbsf_binding_delete_unknown_404"
+        },
+        {
+          "name": "management_lifecycle",
+          "flow": "nbsf_management_lifecycle"
         }
       ],
       "flows": [
+        "nbsf_binding_add_ipv6_prefixes_ok",
         "nbsf_binding_create_missing_snssai_400",
+        "nbsf_binding_create_no_pcf_address_400",
+        "nbsf_binding_create_wrong_media_type_415",
+        "nbsf_binding_delete_unknown_404",
+        "nbsf_binding_diameter_only_ok",
+        "nbsf_binding_discover_no_ue_address_400",
         "nbsf_binding_discover_unknown_204",
+        "nbsf_binding_duplicate_403",
+        "nbsf_binding_gpsi_ok",
+        "nbsf_binding_ip_domain_ok",
+        "nbsf_binding_ipv6_prefix56_ok",
+        "nbsf_binding_ipv6_prefix64_ok",
+        "nbsf_binding_mac_addr_ok",
         "nbsf_binding_multi_match_400",
         "nbsf_binding_patch_update_ok",
-        "nbsf_binding_register_discover_deregister_ok"
+        "nbsf_binding_register_discover_deregister_ok",
+        "nbsf_management_lifecycle"
+      ]
+    },
+    {
+      "name": "chf-compliance",
+      "file": "suites/chf_compliance.yaml",
+      "description": "Nchf_ConvergedCharging of a standalone CHF: offline and online sessions, repeated requests charged once, the three final unit actions, and the 4xx causes (TS 32.291).",
+      "steps": [
+        {
+          "name": "offline_lifecycle",
+          "flow": "nchf_offline_lifecycle"
+        },
+        {
+          "name": "online_lifecycle",
+          "flow": "nchf_online_lifecycle"
+        },
+        {
+          "name": "create_repeated",
+          "flow": "nchf_create_repeated"
+        },
+        {
+          "name": "update_repeated",
+          "flow": "nchf_update_repeated"
+        },
+        {
+          "name": "container_repeated",
+          "flow": "nchf_container_repeated"
+        },
+        {
+          "name": "final_unit_terminate",
+          "flow": "nchf_final_unit_terminate"
+        },
+        {
+          "name": "final_unit_restrict_access",
+          "flow": "nchf_final_unit_restrict_access"
+        },
+        {
+          "name": "final_unit_redirect",
+          "flow": "nchf_final_unit_redirect"
+        },
+        {
+          "name": "quota_limit_reached",
+          "flow": "nchf_quota_limit_reached"
+        },
+        {
+          "name": "missing_mandatory_ie",
+          "flow": "nchf_missing_mandatory_ie"
+        },
+        {
+          "name": "malformed_body",
+          "flow": "nchf_malformed_body"
+        },
+        {
+          "name": "invalid_usage",
+          "flow": "nchf_invalid_usage"
+        },
+        {
+          "name": "unknown_session",
+          "flow": "nchf_unknown_session"
+        }
+      ],
+      "flows": [
+        "nchf_container_repeated",
+        "nchf_create_repeated",
+        "nchf_final_unit_redirect",
+        "nchf_final_unit_restrict_access",
+        "nchf_final_unit_terminate",
+        "nchf_invalid_usage",
+        "nchf_malformed_body",
+        "nchf_missing_mandatory_ie",
+        "nchf_offline_lifecycle",
+        "nchf_online_lifecycle",
+        "nchf_quota_limit_reached",
+        "nchf_unknown_session",
+        "nchf_update_repeated"
+      ]
+    },
+    {
+      "name": "chf-notify",
+      "file": "suites/chf_notify.yaml",
+      "description": "A CHF's REAUTHORIZATION after a top-up, which is applied once when it is repeated, and its ABORT_CHARGING (TS 32.291).",
+      "steps": [
+        {
+          "name": "reauthorization",
+          "flow": "nchf_notify_reauthorization_trigger",
+          "background_flows": [
+            "nchf_notify_reauthorization_receiver"
+          ]
+        },
+        {
+          "name": "abort",
+          "flow": "nchf_notify_abort_trigger",
+          "background_flows": [
+            "nchf_notify_abort_receiver"
+          ]
+        }
+      ],
+      "flows": [
+        "nchf_notify_abort_receiver",
+        "nchf_notify_abort_trigger",
+        "nchf_notify_reauthorization_receiver",
+        "nchf_notify_reauthorization_trigger"
+      ]
+    },
+    {
+      "name": "chf-security",
+      "file": "suites/chf_security.yaml",
+      "description": "OAuth2 on Nchf_ConvergedCharging: 401 without a valid token, 403 for a wrong scope, a wrong NF type and another SMF's session (TS 33.501, TS 32.291).",
+      "steps": [
+        {
+          "name": "oauth2_no_token",
+          "flow": "nchf_oauth2_no_token"
+        },
+        {
+          "name": "oauth2_lifecycle",
+          "flow": "nchf_oauth2_lifecycle"
+        },
+        {
+          "name": "oauth2_wrong_scope",
+          "flow": "nchf_oauth2_wrong_scope"
+        },
+        {
+          "name": "oauth2_wrong_nf_type",
+          "flow": "nchf_oauth2_wrong_nf_type"
+        },
+        {
+          "name": "oauth2_foreign_session",
+          "flow": "nchf_oauth2_foreign_session"
+        }
+      ],
+      "flows": [
+        "nchf_oauth2_foreign_session",
+        "nchf_oauth2_lifecycle",
+        "nchf_oauth2_no_token",
+        "nchf_oauth2_wrong_nf_type",
+        "nchf_oauth2_wrong_scope"
+      ]
+    },
+    {
+      "name": "gnb-area-slices",
+      "file": "suites/gnb_area_slices.yaml",
+      "description": "The Allowed NSSAI has only the slices that the gNBs of the tracking area support.",
+      "steps": [
+        {
+          "name": "registration_area_slice_subset",
+          "flow": "registration_area_slice_subset"
+        },
+        {
+          "name": "registration_area_slices_all",
+          "flow": "registration_area_slices_all"
+        }
+      ],
+      "flows": [
+        "registration_area_slice_subset",
+        "registration_area_slices_all"
+      ]
+    },
+    {
+      "name": "gnb-cag",
+      "file": "suites/gnb_cag.yaml",
+      "description": "Closed Access Group membership, enforced at registration and N2 handover, and given to the UE and the gNB.",
+      "steps": [
+        {
+          "name": "cag_registration_member",
+          "flow": "cag_registration_member"
+        },
+        {
+          "name": "cag_registration_not_member_rejected",
+          "flow": "cag_registration_not_member_rejected"
+        },
+        {
+          "name": "cag_only_public_cell_rejected",
+          "flow": "cag_only_public_cell_rejected"
+        },
+        {
+          "name": "cag_handover_member",
+          "flow": "cag_handover_member"
+        },
+        {
+          "name": "cag_handover_not_member_refused",
+          "flow": "cag_handover_not_member_refused"
+        }
+      ],
+      "flows": [
+        "cag_handover_member",
+        "cag_handover_not_member_refused",
+        "cag_only_public_cell_rejected",
+        "cag_registration_member",
+        "cag_registration_not_member_rejected"
       ]
     },
     {
@@ -24247,6 +29397,32 @@
       ],
       "flows": [
         "emergency_unauth_imei"
+      ]
+    },
+    {
+      "name": "gnb-inter-amf",
+      "file": "suites/gnb_inter_amf.yaml",
+      "description": "N2 handover between two AMFs, with the user plane before and after.",
+      "steps": [
+        {
+          "name": "n2_handover_inter_amf_1",
+          "flow": "n2_handover_inter_amf"
+        },
+        {
+          "name": "n2_handover_inter_amf_2",
+          "flow": "n2_handover_inter_amf"
+        },
+        {
+          "name": "n2_handover_inter_amf_3",
+          "flow": "n2_handover_inter_amf"
+        },
+        {
+          "name": "n2_handover_inter_amf_4",
+          "flow": "n2_handover_inter_amf"
+        }
+      ],
+      "flows": [
+        "n2_handover_inter_amf"
       ]
     },
     {
@@ -24572,7 +29748,7 @@
     {
       "name": "nssf-compliance",
       "file": "suites/nssf_compliance.yaml",
-      "description": "Nnssf_NSSelection (registration/default/ue-cu) + Nnssf_NSSAIAvailability (TA-aware) conformance for Runik as SBI consumer against standalone NSSF.",
+      "description": "Nnssf_NSSelection (registration, UE configuration update, PDU session) and Nnssf_NSSAIAvailability (reports, ranges, subscriptions, notification) of a standalone NSSF (TS 29.531).",
       "steps": [
         {
           "name": "registration_ok",
@@ -24593,14 +29769,162 @@
         {
           "name": "nssaiavailability_put_select_ta",
           "flow": "nnssf_nssaiavailability_put_select_ta"
+        },
+        {
+          "name": "registration_sd_case_insensitive",
+          "flow": "nnssf_registration_sd_case_insensitive"
+        },
+        {
+          "name": "registration_default_slices",
+          "flow": "nnssf_registration_default_slices"
+        },
+        {
+          "name": "registration_rejected_in_plmn",
+          "flow": "nnssf_registration_rejected_in_plmn"
+        },
+        {
+          "name": "ue_cu_current_access",
+          "flow": "nnssf_ue_cu_current_access"
+        },
+        {
+          "name": "pdu_session_ok",
+          "flow": "nnssf_pdu_session_ok"
+        },
+        {
+          "name": "pdu_session_snssai_not_supported",
+          "flow": "nnssf_pdu_session_snssai_not_supported"
+        },
+        {
+          "name": "pdu_session_rejected_in_ta",
+          "flow": "nnssf_pdu_session_rejected_in_ta"
+        },
+        {
+          "name": "pdu_session_missing_roaming_indication",
+          "flow": "nnssf_pdu_session_missing_roaming_indication"
+        },
+        {
+          "name": "home_plmn_not_served",
+          "flow": "nnssf_home_plmn_not_served"
+        },
+        {
+          "name": "malformed_nf_id",
+          "flow": "nnssf_malformed_nf_id"
+        },
+        {
+          "name": "malformed_nf_type",
+          "flow": "nnssf_malformed_nf_type"
+        },
+        {
+          "name": "malformed_tai",
+          "flow": "nnssf_malformed_tai"
+        },
+        {
+          "name": "availability_patch_lifecycle",
+          "flow": "nnssf_nssaiavailability_patch_lifecycle"
+        },
+        {
+          "name": "availability_patch_refused",
+          "flow": "nnssf_nssaiavailability_patch_refused"
+        },
+        {
+          "name": "availability_malformed_nf_id",
+          "flow": "nnssf_nssaiavailability_malformed_nf_id"
+        },
+        {
+          "name": "availability_options",
+          "flow": "nnssf_nssaiavailability_options"
+        },
+        {
+          "name": "availability_tai_range",
+          "flow": "nnssf_nssaiavailability_tai_range"
+        },
+        {
+          "name": "availability_subscription_lifecycle",
+          "flow": "nnssf_nssaiavailability_subscription_lifecycle"
+        },
+        {
+          "name": "availability_subscription_refused",
+          "flow": "nnssf_nssaiavailability_subscription_refused"
+        },
+        {
+          "name": "availability_notification",
+          "flow": "nnssf_nssaiavailability_notify_trigger",
+          "background_flows": [
+            "nnssf_nssaiavailability_notify_receiver"
+          ]
         }
       ],
       "flows": [
+        "nnssf_home_plmn_not_served",
+        "nnssf_malformed_nf_id",
+        "nnssf_malformed_nf_type",
+        "nnssf_malformed_tai",
         "nnssf_missing_nftype_400",
         "nnssf_no_requested_defaults",
+        "nnssf_nssaiavailability_malformed_nf_id",
+        "nnssf_nssaiavailability_notify_receiver",
+        "nnssf_nssaiavailability_notify_trigger",
+        "nnssf_nssaiavailability_options",
+        "nnssf_nssaiavailability_patch_lifecycle",
+        "nnssf_nssaiavailability_patch_refused",
         "nnssf_nssaiavailability_put_select_ta",
+        "nnssf_nssaiavailability_subscription_lifecycle",
+        "nnssf_nssaiavailability_subscription_refused",
+        "nnssf_nssaiavailability_tai_range",
+        "nnssf_pdu_session_missing_roaming_indication",
+        "nnssf_pdu_session_ok",
+        "nnssf_pdu_session_rejected_in_ta",
+        "nnssf_pdu_session_snssai_not_supported",
+        "nnssf_registration_default_slices",
         "nnssf_registration_ok",
+        "nnssf_registration_rejected_in_plmn",
+        "nnssf_registration_sd_case_insensitive",
+        "nnssf_ue_cu_current_access",
         "nnssf_ue_cu_ok"
+      ]
+    },
+    {
+      "name": "nssf-security",
+      "file": "suites/nssf_security.yaml",
+      "description": "OAuth2 on both Nnssf services: 401 without a valid token, 403 for a wrong scope, a wrong NF type, and another AMF's report or subscription (TS 33.501, TS 29.531).",
+      "steps": [
+        {
+          "name": "no_token",
+          "flow": "nnssf_oauth2_no_token"
+        },
+        {
+          "name": "invalid_token",
+          "flow": "nnssf_oauth2_invalid_token"
+        },
+        {
+          "name": "registration_ok",
+          "flow": "nnssf_oauth2_registration_ok"
+        },
+        {
+          "name": "wrong_scope",
+          "flow": "nnssf_oauth2_wrong_scope"
+        },
+        {
+          "name": "foreign_report",
+          "flow": "nnssf_oauth2_foreign_report"
+        },
+        {
+          "name": "wrong_nf_type",
+          "flow": "nnssf_oauth2_wrong_nf_type"
+        },
+        {
+          "name": "foreign_subscription",
+          "flow": "nnssf_oauth2_foreign_subscription"
+        }
+      ],
+      "flows": [
+        "nnssf_oauth2_foreign_report",
+        "nnssf_oauth2_foreign_subscription",
+        "nnssf_oauth2_invalid_token",
+        "nnssf_oauth2_no_token",
+        "nnssf_oauth2_registration_ok",
+        "nnssf_oauth2_wrong_nf_type",
+        "nnssf_oauth2_wrong_scope"
       ]
     },
     {
@@ -24652,6 +29976,68 @@
       ],
       "flows": [
         "nudr_provisioning_crud_ok"
+      ]
+    },
+    {
+      "name": "pcf-ampolicy",
+      "file": "suites/pcf_ampolicy.yaml",
+      "description": "Npcf_AMPolicyControl update, presence reporting areas, the PCF's own update of the AMF, and refusals (TS 29.507).",
+      "steps": [
+        {
+          "name": "ampolicy_update_ok",
+          "flow": "npcf_ampolicy_update_ok"
+        },
+        {
+          "name": "ampolicy_update_pra",
+          "flow": "npcf_ampolicy_update_pra"
+        },
+        {
+          "name": "ampolicy_notify",
+          "flow": "npcf_ampolicy_notify_trigger",
+          "background_flows": [
+            "npcf_ampolicy_notify_receiver"
+          ]
+        },
+        {
+          "name": "ampolicy_unknown_404",
+          "flow": "npcf_ampolicy_unknown_404"
+        },
+        {
+          "name": "ampolicy_create_invalid_400",
+          "flow": "npcf_ampolicy_create_invalid_400"
+        }
+      ],
+      "flows": [
+        "npcf_ampolicy_create_invalid_400",
+        "npcf_ampolicy_notify_receiver",
+        "npcf_ampolicy_notify_trigger",
+        "npcf_ampolicy_unknown_404",
+        "npcf_ampolicy_update_ok",
+        "npcf_ampolicy_update_pra"
+      ]
+    },
+    {
+      "name": "pcf-bdt",
+      "file": "suites/pcf_bdt.yaml",
+      "description": "Npcf_BDTPolicyControl: a transfer policy asked for, selected and read, and refusals (TS 29.554).",
+      "steps": [
+        {
+          "name": "bdtpolicy_lifecycle",
+          "flow": "npcf_bdtpolicy_lifecycle"
+        },
+        {
+          "name": "bdtpolicy_invalid_400",
+          "flow": "npcf_bdtpolicy_invalid_400"
+        },
+        {
+          "name": "bdtpolicy_unknown_404",
+          "flow": "npcf_bdtpolicy_unknown_404"
+        }
+      ],
+      "flows": [
+        "npcf_bdtpolicy_invalid_400",
+        "npcf_bdtpolicy_lifecycle",
+        "npcf_bdtpolicy_unknown_404"
       ]
     },
     {
@@ -24726,6 +30112,39 @@
         "npcf_smpolicy_get_roundtrip_ok",
         "npcf_smpolicy_update_trigger_ok",
         "npcf_smpolicy_usage_report_revoke"
+      ]
+    },
+    {
+      "name": "pcf-eventexposure",
+      "file": "suites/pcf_eventexposure.yaml",
+      "description": "Npcf_EventExposure subscriptions, the report of a PLMN change, and refusals (TS 29.523).",
+      "steps": [
+        {
+          "name": "eventexposure_lifecycle",
+          "flow": "npcf_eventexposure_lifecycle"
+        },
+        {
+          "name": "eventexposure_plmn_change",
+          "flow": "npcf_eventexposure_plmn_change_trigger",
+          "background_flows": [
+            "npcf_eventexposure_plmn_change_receiver"
+          ]
+        },
+        {
+          "name": "eventexposure_invalid_400",
+          "flow": "npcf_eventexposure_invalid_400"
+        },
+        {
+          "name": "eventexposure_unknown_404",
+          "flow": "npcf_eventexposure_unknown_404"
+        }
+      ],
+      "flows": [
+        "npcf_eventexposure_invalid_400",
+        "npcf_eventexposure_lifecycle",
+        "npcf_eventexposure_plmn_change_receiver",
+        "npcf_eventexposure_plmn_change_trigger",
+        "npcf_eventexposure_unknown_404"
       ]
     },
     {
@@ -25225,6 +30644,30 @@
       ]
     },
     {
+      "name": "pfcp_load_steps",
+      "file": "suites/pfcp_load_steps.yaml",
+      "description": "Sets up one PFCP association, raises the rate of session establishments step by step, and records the last rate that held",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "rising_rate",
+          "flow": "load_pfcp_session_establish_steps"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "load_pfcp_session_establish_steps",
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup"
+      ]
+    },
+    {
       "name": "pfcp_loopback_smf_dials",
       "file": "suites/pfcp_loopback_smf_dials.yaml",
       "description": "Runik on both ends of N4, SMF dials — every SMF/UPF flow pair that runs with the SMF as the PFCP client.",
@@ -25391,6 +30834,13 @@
           ]
         },
         {
+          "name": "report_usage_every_period",
+          "flow": "smf_pfcp_periodic_usage_report",
+          "background_flows": [
+            "upf_pfcp_periodic_report_responder"
+          ]
+        },
+        {
           "name": "report_error_indication",
           "flow": "smf_pfcp_session_report_responder",
           "background_flows": [
@@ -25471,6 +30921,7 @@
         "smf_pfcp_path_switch",
         "smf_pfcp_pdu_session_establish",
         "smf_pfcp_peer_restart_detected",
+        "smf_pfcp_periodic_usage_report",
         "smf_pfcp_pfd_provision",
         "smf_pfcp_predefined_rules",
         "smf_pfcp_qer_update",
@@ -25494,6 +30945,7 @@
         "smf_pfcp_version_not_supported",
         "upf_pfcp_graceful_release",
         "upf_pfcp_overload_responder",
+        "upf_pfcp_periodic_report_responder",
         "upf_pfcp_reject_mandatory_ie_responder",
         "upf_pfcp_reject_missing_node_id_responder",
         "upf_pfcp_reject_no_association_responder",
@@ -25770,6 +31222,139 @@
         "smf_pfcp_session_delete",
         "smf_pfcp_session_establish",
         "smf_pfcp_session_modify"
+      ]
+    },
+    {
+      "name": "smf-sbi",
+      "file": "suites/smf_sbi.yaml",
+      "description": "Nsmf_PDUSession for an AMF and for a V-SMF, Nsmf_EventExposure, and malformed N1 and N2 of a single SMF (TS 29.502, TS 29.508)",
+      "steps": [
+        {
+          "name": "event_exposure_lifecycle",
+          "flow": "smf_nsmf_event_exposure_lifecycle"
+        },
+        {
+          "name": "event_exposure_invalid",
+          "flow": "smf_nsmf_event_exposure_invalid"
+        },
+        {
+          "name": "event_notification",
+          "flow": "smf_nsmf_event_exposure_notify_trigger",
+          "background_flows": [
+            "smf_nsmf_event_exposure_notify_receiver"
+          ]
+        },
+        {
+          "name": "hsmf_lifecycle",
+          "flow": "smf_nsmf_hsmf_pdusession_lifecycle"
+        },
+        {
+          "name": "hsmf_rejected",
+          "flow": "smf_nsmf_hsmf_pdusession_rejected"
+        },
+        {
+          "name": "create_n1",
+          "flow": "smf_nsmf_create_smcontext_n1"
+        },
+        {
+          "name": "create_malformed_n1",
+          "flow": "smf_nsmf_create_smcontext_malformed_n1"
+        },
+        {
+          "name": "update_n2_info",
+          "flow": "smf_nsmf_update_smcontext_n2_info_happy"
+        },
+        {
+          "name": "update_malformed_n1_n2",
+          "flow": "smf_nsmf_update_smcontext_malformed_n1_n2"
+        },
+        {
+          "name": "retrieve",
+          "flow": "smf_nsmf_retrieve_smcontext_happy"
+        },
+        {
+          "name": "release",
+          "flow": "smf_nsmf_release_smcontext_happy"
+        },
+        {
+          "name": "create_malformed_json",
+          "flow": "smf_nsmf_create_smcontext_malformed_json"
+        },
+        {
+          "name": "create_missing_mandatory_ie",
+          "flow": "smf_nsmf_create_smcontext_missing_mandatory_ie"
+        },
+        {
+          "name": "create_unknown_dnn",
+          "flow": "smf_nsmf_create_smcontext_unknown_dnn"
+        },
+        {
+          "name": "create_bad_snssai",
+          "flow": "smf_nsmf_create_smcontext_bad_snssai"
+        },
+        {
+          "name": "create_unsupported_request_type",
+          "flow": "smf_nsmf_create_smcontext_unsupported_request_type"
+        },
+        {
+          "name": "create_unsupported_media_type",
+          "flow": "smf_nsmf_create_smcontext_unsupported_media_type"
+        },
+        {
+          "name": "oversized_payload",
+          "flow": "smf_nsmf_smcontext_oversized_payload"
+        },
+        {
+          "name": "create_duplicate_pdu_session_id",
+          "flow": "smf_nsmf_create_smcontext_duplicate_pdu_session_id"
+        },
+        {
+          "name": "update_unknown_ref",
+          "flow": "smf_nsmf_update_smcontext_unknown_ref"
+        },
+        {
+          "name": "update_malformed_json",
+          "flow": "smf_nsmf_update_smcontext_malformed_json"
+        },
+        {
+          "name": "release_unknown_ref",
+          "flow": "smf_nsmf_release_smcontext_unknown_ref"
+        },
+        {
+          "name": "release_malformed",
+          "flow": "smf_nsmf_release_smcontext_malformed"
+        },
+        {
+          "name": "retrieve_unknown_ref",
+          "flow": "smf_nsmf_retrieve_smcontext_unknown_ref"
+        }
+      ],
+      "flows": [
+        "smf_nsmf_create_smcontext_bad_snssai",
+        "smf_nsmf_create_smcontext_duplicate_pdu_session_id",
+        "smf_nsmf_create_smcontext_malformed_json",
+        "smf_nsmf_create_smcontext_malformed_n1",
+        "smf_nsmf_create_smcontext_missing_mandatory_ie",
+        "smf_nsmf_create_smcontext_n1",
+        "smf_nsmf_create_smcontext_unknown_dnn",
+        "smf_nsmf_create_smcontext_unsupported_media_type",
+        "smf_nsmf_create_smcontext_unsupported_request_type",
+        "smf_nsmf_event_exposure_invalid",
+        "smf_nsmf_event_exposure_lifecycle",
+        "smf_nsmf_event_exposure_notify_receiver",
+        "smf_nsmf_event_exposure_notify_trigger",
+        "smf_nsmf_hsmf_pdusession_lifecycle",
+        "smf_nsmf_hsmf_pdusession_rejected",
+        "smf_nsmf_release_smcontext_happy",
+        "smf_nsmf_release_smcontext_malformed",
+        "smf_nsmf_release_smcontext_unknown_ref",
+        "smf_nsmf_retrieve_smcontext_happy",
+        "smf_nsmf_retrieve_smcontext_unknown_ref",
+        "smf_nsmf_smcontext_oversized_payload",
+        "smf_nsmf_update_smcontext_malformed_json",
+        "smf_nsmf_update_smcontext_malformed_n1_n2",
+        "smf_nsmf_update_smcontext_n2_info_happy",
+        "smf_nsmf_update_smcontext_unknown_ref"
       ]
     },
     {
@@ -26218,6 +31803,141 @@
       ]
     },
     {
+      "name": "upf_dut_drain",
+      "file": "suites/upf_dut_drain.yaml",
+      "description": "UPF as the only real NF; it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "graceful_release",
+          "flow": "upf_dut_graceful_release"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_setup",
+        "upf_dut_graceful_release"
+      ]
+    },
+    {
+      "name": "upf_dut_ipv6",
+      "file": "suites/upf_dut_ipv6.yaml",
+      "description": "UPF as the only real NF; an IPv6 session with a prefix from the UPF, and an echo both ways.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "ipv6_echo",
+          "flow": "upf_dut_ipv6_echo"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup",
+        "upf_dut_ipv6_echo"
+      ]
+    },
+    {
+      "name": "upf_dut_usage",
+      "file": "suites/upf_dut_usage.yaml",
+      "description": "UPF as the only real NF; usage reports at a volume threshold and at deletion, traffic counted on N6, and buffering for an idle UE.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "usage_report",
+          "flow": "upf_dut_usage_report"
+        },
+        {
+          "name": "idle_buffering",
+          "flow": "upf_dut_idle_buffering"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup",
+        "upf_dut_idle_buffering",
+        "upf_dut_usage_report"
+      ]
+    },
+    {
+      "name": "upf_itrue",
+      "file": "suites/upf_itrue.yaml",
+      "description": "One implicit-trust (iTrue) probe per class on N4; assert the mandated refusal Cause and a UPF that still serves a good session.",
+      "steps": [
+        {
+          "name": "neg_state_no_association",
+          "flow": "smf_pfcp_session_establish_no_association"
+        },
+        {
+          "name": "neg_absent_fseid",
+          "flow": "smf_pfcp_session_establish_missing_fseid"
+        },
+        {
+          "name": "neg_value_unknown_seid",
+          "flow": "smf_pfcp_session_modify_unknown_fseid"
+        },
+        {
+          "name": "neg_ref_foreign_seid",
+          "flow": "smf_pfcp_session_modify_foreign_seid"
+        },
+        {
+          "name": "neg_duplicate_pdr_id",
+          "flow": "smf_pfcp_session_modify_duplicate_pdr_id"
+        },
+        {
+          "name": "good_session_after",
+          "flow": "smf_pfcp_session_establish"
+        },
+        {
+          "name": "cleanup",
+          "flow": "smf_pfcp_association_release"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release",
+        "smf_pfcp_session_establish",
+        "smf_pfcp_session_establish_missing_fseid",
+        "smf_pfcp_session_establish_no_association",
+        "smf_pfcp_session_modify_duplicate_pdr_id",
+        "smf_pfcp_session_modify_foreign_seid",
+        "smf_pfcp_session_modify_unknown_fseid"
+      ]
+    },
+    {
+      "name": "upf_itrue_resource",
+      "file": "suites/upf_itrue_resource.yaml",
+      "description": "iTrue resource-limit probe (bounded UE-IP pool exhaustion); needs a UPF with a small pool.",
+      "steps": [
+        {
+          "name": "neg_resource_pool",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "cleanup",
+          "flow": "smf_pfcp_association_release"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release",
+        "smf_pfcp_session_pool_exhausted"
+      ]
+    },
+    {
       "name": "upf_metrics",
       "file": "suites/upf_metrics.yaml",
       "description": "Scrape /metrics before and after one establish; prove upf_sessions_active 0 → 1.",
@@ -26337,6 +32057,51 @@
       ],
       "flows": [
         "smf_pfcp_session_multi_dnn"
+      ]
+    },
+    {
+      "name": "upf_n4_pool",
+      "file": "suites/upf_n4_pool.yaml",
+      "description": "UE address pool of a UPF, filled to the last address, refused beyond it, and given back with the association.",
+      "steps": [
+        {
+          "name": "association_setup",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "fill",
+          "flow": "smf_pfcp_session_hold"
+        },
+        {
+          "name": "exhausted",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "release_all",
+          "flow": "smf_pfcp_association_release_only"
+        },
+        {
+          "name": "association_again",
+          "flow": "smf_pfcp_association_setup"
+        },
+        {
+          "name": "fill_again",
+          "flow": "smf_pfcp_session_hold"
+        },
+        {
+          "name": "exhausted_again",
+          "flow": "smf_pfcp_session_pool_exhausted"
+        },
+        {
+          "name": "association_release",
+          "flow": "smf_pfcp_association_release_only"
+        }
+      ],
+      "flows": [
+        "smf_pfcp_association_release_only",
+        "smf_pfcp_association_setup",
+        "smf_pfcp_session_hold",
+        "smf_pfcp_session_pool_exhausted"
       ]
     },
     {

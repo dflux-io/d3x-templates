@@ -34,7 +34,7 @@ states:
           - type: send
             message: PFCPAssociationSetupResponse
             message_body: |
-              { "up_function_features": {"flags": 285278208} }
+              { "up_function_features": {"flags": 273} }
       - event: pfcp.PFCPSessionEstablishmentRequest
         target: serving
         actions:
@@ -57,3 +57,11 @@ states:
         actions:
           - type: send
             message: PFCPSessionDeletionResponse
+
+# It has no final state to claim, so its final check is on the answer it is here for:
+# at least one went out. A floor, because it answers whoever asks, as often as asked.
+final_checks:
+  - name: a Session Establishment was answered with load and overload control information
+    metric: msg_types.tx.pfcp.PFCPSessionEstablishmentResponse
+    op: greater_or_equal
+    value: 1

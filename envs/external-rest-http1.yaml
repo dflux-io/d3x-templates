@@ -1,0 +1,31 @@
+# rk as a client of an HTTP API that speaks HTTP/1.1 only, with a bearer token.
+#
+# rk speaks HTTP/2 by default, as the 5G core does: over an http:// address without
+# asking the server first (h2c with prior knowledge), and over https:// by TLS
+# negotiation. Many provisioning, health and metrics APIs speak HTTP/1.1 only.
+# Against one of those a request fails, for example with `http2: frame too large`,
+# and `http1: true` below is what it needs. For an API that speaks HTTP/2, take
+# external-rest.yaml.
+#
+# The token comes from the environment, never from this file:
+#
+#   export API_TOKEN=example-token
+#   rk run-flow -flow rest_subscriber_provisioning -templates . -c envs/external-rest-http1.yaml -gen-subscriber
+#
+# The other end, rk serving the API itself on the same address, is
+# external-rest-server.yaml. It takes both HTTP versions.
+
+nfs:
+  - name: api                               # the flows say peer: api
+    role: external
+    transport: rest
+
+transports:
+  rest:
+    protocol: rest
+    rest:
+      base_url: "http://127.0.0.1:8081"     # CHANGE: the API's address
+      http1: true                           # HTTP/1.1 instead of HTTP/2
+      auth:
+        type: bearer                        # Authorization: Bearer <token> on every request
+        token_env: API_TOKEN                # CHANGE: the variable that holds the token, not the token

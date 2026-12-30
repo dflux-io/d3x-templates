@@ -8,9 +8,6 @@
 #
 # Assertions pin allowedNssaiList / rejectedNssaiInTa structure so a bare
 # configuredNssai echo (which also contains 000001/000002) cannot false-pass.
-#
-# Subscriptions (POST /nssai-availability/subscriptions) are out of scope for
-# this v1 and are not exercised.
 kind: flow
 name: nnssf_nssaiavailability_put_select_ta
 description: PUT nssai-availability per TA then GET selection → rejectedNssaiInTa

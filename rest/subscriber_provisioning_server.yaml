@@ -1,0 +1,100 @@
+# A provisioning API for one subscriber, the other side of
+# rest_subscriber_provisioning. It stands in for the API of a core.
+#
+# It answers one create, one read and one delete, in that order, and fails when a
+# request comes without the bearer token `example-token`. The path of a REST event
+# is literal, with no wildcard, so the stand-in gives every subscriber the same id.
+#
+#   rk run-flow -flow rest_subscriber_provisioning_server -templates . \
+#       -c envs/external-rest-server.yaml -gen-subscriber -timeout 60s
+#
+# It serves HTTP/1.1 and HTTP/2, so it does not show whether a client has the
+# version right that your own API needs.
+
+kind: flow
+name: rest_subscriber_provisioning_server
+description: A provisioning API stand-in that creates, returns and deletes one subscriber and wants a bearer token
+category: functional
+type: server
+protocol: rest
+nf: external
+peer_flow: rest_subscriber_provisioning
+initial_state: waiting
+final_states: [completed, failed]
+
+states:
+  # No on_timeout: it waits for the first request.
+  waiting:
+    transitions:
+      - event: rest.POST./api/v1/subscribers
+        target: created
+        actions:
+          - { type: check, field: rest.headers.Authorization, op: equals, expected: Bearer example-token }
+          - { type: check, field: rest.body.imsi, op: not_empty }
+          - { type: extract, field: rest.body.imsi, store: imsi }
+          - { type: extract, field: rest.body.ambr, store: ambr }
+          - type: send
+            message: CreateSubscriber_Answer
+            message_body: |
+              {
+                "status": 201,
+                "headers": { "Content-Type": "application/json", "Location": "/api/v1/subscribers/sub-1001" },
+                "body": { "id": "sub-1001", "imsi": "{{vars.imsi}}", "ambr": "{{vars.ambr}}" }
+              }
+
+  created:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.GET./api/v1/subscribers/sub-1001
+        target: read
+        actions:
+          - { type: check, field: rest.headers.Authorization, op: equals, expected: Bearer example-token }
+          - type: send
+            message: GetSubscriber_Answer
+            message_body: |
+              {
+                "status": 200,
+                "headers": { "Content-Type": "application/json" },
+                "body": { "id": "sub-1001", "imsi": "{{vars.imsi}}", "ambr": "{{vars.ambr}}" }
+              }
+
+  read:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: rest.DELETE./api/v1/subscribers/sub-1001
+        target: completed
+        actions:
+          - { type: check, field: rest.headers.Authorization, op: equals, expected: Bearer example-token }
+          - type: send
+            message: DeleteSubscriber_Answer
+            message_body: '{ "status": 204 }'
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the subscriber was created, read and deleted
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: the create was answered once
+    metric: msg_types.tx.rest.CreateSubscriber_Answer
+    op: equals
+    value: 1
+  - name: the read was answered once
+    metric: msg_types.tx.rest.GetSubscriber_Answer
+    op: equals
+    value: 1
+  - name: the delete was answered once
+    metric: msg_types.tx.rest.DeleteSubscriber_Answer
+    op: equals
+    value: 1
+  - name: all 4 checks ran
+    metric: checks_total
+    op: equals
+    value: 4
+  - name: every check held
+    metric: checks_failed
+    op: equals
+    value: 0

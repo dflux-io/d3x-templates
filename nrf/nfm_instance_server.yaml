@@ -1,0 +1,95 @@
+# An NRF that holds one NF instance: registration, heart-beats, reads, and the
+# deregistration that ends the flow.
+#
+# 3GPP TS 29.510 clause 6.1.3.3.3, /nnrf-nfm/v1/nf-instances/{nfInstanceId}.
+#
+# rk stands in for the NRF. It takes any instance id, keeps the profile of the first
+# registration, and claims that every later request names that same instance: one
+# that names another fails the run here, and its caller gets no proper answer. A
+# real NRF answers 404 instead. It does not apply the heart-beat's patch to the profile, and
+# it never suspends an instance.
+#
+#   rk run-flow -flow nrf_nfm_instance_server -templates . \
+#       -c envs/nrf-sbi-server.yaml -gen-subscriber -timeout 60s
+#
+# The other side is the suite nrf_instance_steps, on envs/nrf-sbi.yaml: three
+# flows, one after another.
+
+kind: flow
+name: nrf_nfm_instance_server
+description: An NRF stand-in that holds one NF instance and claims that every later request names it
+detail: |
+  Answers the NFManagement requests for one NF instance (3GPP TS 29.510 clause
+  6.1.3.3.3): the registration with 201, Location and the profile, heart-beats
+  with 204, reads with the profile, and the deregistration with 204. Every
+  request after the registration has to name the instance id that was registered.
+category: functional
+type: server
+protocol: sbi
+nf: nrf
+peer_flow: nrf_nfm_instance_register
+initial_state: waiting
+final_states: [deregistered, failed]
+
+states:
+  # No on_timeout: it waits for the registration.
+  waiting:
+    transitions:
+      - event: sbi.Nnrf_NFManagement_RegisterNFInstance
+        target: registered
+        actions:
+          # The id of the profile is the one of the resource.
+          - { type: check, field: sbi.path, op: equals, expected: "/nnrf-nfm/v1/nf-instances/{{sbi.body.nfInstanceId}}" }
+          - { type: extract, field: sbi.path, store: instance_path }
+          - { type: extract, field: sbi.body, store: profile }
+          - type: send
+            message: Nnrf_NFManagement_RegisterNFInstance_Answer
+            message_body: |
+              {
+                "status": 201,
+                "headers": {"Location": "{{sbi.path}}"},
+                "body": "{{sbi.body}}"
+              }
+
+  registered:
+    on_timeout: { duration: 30s, target: failed }
+    transitions:
+      - event: sbi.Nnrf_NFManagement_UpdateNFInstance
+        target: _self
+        actions:
+          - { type: check, field: sbi.path, op: equals, expected: "{{vars.instance_path}}" }
+          - type: send
+            message: Nnrf_NFManagement_UpdateNFInstance_Answer
+            message_body: '{"status": 204}'
+      - event: sbi.Nnrf_NFManagement_GetNFInstance
+        target: _self
+        actions:
+          - { type: check, field: sbi.path, op: equals, expected: "{{vars.instance_path}}" }
+          - type: send
+            message: Nnrf_NFManagement_GetNFInstance_Answer
+            message_body: '{"status": 200, "body": "{{vars.profile}}"}'
+      - event: sbi.Nnrf_NFManagement_DeregisterNFInstance
+        target: deregistered
+        actions:
+          - { type: check, field: sbi.path, op: equals, expected: "{{vars.instance_path}}" }
+          - type: send
+            message: Nnrf_NFManagement_DeregisterNFInstance_Answer
+            message_body: '{"status": 204}'
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the instance was registered and deregistered
+    metric: final_state_counts.deregistered
+    op: equals
+    value: 1
+  - name: at least one heart-beat arrived
+    metric: rx_events.sbi.Nnrf_NFManagement_UpdateNFInstance
+    op: greater_or_equal
+    value: 1
+  - name: every request named the registered instance
+    metric: checks_failed
+    op: equals
+    value: 0

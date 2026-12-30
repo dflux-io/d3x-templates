@@ -1,0 +1,23 @@
+# UPF as the device under test: it asks its SMF for the release of the
+# association before maintenance.
+#
+# Runik is the SMF. Start the drain on the UPF, with a grace period, within 30 s
+# of the graceful_release step (smf/dut_graceful_release.yaml).
+#
+# Run:
+#   rk run-suite -suite upf_dut_drain -templates . -c <config>.yaml -gen-subscriber
+
+kind: suite
+name: upf_dut_drain
+description: UPF as the only real NF; it asks the SMF for its release with a grace period, and the SMF ends its session and releases the association.
+steps:
+  - name: association_setup
+    flow: smf_pfcp_association_setup
+    repetitions: 1
+    timeout: 10s
+    stop_on_failure: true
+
+  - name: graceful_release
+    flow: upf_dut_graceful_release
+    repetitions: 1
+    timeout: 50s

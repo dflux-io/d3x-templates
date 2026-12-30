@@ -1,0 +1,37 @@
+# Nbsf_Management: a discovery must name the UE address. A SUPI and a DNN are not
+# enough. TS 29.521 clause 4.2.4.2, TS 29.500 table 5.2.7.2-1.
+kind: flow
+name: nbsf_binding_discover_no_ue_address_400
+description: GET /pcfBindings by supi and dnn, without a UE address -> 400 MANDATORY_QUERY_PARAM_MISSING
+category: negative
+type: client
+protocol: sbi
+nf: bsf
+
+initial_state: idle
+final_states: [completed, failed]
+
+states:
+  idle:
+    transitions:
+      - event: Start
+        target: wait_1_get
+        actions:
+          - type: send
+            message: SBI_Request
+            peer: bsf
+            message_body: |
+              {
+                "method": "GET",
+                "path": "/nbsf-management/v1/pcfBindings",
+                "query": {"supi": "imsi-001010000000109", "dnn": "internet"}
+              }
+
+  wait_1_get:
+    on_timeout: { duration: 10s, target: failed }
+    transitions:
+      - event: sbi.SBI_Request_Answer
+        target: completed
+        actions:
+          - { type: check, field: sbi.status, op: equals, expected: 400 }
+          - { type: check, field: sbi.body, op: contains, expected: "MANDATORY_QUERY_PARAM_MISSING" }

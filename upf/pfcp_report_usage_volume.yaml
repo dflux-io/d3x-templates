@@ -36,7 +36,7 @@ states:
           - type: send
             message: PFCPAssociationSetupResponse
             message_body: |
-              { "up_function_features": {"flags": 285278208} }
+              { "up_function_features": {"flags": 273} }
 
   associated:
     transitions:

@@ -1,0 +1,178 @@
+# N4/PFCP: a UPF that reports usage every Measurement Period. Runik is the UPF.
+# 3GPP TS 29.244 §5.2.2.3, §7.5.8.3.
+#
+# It stands in for a real UPF: control plane only, and the volumes it reports are
+# made up. It checks that the session asks for what the pair is about, a QER with an
+# MBR of 10 Mbit/s (10000 kbit/s, §8.2.8) and a URR with the trigger PERIO and a
+# Measurement Period of 2 s, and then sends a Session Report Request every 2 seconds.
+# Each report has the trigger PERIO, the next UR-SEQN, and the usage of its own period
+# only. It sends two and answers the deletion of the session.
+#
+# The period is fixed here: a state cannot take its timeout from a message. With
+# another period in the request, change the check and the two timeouts.
+#
+# Start Time and End Time count seconds since 1900 (§8.2.52, §8.2.53). They are made up
+# too, a moment in December 2026, but each report starts where the one before ended.
+#
+# Pair: smf_pfcp_periodic_usage_report, which has the commands. This side listens: in
+# a suite it goes under `background_flows:`.
+
+kind: flow
+name: upf_pfcp_periodic_report_responder
+description: UPF accepts a 10 Mbit/s QER and a periodic URR, and sends a usage report every period
+category: functional
+type: server
+protocol: pfcp
+nf: upf
+peer_flow: smf_pfcp_periodic_usage_report
+
+initial_state: idle
+final_states:
+  - completed
+  - failed
+
+states:
+  idle:
+    transitions:
+      - event: pfcp.PFCPAssociationSetupRequest
+        target: associated
+        actions:
+          - type: send
+            message: PFCPAssociationSetupResponse
+            message_body: |
+              { "up_function_features": {"flags": 273} }
+
+  associated:
+    transitions:
+      - event: pfcp.PFCPSessionEstablishmentRequest
+        target: first_period
+        actions:
+          - { type: check, field: pfcp.cp_f_seid.seid, op: greater_than, expected: 0 }
+          - { type: check, field: "pfcp.create_qer[0].maximum_bitrate.ul_mbr", op: equals, expected: 10000 }
+          - { type: check, field: "pfcp.create_qer[0].maximum_bitrate.dl_mbr", op: equals, expected: 10000 }
+          - { type: check, field: "pfcp.create_urr[0].urr_id.value", op: equals, expected: 1 }
+          - { type: check, field: "pfcp.create_urr[0].reporting_triggers.flags", op: equals, expected: 1 }   # PERIO
+          - { type: check, field: "pfcp.create_urr[0].measurement_period.value", op: equals, expected: 2 }
+          - type: send
+            message: PFCPSessionEstablishmentResponse
+            message_body: |
+              { "created_pdr": [
+                  { "pdr_id": {"value": 1},
+                    "local_f_teid": {"v4": true, "teid": "{{$b64_u32 4660}}", "ipv4_address": "{{$b64_ipv4 \"192.0.2.1\"}}"} } ] }
+
+  first_period:
+    on_timeout:
+      duration: 2s
+      target: wait_first_ack
+      actions:
+        - type: send
+          message: PFCPSessionReportRequest
+          message_body: |
+            { "report_type": {"flags": 2},
+              "usage_report": [
+                { "urr_id": {"value": 1}, "ur_seqn": {"value": 0},
+                  "usage_report_trigger": {"flags": 1},
+                  "start_time": {"value": 4007000000}, "end_time": {"value": 4007000002},
+                  "duration_measurement": {"value": 2},
+                  "volume_measurement": { "tovol": true, "ulvol": true, "dlvol": true,
+                                          "total_volume": 300000, "uplink_volume": 120000, "downlink_volume": 180000 } } ] }
+
+  wait_first_ack:
+    on_timeout: { duration: 1s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionReportResponse
+        target: second_period
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  second_period:
+    on_timeout:
+      duration: 2s
+      target: wait_second_ack
+      actions:
+        - type: send
+          message: PFCPSessionReportRequest
+          message_body: |
+            { "report_type": {"flags": 2},
+              "usage_report": [
+                { "urr_id": {"value": 1}, "ur_seqn": {"value": 1},
+                  "usage_report_trigger": {"flags": 1},
+                  "start_time": {"value": 4007000002}, "end_time": {"value": 4007000004},
+                  "duration_measurement": {"value": 2},
+                  "volume_measurement": { "tovol": true, "ulvol": true, "dlvol": true,
+                                          "total_volume": 500000, "uplink_volume": 200000, "downlink_volume": 300000 } } ] }
+
+  # The SMF may delete the session right behind its answer, and UDP may swap the two.
+  wait_second_ack:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionReportResponse
+        target: reported
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+      - event: pfcp.PFCPSessionDeletionRequest
+        target: wait_late_ack
+        actions:
+          - type: send
+            message: PFCPSessionDeletionResponse
+
+  wait_late_ack:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionReportResponse
+        target: settle
+        actions:
+          - type: check
+            field: pfcp.cause
+            op: equals
+            expected: "Request accepted"
+
+  reported:
+    on_timeout: { duration: 5s, target: failed }
+    transitions:
+      - event: pfcp.PFCPSessionDeletionRequest
+        target: settle
+        actions:
+          - type: send
+            message: PFCPSessionDeletionResponse
+
+  # Every check sits at least one transition before the terminal, so a UE that failed
+  # one is not counted as completed.
+  settle:
+    on_timeout: { duration: 100ms, target: completed }
+
+any_state_transitions:
+  - event: Error
+    target: failed
+
+final_checks:
+  - name: the flow reached `completed`
+    metric: final_state_counts.completed
+    op: equals
+    value: 1
+  - name: two PFCPSessionReportRequest sent
+    metric: msg_types.tx.pfcp.PFCPSessionReportRequest
+    op: equals
+    value: 2
+  - name: both reports were answered
+    metric: rx_events.pfcp.PFCPSessionReportResponse
+    op: greater_or_equal
+    value: 2
+  - name: PFCPSessionDeletionResponse sent 1x
+    metric: msg_types.tx.pfcp.PFCPSessionDeletionResponse
+    op: equals
+    value: 1
+  - name: all 8 declared checks ran
+    metric: checks_total
+    op: equals
+    value: 8
+  - name: no check failed
+    metric: checks_failed
+    op: equals
+    value: 0
