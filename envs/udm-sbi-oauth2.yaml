@@ -1,0 +1,45 @@
+# rk as an AMF that calls a UDM with an access token of the NRF (OAuth2, HTTP/2).
+#
+# Three NFs are in this file, and only one of them is in nfs:, the UDM that is
+# called. rk is the consumer, the AMF. Before the first request it asks the NRF
+# for a token (3GPP TS 29.510, 5.4.2.2), and then sends it to the UDM with each
+# request, as `Authorization: Bearer <token>`. No flow has to do anything for it.
+# Without a token rk sends nothing to the UDM, and the run does not pass.
+#
+#   rk run-flow -flow udm_sdm_get_am_data_ok -templates . -c envs/udm-sbi-oauth2.yaml -gen-subscriber
+#
+# The NRF can refuse a consumer that is not registered with it, or that is
+# registered with another type. rk does not register the AMF: take the NF
+# instance ID of one that is.
+
+nfs:
+  - name: udm                               # the flows say peer: udm
+    role: udm
+    transport: sbi
+
+transports:
+  sbi:
+    protocol: sbi
+    sbi:
+      # The UDM: where the requests go, with the token.
+      base_url: "http://127.0.0.1:8080"     # CHANGE: the UDM's address; http is cleartext HTTP/2 (h2c)
+      oauth2:
+        enabled: true
+
+        # The NRF: where the token comes from. The path is the one of TS 29.510.
+        # Some NRFs serve it at /nnrf-oauth/v1/oauth2/token: use that one if this
+        # one answers 404. An http:// address is called over HTTP/1.1.
+        token_url: "http://127.0.0.1:8000/oauth2/token"       # CHANGE: the NRF's address
+
+        # The consumer, which is rk: who asks for the token. The NF instance ID
+        # identifies it, so there is no client_id and no secret.
+        nf_instance_id: 6f1c1c52-3a0e-4d0e-9d7a-0c5f5d1f2a11  # CHANGE: the AMF's, as registered at the NRF
+        nf_type: AMF                                          # CHANGE: the type it is registered with
+
+        # The UDM again: what the token is for.
+        target_nf_type: UDM
+        # The service that the flow calls: nudm-sdm for the sdm_* flows of udm/,
+        # nudm-uecm for uecm_*, nudm-ueau for ueau_*. Separate several with spaces.
+        scope: nudm-sdm                                       # CHANGE: the service of your flow
+      # For https, a CA file that verifies the certificates of the UDM and the NRF:
+      #   tls: { ca_file: ca.pem }

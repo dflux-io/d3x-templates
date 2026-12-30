@@ -46,6 +46,7 @@ These are what `rk init env` writes, which has more of them.
 | File | `rk` is | For |
 |---|---|---|
 | `core-sbi.yaml` | a consumer of nine NFs | the suites `ausf-*`, `bsf-*`, `chf-*`, `nssf-*`, `nudr-*`, `pcf-*`, `signature-*` and `udm-*` |
+| `udm-sbi-oauth2.yaml` | an AMF that calls a UDM with an OAuth2 token of the NRF | the flows of `udm/` that call only the UDM; `scope` is for the `sdm_*` ones as it is |
 | `smf-sbi-pfcp.yaml` | a consumer of an SMF, and an SMF on N4 | the suites `smf-*` |
 | `nrf-rest.yaml` | a client of an NRF | `nrf/` and its suites |
 | `metrics-rest.yaml` | a Prometheus client, and an SMF on N4 | the `upf_metrics_*` flows of `rest/`, the suite `upf_metrics` |

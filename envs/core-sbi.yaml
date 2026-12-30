@@ -12,6 +12,7 @@
 # identity of rk that only your network can give it: ausf_udm (a consumer that
 # calls the AUSF as a UDM), smf_amf_b (a second AMF) and udm_smf_b (a second
 # SMF). Add an NF of that name with its own tls or oauth2 block to run them.
+# udm-sbi-oauth2.yaml has an oauth2 block, with what each key means.
 
 nfs:
   # A send reaches an NF by its name: `peer: udm` in the flow.
